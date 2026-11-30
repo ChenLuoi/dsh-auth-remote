@@ -12,7 +12,7 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 
 ## DSH compatibility
 
-Version **`0.4.1`** declares the thirteen exact DSH versions below. It adds **`0.2.3-alpha.3`** to the twelve hosts supported by **`0.4.0`**. The development default and recommended migration host is upstream RC prerelease **`0.2.2-rc.5`**. Version `0.4.1` offers native device authorization on `0.2.3-alpha.2` and `0.2.3-alpha.3`. See the [published support history](docs/support-history.md#plugin-0.4.0) and [support policy](docs/support-policy.md).
+Version **`0.4.1`** declares the thirteen exact DSH versions below. It adds **`0.2.3-alpha.3`** to the twelve hosts supported by **`0.4.0`**. The development default and recommended migration host is upstream RC prerelease **`0.2.2-rc.5`**. Version `0.4.1` offers native device authorization on `0.2.3-alpha.2` and `0.2.3-alpha.3`. See the [published support history](docs/support-history.md#plugin-0.4.1) and [support policy](docs/support-policy.md).
 
 | DSH release     | Maintenance                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------- |
@@ -38,7 +38,7 @@ DSH `0.2.2-alpha.2` retired in plugin `0.3.4` because fresh SDK resolution break
 
 ## Install
 
-Use the following command once npm lists version `0.4.1`:
+Install npm version `0.4.1` with the following commands.
 
 ```sh
 dsh --version

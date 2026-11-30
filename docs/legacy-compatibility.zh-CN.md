@@ -8,7 +8,7 @@
 
 ## 候选与已发布范围
 
-`0.4.1` 声明十三个精确 DSH 目标：`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-alpha.3`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.2.3-alpha.2`、`0.2.3-alpha.3`。最低支持宿主为 `0.2.1-rc.1`，开发默认和迁移推荐为上游 RC 预发布 `0.2.2-rc.5`。技术准入为包含预发布的 `>=0.2.1-alpha.3`，沿用身份与 API 校验。[支持历史](support-history.zh-CN.md#plugin-0.4.0)记录已发布 npm `0.4.0` 的原十二个宿主及历史证据，DSH `0.2.3-alpha.3` 使用本地候选归档。
+`0.4.1` 声明十三个精确 DSH 目标：`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-alpha.3`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.2.3-alpha.2`、`0.2.3-alpha.3`。最低支持宿主为 `0.2.1-rc.1`，开发默认和迁移推荐为上游 RC 预发布 `0.2.2-rc.5`。技术准入为包含预发布的 `>=0.2.1-alpha.3`，沿用身份与 API 校验。[支持历史](support-history.zh-CN.md#plugin-0.4.0)记录已发布 npm `0.4.0` 的原十二个宿主及历史证据，已发布 `0.4.1` 新增 DSH `0.2.3-alpha.3`。参见[发布与验收](support-history.zh-CN.md#publication-0.4.1)。
 
 `0.2.1-alpha.3`、`0.2.1-alpha.4`、`0.2.1-alpha.5` 从插件 `0.3.6` 维护退役，最后支持插件 `0.3.5`。legacySince=2026-10-28、windowDays=14、eligibleRetirement=2026-11-11 保持；retiredOn=2026-11-13 是准备日期，实际 registry 时间另记。三版仍通过候选版本门槛。其旧 Connection 缺少 provider 契约，候选拒绝受保护业务。维护退役与独立技术拒绝计划沿用各自分类。已发布 `0.3.5` 保留其十版历史声明及行为，原始归档可获取；`0.2.2-alpha.2` 的 `0.3.4` 上游故障退役和六版 `0.3.1` 技术退役不改写。
 
@@ -85,7 +85,7 @@ DSH `0.2.3-alpha.2`、`0.2.3-alpha.3` 要求 Node `^24.22.3 || >=26.13.1`。发�
 | `0.2.2-rc.4`    | 自 `0.3.7` 起支持                                | DSH-THEME-001、DSH-ACCOUNT-001、DSH-ACCOUNT-SLOT-001、DSH-HMR-001、DSH-RESOURCE-001、DSH-LIVESHARE-001、DSH-SETTINGS-ICON-001。保留共享原生和安全检查，LiveShare 覆盖 viewer 和业务 Origin/HMR。 DSH-TEST-001: provider/billing 菜单. DSH-CONNECTION-PROVIDER-001，旧 Token。                                            |
 | `0.2.2-rc.5`    | 自 `0.3.7` 起支持，开发默认及推荐 RC             | DSH-THEME-001、DSH-ACCOUNT-001、DSH-ACCOUNT-SLOT-001、DSH-HMR-001、DSH-RESOURCE-001、DSH-LIVESHARE-001、DSH-SETTINGS-ICON-001。保留共享原生和安全检查，LiveShare 覆盖 viewer 和业务 Origin/HMR。 DSH-TEST-001: 搜索自动选择与独立计费. DSH-CONNECTION-PROVIDER-001，旧 Token。                                           |
 | `0.2.3-alpha.2` | 自 `0.4.0` 起支持                                | DSH-CONNECTION-PROVIDER-001，原生 HTTP、资源与升级准入及插件会话 Peer。DSH-ACCOUNT-001，手动回环回调与原生通知。DSH-HMR-001，监听器事务隔离。DSH-LIVESHARE-001，viewer 与 Start/Redeem 业务 Origin。DSH-SETTINGS-ICON-001，原生盾牌。DSH-TEST-001，自动搜索和相邻切换。DSH-THEME-001，原生焦点与主题。                   |
-| `0.2.3-alpha.3` | `0.4.1` 发布目标                                 | DSH-CONNECTION-PROVIDER-001，原生 HTTP、资源与升级准入及插件会话 Peer。 DSH-ACCOUNT-001，手动回环回调与公开账号服务。 DSH-LIVESHARE-001，viewer 与 Start/Status 业务 Origin。 DSH-THEME-001，原生焦点与主题。DSH-TEST-001，自动搜索和往返提示。DSH-HMR-001，监听隔离。DSH-SETTINGS-ICON-001，原生盾牌。                  |
+| `0.2.3-alpha.3` | 自 `0.4.1` 起支持                                | DSH-CONNECTION-PROVIDER-001，原生 HTTP、资源与升级准入及插件会话 Peer。 DSH-ACCOUNT-001，手动回环回调与公开账号服务。 DSH-LIVESHARE-001，viewer 与 Start/Status 业务 Origin。 DSH-THEME-001，原生焦点与主题。DSH-TEST-001，自动搜索和往返提示。DSH-HMR-001，监听隔离。DSH-SETTINGS-ICON-001，原生盾牌。                  |
 
 PLUGIN-CONFIG-001、PLUGIN-LOCALE-001、PLUGIN-CLI-001 与共享认证检查均独立于运行时适配退役，适用于当前插件的全部宿主；前向准入不构成精确实测。
 
