@@ -6,6 +6,10 @@ This file records user-visible changes to the released package. Version numbers 
 
 ## Unreleased
 
+## 0.4.1 - 2026-11-30
+
+- Add exact support for DSH `0.2.3-alpha.3`, including native device authorization and manual sign-in from the public account service. Keep eleven exact Token exceptions and require the Connection provider on other technically admitted hosts. Verify the default Web client on thirteen exact hosts with one archive.
+
 ## 0.4.0 - 2026-11-23
 
 - Add exact DSH `0.2.3-alpha.2` support alongside the eleven existing hosts. On this host, use native Connection authentication, refuse native token-only access and authorize devices through native QR invitations and pairing. Device sessions have a fixed lifetime of 1, 3 or 7 days, with 3 as the default.

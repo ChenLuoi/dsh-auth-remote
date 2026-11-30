@@ -165,6 +165,7 @@ export class AuthGate implements WebGate {
   }
 
   private bridge(req: IncomingMessage, context: RequestOriginContext): void {
+    // Provider admission consumes the original public authority and plugin cookie.
     if (this.readiness.usesProvider()) return
     const preserve = preservePublicOrigin(context.pathname, this.config.preserveOriginPaths)
     const authority = preserve ? context.downstreamAuthority : this.config.nativeAuthority

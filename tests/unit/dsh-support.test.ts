@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
+import { connectionProtocol } from '../../src/adapters/dsh/compatibility.js'
 import { satisfies } from 'semver'
 import {
   classifyDshSupport,
@@ -15,12 +16,31 @@ import {
 const manifest = createRequire(import.meta.url)('../../package.json')
 const declared = new Set<string>(Object.keys(manifest.dsh.compatibility.dshReleases))
 
-test('the declared WebServer versions and exact alpha SDK peers match ordinary SemVer', () => {
+test('declared WebServers and SDK peer boundaries match ordinary SemVer', () => {
   const peer = manifest.peerDependencies
   for (const version of declared)
     assert(satisfies(version, peer['@deepseek-ai/dsh-host-webserver']), version)
-  assert(satisfies('4.2.0-alpha.1', peer['@deepseek-ai/cordis']))
-  assert(satisfies('3.20.0-alpha.1', peer['@deepseek-ai/schemastery']))
+  for (const [name, admitted, rejected] of [
+    [
+      'dsh-host-webserver',
+      ['0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-beta.1', '1.0.0'],
+      ['0.2.3-alpha.1', '0.3.0-rc.1'],
+    ],
+    [
+      'cordis',
+      ['4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-beta.1', '4.9.0'],
+      ['4.3.0-alpha.1', '5.0.0'],
+    ],
+    [
+      'schemastery',
+      ['3.20.0-alpha.1', '3.20.0-alpha.2', '3.20.0-beta.1', '3.21.0'],
+      ['3.21.0-alpha.1', '4.0.0'],
+    ],
+  ] as const) {
+    const range = peer[`@deepseek-ai/${name}`]
+    for (const version of admitted) assert(satisfies(version, range), `${name}@${version}`)
+    for (const version of rejected) assert(!satisfies(version, range), `${name}@${version}`)
+  }
 })
 
 const maintenanceRetired = RETIRED_DSH_RELEASES.filter(
@@ -175,6 +195,7 @@ test('normal declarations stay supported while absent exact versions remain unve
     '0.2.2-rc.4',
     '0.2.2-rc.5',
     '0.2.3-alpha.2',
+    '0.2.3-alpha.3',
   ]) {
     const status = classifyDshSupport(version, declared)
     assert.equal(status.state, 'supported')
@@ -191,6 +212,31 @@ test('normal declarations stay supported while absent exact versions remain unve
   ])
     assert.equal(classifyDshSupport(version, declared).state, 'unverified')
   assert.equal(classifyDshSupport('0.1.7-rc.1', new Set()).state, 'retired')
+})
+
+test('only the eleven exact Token hosts select the legacy bridge', () => {
+  for (const version of [
+    '0.2.1-rc.1',
+    '0.2.1-rc.2',
+    '0.2.1-rc.3',
+    '0.2.1-rc.4',
+    '0.2.1-rc.5',
+    '0.2.2-alpha.3',
+    '0.2.2-rc.1',
+    '0.2.2-rc.2',
+    '0.2.2-rc.3',
+    '0.2.2-rc.4',
+    '0.2.2-rc.5',
+  ])
+    assert.equal(connectionProtocol(version), 'token', version)
+  for (const version of ['0.2.1-rc.6', '0.2.2-alpha.4', '0.2.3-alpha.1', '0.3.0-rc.1', '1.0.0']) {
+    assert.equal(connectionProtocol(version), 'provider', version)
+    assert.equal(classifyDshSupport(version, declared).state, 'unverified', version)
+  }
+  for (const version of ['0.2.3-alpha.2', '0.2.3-alpha.3'])
+    assert.equal(connectionProtocol(version), 'provider', version)
+  for (const version of [undefined, '', 'invalid', '0.2.1-alpha.2'])
+    assert.equal(connectionProtocol(version), undefined, String(version))
 })
 
 test('the upstream-broken Alpha is explicitly retired without changing calendar or admission rules', () => {

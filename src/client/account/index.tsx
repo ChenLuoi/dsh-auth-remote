@@ -1,4 +1,11 @@
-import { createElement, useEffect, useRef, useSyncExternalStore, type ComponentType } from 'react'
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ComponentType,
+  type JSX,
+} from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { ManualSignInDialog } from './dialog.js'
@@ -16,6 +23,10 @@ type NativeProps = Record<string, unknown> & {
 interface DialogOwner {
   complete?: () => void
   useApiKey?: () => void
+}
+
+interface AccountSignIn {
+  open(): void
 }
 
 interface NativeEntry {
@@ -133,11 +144,56 @@ export function installManualAccountLogin(ctx: Context): void {
     const preference = () => {
       const snapshot = form.getSnapshot()
       return snapshot.status === 'ready'
-        ? snapshot.value?.manualAccountLogin === true
-        : snapshot.status === 'unavailable' || mirror?.getSnapshot().error
+        ? snapshot.value?.manualAccountLogin
+        : snapshot.status === 'unavailable'
           ? false
           : undefined
     }
+    configCtx.inject(['accountSignIn'], (scope) => {
+      const native = scope.get('accountSignIn') as AccountSignIn | undefined
+      if (!native || typeof native.open !== 'function') return
+      const original = native.open
+      const owner: DialogOwner = {}
+      let active = true
+      let waiting = false
+      const current = () =>
+        active && native.open === open && configCtx.get('accountSignIn') === native
+      const dispatch = (manual: boolean | undefined) => {
+        if (!current()) return
+        if (manual === true) {
+          if (!dialog) show(owner)
+        } else if (manual === false) original.call(native)
+      }
+      function open(): void {
+        if (!current() || waiting) return
+        const manual = preference()
+        if (manual !== undefined) {
+          dispatch(manual)
+        } else if (mirror) {
+          waiting = true
+          void mirror.ensure().then(
+            () => {
+              waiting = false
+              if (current()) dispatch(preference())
+            },
+            () => {
+              waiting = false
+            },
+          )
+        }
+      }
+      scope.effect(() => {
+        native.open = open
+        return () => {
+          active = false
+          if (native.open === open) {
+            // A withdrawn grant's service object can still be retained by consumers.
+            native.open = configCtx.get('accountSignIn') === native ? original : () => {}
+          }
+          if (dialog === owner) close()
+        }
+      }, 'auth-remote: native account sign-in entry')
+    })
     const wrappers = new WeakSet<object>()
     for (const name of ['settings.launcher', 'settings.models.sign-in']) {
       const activeSlots = configCtx.get('slots') as AccountSlots
@@ -187,7 +243,7 @@ export function installManualAccountLogin(ctx: Context): void {
             latest.current = props
             const enabled = useSyncExternalStore(subscribePreference, preference)
             // Keep an already open native or manual onboarding task in its original mode.
-            const initialMode = useRef<boolean>()
+            const initialMode = useRef<boolean | undefined>(undefined)
             if (initialMode.current === undefined && enabled !== undefined)
               initialMode.current = enabled
             const manualOnboarding = initialMode.current

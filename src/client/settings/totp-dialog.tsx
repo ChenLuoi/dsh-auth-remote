@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type JSX } from 'react'
 import QRCode from 'qrcode'
 import type { BindingResponse } from '../../shared/auth-contract.js'
 import { authRequest, goToLogin, holdLoginRedirect, type AccountStatus } from './api.js'
@@ -51,7 +51,7 @@ export function TotpDialog({
   const [binding, setBinding] = useState<Binding | null>(null)
   const [codes, setCodes] = useState<string[] | null>(null)
   const [copied, setCopied] = useState<'success' | 'failed' | null>(null)
-  const releaseCodes = useRef<() => void>()
+  const releaseCodes = useRef<(() => void) | undefined>(undefined)
   const { busy, message, setMessage, run } = useSecurityOperation()
   useEffect(() => () => releaseCodes.current?.(), [])
   const issuer = 'DSH Auth Remote'

@@ -2,9 +2,9 @@
 
 [简体中文](support-policy.zh-CN.md)
 
-Last updated 2026-11-23. This policy distinguishes exact support declarations, acceptance and technical admission. Version `0.4.0` supports twelve exact hosts, adding `0.2.3-alpha.2` to the eleven in `0.3.7`. See the [support history](support-history.md#plugin-0.4.0).
+Last updated 2026-11-30. This policy distinguishes exact support declarations, acceptance and technical admission. Published npm `0.4.0` supports twelve exact hosts. Version `0.4.1` adds DSH `0.2.3-alpha.3` as its thirteenth target. During release preparation, use the verified `0.4.1` archive for this host. See the [support history](support-history.md#plugin-0.4.0).
 
-DSH `0.2.3-alpha.2` requires Node `^24.22.3 || >=26.13.1`. Release verification uses Node `24.22.3`. The npm startup failure on DSH `0.2.3-alpha.1` is an upstream issue with no positive support or retirement entry.
+DSH `0.2.3-alpha.2` and `0.2.3-alpha.3` require Node `^24.22.3 || >=26.13.1`. Release verification uses Node `24.22.3`. The npm startup failure on DSH `0.2.3-alpha.1` is an upstream issue with no positive support or retirement entry.
 
 ## Support states and runtime admission
 
@@ -17,6 +17,8 @@ DSH `0.2.3-alpha.2` requires Node `^24.22.3 || >=26.13.1`. Release verification 
 | Unassessed old or future release                                                       | No exact support commitment                                                                                | Apply technical checks; successful startup does not add support                                   |
 
 `dsh.compatibility.dshReleases` records exact support declarations. `engines.dsh`, the WebServer peer and runtime checks express technical admission: `>=0.2.1-alpha.3`, including prereleases, together with package identity and required API checks. Calendar dates and maintenance-only retirement must not mechanically raise that floor. The six DSH releases retired in `0.3.1` have last supporting plugin `0.2.0`; the [support history](support-history.md) preserves their exact records.
+
+The candidate keeps native Token/Cookie bridging on exactly `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`, `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`. Every other valid version admitted by the technical floor requires the Connection provider. WebServer and Connection must resolve to the native packages of the same exact version in the profile and provide the required service APIs. Protected business admission stays closed while checks fail or required services are withdrawn. Versions that lack an exact declaration or retirement record remain unverified. The provider enables native QR and pairing on `0.2.3-alpha.2` and `0.2.3-alpha.3`.
 
 Diagnostics belong in startup logs, before protected service is offered: legacy dates and migration guidance, or the absence of a current support commitment for an admitted unverified/retired release. A process should emit each exact-version/state warning at most once, including across HMR. Diagnostics do not change authentication, login dialogs, request authorization or CLI JSON.
 
@@ -42,6 +44,7 @@ Published `0.3.6` explicitly retires maintenance of `0.2.1-alpha.3`, `0.2.1-alph
 | `0.2.2-rc.4`      | Supported since `0.3.7`                                            | —            | —                       | Not announced                |
 | `0.2.2-rc.5`      | Development default and recommended migration host (RC prerelease) | —            | —                       | Not announced                |
 | `0.2.3-alpha.2`   | Supported since `0.4.0`; native device authorization               | —            | —                       | Not announced                |
+| `0.2.3-alpha.3`   | Introduced in `0.4.1` with native device authorization             | —            | —                       | Not announced                |
 
 Migrate to DSH `0.2.2-rc.5` with plugin `0.4.0` from npm or its verified release archive. This host is an upstream RC prerelease. Last-supporting plugin `0.3.5` is published and available, with original archive SHA-256 `9d5d1cab4017112251aa3864f5e27ff28739d27136eef7440080c5969d52be34`. Keep that archive and a complete data backup, and rehearse in an independent profile. Rollback must restore matching host, plugin, configuration and complete data backup; old hosts are not promised to read new data. See the [deployment guide](deployment.md#backup-recovery-and-changes).
 
@@ -113,7 +116,9 @@ An installed plugin must not retire versions by calendar timer. A scheduled CI r
 
 ## Verification and delivery rules
 
-Every pull request and main-branch check retains static, unit, integration and all-supported-release CLI/install smoke. The ordinary plan is permitted only for the explicit low-risk whitelist; source, shared behavior, dependencies, support documents, build/package/consumer mechanisms, unknown paths and uncertain diffs require full verification. Weekly verification at Monday 00:00 UTC (08:00 Asia/Shanghai), manual runs and releases use the full exact-version matrix. Version `0.4.0` requires twelve complete CLI/browser/smoke targets in both ordinary and full. Full retains independent `0.2.1-alpha.2` technical refusal. Only validated plugin `0.3.6` full/releases also require three maintenance-retirement targets; ordinary and other plugin versions expect that job to skip. These three CLI/HTTP checks do not restore full support.
+Every pull request and main-branch check retains static, unit, integration and all-supported-release CLI/install smoke. The ordinary plan is permitted only for the explicit low-risk whitelist; source, shared behavior, dependencies, support documents, build/package/consumer mechanisms, unknown paths and uncertain diffs require full verification. Weekly verification at Monday 00:00 UTC (08:00 Asia/Shanghai), manual runs and releases use the full exact-version matrix. The candidate requires thirteen complete CLI/browser/smoke targets in both ordinary and full, for 39 positive coverage keys. Full also requires independent `0.2.1-alpha.2` technical refusal, for 40 total keys. Only validated plugin `0.3.6` full/releases also require three maintenance-retirement targets; ordinary and other plugin versions expect that job to skip. These three CLI/HTTP checks do not restore full support.
+
+The candidate verification covers the stock Web bundle on Linux with Node `24.22.3` and Playwright Chromium. It excludes desktop, experimental script/style isolation, voice cloud services, real external accounts and production Relay. Browser fixtures cover the native viewer and business Origin boundaries separately from full sharing workflows.
 
 Release verification must consume one immutable archive produced once after static/core checks. Independent jobs validate the same archive identity and SHA-256, restore its own `dist`, and run serial test files against isolated profiles. Reject failures, cancellations, unexpected skips and empty targeted suites. Publish depends on all required jobs and consumes the verified artifact without rebuilding or repacking. Real GitHub Actions results must be recorded separately from local workflow-equivalent checks.
 

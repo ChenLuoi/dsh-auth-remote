@@ -110,7 +110,8 @@ test('retired consumer reuses digest, checksum and complete declaration checks b
       ['0.2.1-rc.1', /declarations and verification targets differ/u],
       ['0.2.2-rc.4', /declarations and verification targets differ/u],
       ['0.2.2-rc.5', /declarations and verification targets differ/u],
-      ['0.2.3-alpha.2', /Archive does not declare the selected DSH release/u],
+      ['0.2.3-alpha.2', /declarations and verification targets differ/u],
+      ['0.2.3-alpha.3', /Archive does not declare the selected DSH release/u],
     ] as const) {
       const narrowed = structuredClone(packageManifest)
       delete narrowed.dsh.compatibility.dshReleases[version]

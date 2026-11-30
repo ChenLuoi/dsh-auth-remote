@@ -18,6 +18,14 @@ export const testedDshVersions = [
   '0.2.2-rc.4',
   '0.2.2-rc.5',
   '0.2.3-alpha.2',
+  '0.2.3-alpha.3',
+]
+export const providerTestVersions = ['0.2.3-alpha.2', '0.2.3-alpha.3']
+export const nativeAuthDisableRows = [
+  '- id: webserver',
+  '  disabled: true',
+  '- id: authentication-token',
+  '  disabled: true',
 ]
 export const dshVersion = process.env.DSH_TEST_VERSION || '0.2.2-rc.5'
 if (!testedDshVersions.includes(dshVersion)) {

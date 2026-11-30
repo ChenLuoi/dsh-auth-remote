@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import {
   archive,
+  dshVersion,
   isolatedDshEnv,
   packageName,
   project,
@@ -12,6 +13,18 @@ import {
 
 export { archive, isolatedDshEnv, packageName, project }
 export const dsh = selectedTestDsh()
+
+export async function openDshModelAdvanced(settings: Locator): Promise<void> {
+  const updated = dshVersion === '0.2.3-alpha.3'
+  const edit = settings.getByRole('button', { name: /编辑/u })
+  const advanced = updated
+    ? settings.getByRole('button', { name: '高级设置', exact: true })
+    : settings.getByText('自定义设置', { exact: true })
+  // Some releases are already editing an unconfigured provider when Models opens.
+  await edit.or(advanced).first().waitFor()
+  if (!(await advanced.isVisible())) await edit.click()
+  if ((await advanced.getAttribute('aria-expanded')) !== 'true') await advanced.click()
+}
 
 // Shared pnpm hardlinks change ctime when another profile installs the same
 // archive. DSH watches ctime for HMR, so test profiles need independent copies.

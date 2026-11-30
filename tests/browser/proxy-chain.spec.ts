@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { chromium, expect } from '@playwright/test'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, nativeAuthDisableRows, providerTestVersions } from '../../scripts/runtime.mjs'
 import { startForwarder, type Forwarder } from '../helpers/proxy.js'
 import {
   archive,
@@ -22,6 +22,7 @@ import {
   launchBrowser,
   isolatedDshEnv,
   openDshSettings,
+  openDshModelAdvanced,
   project,
 } from '../helpers/runtime.js'
 
@@ -32,7 +33,7 @@ const publicHost = `auth-remote.test:${publicPort}`
 const origin = `https://${publicHost}`
 const directOrigin = `http://127.0.0.1:${relayPort}`
 const password = 'proxy browser password 123'
-const usesConnectionProvider = dshVersion === '0.2.3-alpha.2'
+const usesConnectionProvider = providerTestVersions.includes(dshVersion)
 
 function testEnv(home: string): NodeJS.ProcessEnv {
   return isolatedDshEnv(home)
@@ -171,8 +172,7 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
         '- id: llm-deepseek',
         '  config:',
         '    baseURL: http://127.0.0.1:13103/onboarding',
-        '- id: webserver',
-        '  disabled: true',
+        ...nativeAuthDisableRows,
         '- id: auth-remote',
         '  config:',
         `    allowedOrigins: [${origin}]`,
@@ -389,12 +389,7 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
       if (!(await completeApiKeyPrompt(page))) throw error
       await modelTab.click()
     }
-    // Some DSH versions open an unconfigured provider directly in edit mode.
-    const edit = settings.getByRole('button', { name: /编辑/u })
-    const customized = settings.getByText('自定义设置', { exact: true })
-    await edit.or(customized).first().waitFor()
-    if (!(await customized.isVisible())) await edit.click()
-    await settings.getByText('自定义设置', { exact: true }).click()
+    await openDshModelAdvanced(settings)
     await settings.getByLabel('API 地址').fill('http://127.0.0.1:13103/anthropic')
     const modelApiKey = settings.getByRole('textbox', { name: 'API 密钥' })
     if (await modelApiKey.count()) await modelApiKey.fill('proxy-test-key')

@@ -60,7 +60,6 @@ for (const fault of ['loader-requirement', 'runtime-admission'] as const)
     let command: ReturnType<typeof packedCommand> | undefined
     try {
       const patchPath = join(f.profile, 'cordis.patch.yml')
-      await appendFile(patchPath, '- id: webserver\n  disabled: true\n')
       const patch = await readFile(patchPath, 'utf8')
       const plugin = join(f.profile, 'node_modules/dsh-auth-remote')
       const entry = join(plugin, 'dist/index.js')

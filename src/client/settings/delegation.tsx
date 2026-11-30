@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
-import { useEffect, useId, useState, type ComponentType } from 'react'
+import { useEffect, useId, useState, type ComponentType, type JSX } from 'react'
 import {
   DEFAULT_DELEGATED_SESSION_DAYS,
   DELEGATED_SESSION_DAYS,

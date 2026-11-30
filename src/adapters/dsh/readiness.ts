@@ -2,7 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { ResolvedAuthConfig } from '../../config.js'
 import { NativeBrowserAuth } from './browser-auth.js'
-import { assertConnectionCompatibility, CONNECTION_PROVIDER_DSH } from './compatibility.js'
+import { assertConnectionCompatibility } from './compatibility.js'
 import type { GuardedWebServer } from './webserver.js'
 
 /** Connection availability and the native authorities used by the bridge. */
@@ -13,7 +13,7 @@ export class DshReadiness {
   private isReady = false
 
   constructor(
-    _server: GuardedWebServer,
+    private readonly server: GuardedWebServer,
     private readonly config: ResolvedAuthConfig,
     private readonly onUnavailable: () => void = () => {},
     private readonly mountProvider?: (connection: HostConnectionHandle, ctx: Context) => () => void,
@@ -30,15 +30,15 @@ export class DshReadiness {
   }
 
   usesProvider(): boolean {
-    return this.config.version === CONNECTION_PROVIDER_DSH
+    return this.server.hasConnectionProvider
   }
 
   attach(connection: HostConnectionHandle, profileAnchor?: string, ctx?: Context): void {
     this.detach()
-    const version = assertConnectionCompatibility(connection, profileAnchor)
+    assertConnectionCompatibility(connection, profileAnchor, this.config.version)
     if (this.usesProvider()) {
-      if (version !== CONNECTION_PROVIDER_DSH || !this.mountProvider || !ctx)
-        throw new Error('auth-remote: alpha.2 Connection provider is unavailable')
+      if (!this.mountProvider || !ctx)
+        throw new Error('auth-remote: Connection provider mount is unavailable')
       this.restoreProvider = this.mountProvider(connection, ctx)
     } else {
       try {
@@ -56,6 +56,7 @@ export class DshReadiness {
   }
 
   nativeCookie(authority: string, origin: string): string {
+    if (this.usesProvider()) throw new Error('auth-remote: native Token bridge is unavailable')
     if (!this.isReady || this.connection === undefined)
       throw new Error('auth-remote: Connection is not ready')
     return this.native.cookieFor(this.connection, authority, origin)

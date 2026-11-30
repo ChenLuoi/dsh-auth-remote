@@ -13,7 +13,14 @@ import {
   profile,
   verification,
 } from './dev-common.mjs'
-import { archive, checkDshVersion, dshVersion, packageManifest, project } from './runtime.mjs'
+import {
+  archive,
+  checkDshVersion,
+  dshVersion,
+  nativeAuthDisableRows,
+  packageManifest,
+  project,
+} from './runtime.mjs'
 
 await assertDevHome()
 await assertRuntimeDirectory()
@@ -61,7 +68,7 @@ try {
 } catch (error) {
   if (error?.code !== 'ENOENT') throw error
 }
-await writeFile(patch, '- id: webserver\n  disabled: true\n', { mode: 0o600 })
+await writeFile(patch, nativeAuthDisableRows.join('\n') + '\n', { mode: 0o600 })
 console.info(
   `Installed ${packageManifest.name}@${packageManifest.version} into isolated DSH ${dshVersion}`,
 )

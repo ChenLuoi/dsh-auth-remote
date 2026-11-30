@@ -9,7 +9,12 @@ import { dirname, join, resolve } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { test } from 'node:test'
 import { expect } from '@playwright/test'
-import { checkDshVersion, dshVersion, testRuntime } from '../../scripts/runtime.mjs'
+import {
+  checkDshVersion,
+  dshVersion,
+  providerTestVersions,
+  testRuntime,
+} from '../../scripts/runtime.mjs'
 import { totpCode } from '../../src/auth/totp.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 import { AuthService } from '../../src/auth/service.js'
@@ -32,9 +37,10 @@ const hasNativeResourceAndMux = [
   '0.2.2-rc.3',
   '0.2.2-rc.4',
   '0.2.2-rc.5',
-  '0.2.3-alpha.2',
+  ...providerTestVersions,
 ].includes(dshVersion)
-const usesConnectionProvider = dshVersion === '0.2.3-alpha.2'
+const usesConnectionProvider = providerTestVersions.includes(dshVersion)
+const usesOwnerLoginStatus = dshVersion === '0.2.3-alpha.3'
 
 const password = 'native packed browser password 123'
 const pin = createHash('sha256')
@@ -85,7 +91,9 @@ function firstTextCompression(socket: any): Promise<boolean> {
 
 if (hasNativeResourceAndMux)
   test(
-    'native connection business Origin follows admission and survives configuration reload',
+    usesOwnerLoginStatus
+      ? 'native LiveShare Start and Status preserve the public Origin through admission and reload'
+      : 'native connection business Origin follows admission and survives configuration reload',
     { timeout: 120_000 },
     async () => {
       for (const ingress of ['native-http', 'native-https', 'https-http-proxy'] as const) {
@@ -107,7 +115,7 @@ if (hasNativeResourceAndMux)
           const patch = join(f.profile, 'cordis.patch.yml')
           await appendFile(
             patch,
-            `- insert:\n    - id: business-origin-observer\n      name: ${JSON.stringify(fixture)}\n      inject: [webServer, connection]\n`,
+            `- insert:\n    - id: business-origin-observer\n      name: ${JSON.stringify(fixture)}\n      inject: [webServer, connection, profileContext]\n`,
           )
           server = packedCommand(
             f.home,
@@ -153,7 +161,12 @@ if (hasNativeResourceAndMux)
             assert.equal(response.status, 200, response.body)
             return JSON.parse(response.body)
           }
-          const paths = ['/api/liveshare.ownerLoginStart', '/api/liveshare.ownerLoginRedeem']
+          const paths = [
+            '/api/liveshare.ownerLoginStart',
+            usesOwnerLoginStatus
+              ? '/api/liveshare.ownerLoginStatus'
+              : '/api/liveshare.ownerLoginRedeem',
+          ]
           const checkOrigin = async () => {
             for (const path of paths) {
               const body = JSON.stringify({ probe: ingress })
@@ -165,6 +178,7 @@ if (hasNativeResourceAndMux)
               assert.equal(response.status, 200, response.body)
               const converted = JSON.parse(response.body)
               assert.equal(converted.nativeRequest, true)
+              assert.equal(converted.version, dshVersion)
               assert.equal(converted.path, path)
               assert.equal(converted.method, 'POST')
               assert.equal(converted.origin, publicOrigin)
@@ -175,7 +189,10 @@ if (hasNativeResourceAndMux)
               const last = (await observation()).observations.at(-1)
               assert.equal(last.status, 200)
               if (usesConnectionProvider) {
-                assert.deepEqual(last.writes, [publicOrigin, publicOrigin])
+                assert.deepEqual(
+                  last.writes,
+                  path.endsWith('Status') ? [] : [publicOrigin, publicOrigin],
+                )
                 assert.equal(last.finalOrigin, publicOrigin)
               } else {
                 assert.equal(
@@ -274,7 +291,18 @@ if (hasNativeResourceAndMux)
               { timeout: 30_000 },
             )
             .not.toBe(before)
-          assert.notEqual(await checkOrigin(), before)
+          const changed = await checkOrigin()
+          assert.notEqual(changed, before)
+          await writeFile(patch, initialPatch)
+          await expect
+            .poll(
+              async () => (await observation().catch(() => ({ generation: changed }))).generation,
+              {
+                timeout: 30_000,
+              },
+            )
+            .not.toBe(changed)
+          assert.notEqual(await checkOrigin(), changed)
           assert.equal((await nativeHttp(target, '/auth-remote/me', authenticated)).status, 200)
           const beforeRevoke = (await observation()).calls
           await packedAdmin(f.home, 'revoke-sessions', [
@@ -299,6 +327,24 @@ if (hasNativeResourceAndMux)
           })
           assert.equal(afterRevoke.status, 200, afterRevoke.body)
           assert.equal(JSON.parse(afterRevoke.body).calls, beforeRevoke)
+          const loggedOut = await nativeHttp(target, '/auth-remote/logout', {
+            ...options,
+            cookie: freshCookie,
+            method: 'POST',
+          })
+          assert.equal(loggedOut.status, 200, loggedOut.body)
+          for (const path of paths)
+            assert.equal(
+              (
+                await nativeHttp(target, path, {
+                  ...options,
+                  cookie: freshCookie,
+                  method: 'POST',
+                  body: '{}',
+                })
+              ).status,
+              401,
+            )
           assert.deepEqual(f.model.requests, [])
         } finally {
           await server?.stop()

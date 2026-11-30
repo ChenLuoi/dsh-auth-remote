@@ -55,7 +55,7 @@ test('release producer builds and packs once and publication consumes only the v
 
 test('complete artifact matrices are exact and missing, duplicate or narrowed targets fail', () => {
   const full = fullVerificationPlan()
-  assert.equal(full.versions.length, 12)
+  assert.equal(full.versions.length, 13)
   assert.deepEqual(full.versions, testedDshVersions)
   assert.deepEqual(
     full.browser.include.map(({ dsh }: { dsh: string }) => dsh),
@@ -198,7 +198,7 @@ test('shared workflow consumers never repack and its real aggregate rejects fail
 })
 
 test('maintenance CI requirement is derived only from validated plugin0.3.6 and full plan', () => {
-  for (const version of ['0.3.5', '0.3.6', '0.3.7', '0.4.0'])
+  for (const version of ['0.3.5', '0.3.6', '0.3.7', '0.4.0', '0.4.1'])
     for (const plan of ['full', 'ordinary'])
       assert.equal(
         maintenanceRetirementRequired(version, plan),

@@ -2,6 +2,8 @@
 
 [简体中文](support-history.zh-CN.md)
 
+The `0.4.1` release candidate adds DSH `0.2.3-alpha.3` alongside the twelve hosts of published npm `0.4.0`. Its installation and acceptance requirements are in the [support policy](support-policy.md).
+
 Pre-`0.2.0` registry baseline, checked on **2026-10-19** against the complete [DSH registry](https://registry.npmjs.org/@deepseek-ai/dsh) and [plugin registry](https://registry.npmjs.org/dsh-auth-remote): 36 DSH versions, 10 npm plugin versions, and the additional Git-only tag `v0.1.4`. All 36 DSH and 10 plugin archives were downloaded and their registry integrity values checked. Availability is a dated observation, not a compatibility or maintenance guarantee.
 
 Earlier migration preparation on 2026-10-28 recorded 39 DSH and 11 plugin registry versions; new DSH `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.2` and plugin `0.2.0` archives were downloaded and integrity-checked. At that point `0.2.2-alpha.2` was outside the seven-target `0.3.1` candidate. A later exact check that day verified the published `0.3.1` registry manifest and archive, SHA-256 `519f64740e012e560925ceaf6305609cd81e8e5bb053fa8256d6ee01485dec22`; exact `0.3.2` lookup returned 404 and it was then recorded as an unpublished eight-target candidate. Availability remains a dated observation.

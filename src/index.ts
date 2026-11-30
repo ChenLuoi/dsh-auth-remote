@@ -3,10 +3,7 @@ import { Service, type Context } from '@deepseek-ai/cordis'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename } from 'node:path'
-import {
-  assertWebServerCompatibility,
-  CONNECTION_PROVIDER_DSH,
-} from './adapters/dsh/compatibility.js'
+import { assertWebServerCompatibility } from './adapters/dsh/compatibility.js'
 import { installConnectionProvider } from './adapters/dsh/connection-provider.js'
 import { RemoteDelegation } from './adapters/dsh/remote-delegation.js'
 import { installAuthenticatedHostCapability } from './adapters/dsh/browser-capability.js'
@@ -120,7 +117,7 @@ export class AuthRemoteWebServer extends GuardedWebServer {
       const auth = new AuthService(
         store,
         { requireTotp: this.pending.requireTotp, sessionHours: this.pending.sessionHours },
-        { allowDelegated: this.pending.version === CONNECTION_PROVIDER_DSH },
+        { allowDelegated: this.hasConnectionProvider },
       )
       await auth.enforceCurrentPolicy()
       this.stateStore = store
@@ -162,9 +159,7 @@ export class AuthRemoteWebServer extends GuardedWebServer {
         },
       )
       this.switchGate.set(new AuthGate(this.resolved, store, auth, readiness, connections))
-      new AuthRoutes(auth, profileName, this.resolved.version === CONNECTION_PROVIDER_DSH).install(
-        this,
-      )
+      new AuthRoutes(auth, profileName, this.hasConnectionProvider).install(this)
       accountLogin = new ManualAccountLogin(this.ctx, auth, store, this.pending.version, () =>
         this.pending.manualAccountLogin.get(),
       )
@@ -262,10 +257,7 @@ export class AuthRemoteWebServer extends GuardedWebServer {
   /** Declare the finalized bridge and any public authorities used by preserved routes. */
   get connectionTrustedHosts(): readonly string[] {
     const hosts = [this.resolved.nativeAuthority]
-    if (
-      this.resolved.version === CONNECTION_PROVIDER_DSH ||
-      this.resolved.preserveOriginPaths.length > 0
-    )
+    if (this.hasConnectionProvider || this.resolved.preserveOriginPaths.length > 0)
       hosts.push(...this.resolved.originPolicy.registeredOrigins.map((entry) => entry.host))
     return [...new Set(hosts)]
   }

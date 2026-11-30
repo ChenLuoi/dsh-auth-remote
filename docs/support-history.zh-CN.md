@@ -2,6 +2,8 @@
 
 [English](support-history.md)
 
+`0.4.1` 发布候选在已发布 npm `0.4.0` 的十二版基础上增加 DSH `0.2.3-alpha.3`。候选安装和验收要求见[支持规范](support-policy.zh-CN.md)。
+
 `0.2.0` 发布前的 registry 基线，核对日期：**2026-10-19**。查阅完整 [DSH registry](https://registry.npmjs.org/@deepseek-ai/dsh) 和[插件 registry](https://registry.npmjs.org/dsh-auth-remote)，共 36 个 DSH 版本、10 个 npm 插件版本，另有仅确认 Git tag 的 `v0.1.4`。已下载全部 36 个 DSH 和 10 个插件归档并核验 registry integrity。可获取性只是该日期的观察，不等于兼容或维护承诺。
 
 2026-10-28 的较早迁移准备记录：registry 列出 39 个 DSH 与 11 个插件版本，新增 DSH `0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.2-alpha.2` 及插件 `0.2.0` 归档均下载并核验 integrity。当时 `0.2.2-alpha.2` 不在 `0.3.1` 的七版候选内。后续同日精确核验已发布 `0.3.1` 的 registry manifest 和归档，SHA-256 为 `519f64740e012e560925ceaf6305609cd81e8e5bb053fa8256d6ee01485dec22`；`0.3.2` 精确查询返回 404，当时按未发布八版候选记录。上述可获取性均为带日期的观察。

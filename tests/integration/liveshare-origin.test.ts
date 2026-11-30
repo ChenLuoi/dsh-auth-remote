@@ -87,6 +87,7 @@ test('LiveShare missing Origin is not fabricated, missing trusted context reject
       ['/api/liveshare.ownerLoginRedeem', 'HEAD'],
       ['/api/liveshare.ownerLoginStart/extra', 'POST'],
       ['/api/liveshare.ownerLoginStartMore', 'POST'],
+      ['/api/liveshare.ownerLoginStatus', 'POST'],
       ['/api/liveshare.ownerLoginCancel', 'POST'],
       ['/api/liveshare.ownerCredential', 'POST'],
       ['/api/other', 'POST'],

@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, nativeAuthDisableRows, providerTestVersions } from '../../scripts/runtime.mjs'
 import { nativeHttp, nativeMux } from '../helpers/native-http.js'
 import { packedCommand } from '../helpers/packed-runtime.js'
 import {
@@ -22,7 +22,7 @@ import {
 } from '../helpers/runtime.js'
 
 const publicHost = 'auth-remote.test:13090'
-const provider = dshVersion === '0.2.3-alpha.2'
+const provider = providerTestVersions.includes(dshVersion)
 
 test('target DSH boots at a non-loopback browser origin with Host settings access', async () => {
   const home = await mkdtemp(join(tmpdir(), 'dsh-auth-remote-browser-'))
@@ -169,9 +169,14 @@ test('target DSH boots at a non-loopback browser origin with Host settings acces
       assert.equal(installed.code, 0, 'protected plugin install failed')
       await writeFile(
         join(home, 'profiles/web/cordis.patch.yml'),
-        [...model.patch, '- id: auth-remote', '  config:', `    publicUrl: ${origin}`, ''].join(
-          '\n',
-        ),
+        [
+          ...model.patch,
+          ...nativeAuthDisableRows,
+          '- id: auth-remote',
+          '  config:',
+          `    publicUrl: ${origin}`,
+          '',
+        ].join('\n'),
       )
       const protectedHost = packedCommand(home, ['web', '--no-open', '--port', '13090'])
       try {

@@ -6,7 +6,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect } from '@playwright/test'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 import { requestAdmin } from '../../src/cli/ipc-client.js'
 import { checkBrowserDelegation } from '../fixtures/remote-alpha2/browser-delegation-check.mjs'
 import { checkPackedSessions } from '../fixtures/remote-alpha2/packed-session-check.js'
@@ -14,7 +14,7 @@ import { nativeHttp } from '../helpers/native-http.js'
 import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { launchBrowser, openDshSettings } from '../helpers/runtime.js'
 
-const nativeDelegation = dshVersion === '0.2.3-alpha.2'
+const nativeDelegation = providerTestVersions.includes(dshVersion)
 
 if (nativeDelegation) {
   test(
@@ -52,7 +52,10 @@ test(
         const installed = await readdir(join(f.profile, 'node_modules/.pnpm'))
         assert(
           installed.every(
-            (entry) => !/^@deepseek-ai\+(?:cordis|dsh-host-webserver|schemastery)@/u.test(entry),
+            (entry) =>
+              !/^@deepseek-ai\+(?:cordis|dsh-client-connection|dsh-host-webserver|schemastery)@/u.test(
+                entry,
+              ),
           ),
         )
         const observer = join(f.profile, 'packed-peer-observer.mjs')
@@ -84,11 +87,21 @@ test(
         phase = 'resolving installed peer identities inside the Loader'
         const facts = join(f.profile, 'packed-peer-facts.json')
         await expect.poll(() => readFile(facts, 'utf8').then(Boolean, () => false)).toBe(true)
-        assert.deepEqual(JSON.parse(await readFile(facts, 'utf8')), {
-          '@deepseek-ai/cordis': { same: true, version: '4.2.0-alpha.1' },
-          '@deepseek-ai/dsh-host-webserver': { same: true, version: '0.2.3-alpha.2' },
-          '@deepseek-ai/schemastery': { same: true, version: '3.20.0-alpha.1' },
-        })
+        const resolved = JSON.parse(await readFile(facts, 'utf8'))
+        for (const [name, version] of Object.entries({
+          '@deepseek-ai/dsh-client-connection': dshVersion,
+          '@deepseek-ai/dsh-host-webserver': dshVersion,
+          '@deepseek-ai/cordis':
+            dshVersion === '0.2.3-alpha.3' ? ['4.2.0-alpha.2'] : ['4.2.0-alpha.1', '4.2.0-alpha.2'],
+          '@deepseek-ai/schemastery':
+            dshVersion === '0.2.3-alpha.3'
+              ? ['3.20.0-alpha.2']
+              : ['3.20.0-alpha.1', '3.20.0-alpha.2'],
+        })) {
+          const expected = Array.isArray(version) ? version : [version]
+          assert(expected.includes(resolved[name].version), `${name}@${resolved[name].version}`)
+          assert.equal(resolved[name].pluginPath, resolved[name].hostPath, name)
+        }
         await checkBrowserDelegation(base, admin, password, (step: string) => {
           phase = step
         })

@@ -25,11 +25,17 @@ import {
   isolatedDshEnv,
   localModelEndpoint,
   openDshSettings,
+  openDshModelAdvanced,
   selectDshTheme,
   setDshLocale as setNativeLocale,
   waitForAnimations,
 } from '../helpers/runtime.js'
-import { dshVersion, project } from '../../scripts/runtime.mjs'
+import {
+  dshVersion,
+  nativeAuthDisableRows,
+  project,
+  providerTestVersions,
+} from '../../scripts/runtime.mjs'
 import { nativeHttp } from '../helpers/native-http.js'
 
 const hasAllNativeLocales = [
@@ -39,7 +45,7 @@ const hasAllNativeLocales = [
   '0.2.2-rc.3',
   '0.2.2-rc.4',
   '0.2.2-rc.5',
-  '0.2.3-alpha.2',
+  ...providerTestVersions,
 ].includes(dshVersion)
 
 const password = 'browser test password 123'
@@ -129,8 +135,7 @@ async function fixture(requireTotp: boolean, port: number, storedLocale: string 
       join(profile, 'cordis.patch.yml'),
       [
         ...model.patch,
-        '- id: webserver',
-        '  disabled: true',
+        ...nativeAuthDisableRows,
         '- id: auth-remote',
         '  config:',
         `    allowedOrigins: [${origin}]`,
@@ -1817,13 +1822,12 @@ test('official plugin settings persist through the guarded remote browser', asyn
     await openDshSettings(f.page)
     const settings = f.page.getByRole('dialog', { name: '设置' })
     await settings.getByRole('button', { name: '模型', exact: true }).click()
-    if (dshVersion === '0.2.3-alpha.2')
+    if (providerTestVersions.includes(dshVersion))
       await expect(
         settings.getByRole('button', { name: '添加模型提供商', exact: true }),
       ).toBeEnabled()
     else await settings.getByText('DeepSeek', { exact: true }).waitFor()
-    await settings.getByRole('button', { name: /编辑/u }).click()
-    await settings.getByText('自定义设置', { exact: true }).click()
+    await openDshModelAdvanced(settings)
     assert.equal(await settings.getByLabel('API 地址').inputValue(), f.model.baseURL)
     const modelAddress = f.model.baseURL + '/persisted'
     await settings.getByLabel('API 地址').fill(modelAddress)
@@ -1843,8 +1847,7 @@ test('official plugin settings persist through the guarded remote browser', asyn
       renewed.getByRole('button', { name: '模型', exact: true }),
       () => openDshSettings(f.page),
     )
-    await renewed.getByRole('button', { name: /编辑/u }).click()
-    await renewed.getByText('自定义设置', { exact: true }).click()
+    await openDshModelAdvanced(renewed)
     assert.equal(await renewed.getByLabel('API 地址').inputValue(), modelAddress)
     await renewed.getByRole('button', { name: '通用设置' }).click()
     await selectDshTheme(f.page, 'light')

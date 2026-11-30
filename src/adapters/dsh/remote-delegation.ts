@@ -139,7 +139,7 @@ export function isPairingPost(pathname: string): boolean {
   )
 }
 
-/** Hooks on the exact alpha.2 service instance. The Host still owns each ticket and its checks. */
+/** Hooks on the native Remote service instance; the Host owns each ticket and its checks. */
 export class RemoteDelegation {
   private readonly undo: Array<() => unknown> = []
   private readonly lifetime = new AbortController()
@@ -165,7 +165,7 @@ export class RemoteDelegation {
     const gateway = ctx.get('typertGateway')
     const remote: unknown = native && Reflect.get(native, symbols.original)
     if (!remote || typeof remote !== 'object' || !gateway || typeof gateway.invoke !== 'function')
-      throw new Error('auth-remote: alpha.2 Remote services are unavailable')
+      throw new Error('auth-remote: Remote Connection or gateway invocation is unavailable')
     this.remote = remote as NativeRemote
     this.gateway = gateway as Gateway
     try {
@@ -214,7 +214,7 @@ export class RemoteDelegation {
   ): void {
     const original = target?.[key]
     if (typeof original !== 'function' || original.length !== arity || Object.hasOwn(target, key))
-      throw new Error(`auth-remote: incompatible alpha.2 Remote hook ${String(key)}`)
+      throw new Error(`auth-remote: incompatible Remote hook ${String(key)}`)
     Object.defineProperty(target, key, { configurable: true, value: wrap(original) })
     this.undo.push(() => Reflect.deleteProperty(target, key))
   }
@@ -280,7 +280,7 @@ export class RemoteDelegation {
       typeof remote.tickets.cancel !== 'function' ||
       !(remote.pairing?.records instanceof Map)
     )
-      throw new Error('auth-remote: incompatible alpha.2 native ticket services')
+      throw new Error('auth-remote: incompatible Remote ticket or pairing services')
 
     this.patch(
       remote,
@@ -516,7 +516,7 @@ export class RemoteDelegation {
             !Number.isSafeInteger(ticket.lifetimeMs) ||
             ticket.lifetimeMs <= 0
           )
-            throw new Error('auth-remote: malformed alpha.2 invitation result')
+            throw new Error('auth-remote: malformed native Remote invitation result')
           provisional = ticket
           expiresAt = Date.now() + ticket.lifetimeMs
           return {

@@ -3,7 +3,7 @@ import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect } from '@playwright/test'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 import { packedAdmin, packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { launchBrowser } from '../helpers/runtime.js'
 
@@ -15,7 +15,7 @@ if (
     '0.2.2-rc.3',
     '0.2.2-rc.4',
     '0.2.2-rc.5',
-    '0.2.3-alpha.2',
+    ...providerTestVersions,
   ].includes(dshVersion)
 )
   test(
@@ -109,6 +109,8 @@ if (
             hasStream: typeof before?.openStream,
             ownsHost: w.__DSH_TRANSPORT__?.ownsHost,
             manual: w.__DSH_AUTH_REMOTE_MANUAL_ACCOUNT_LOGIN__,
+            delegation: w.__DSH_AUTH_REMOTE_DELEGATION__,
+            accountService: Boolean(w.__authRemoteContext?.get('accountSignIn')),
             baseline: w.__DSH_REMOTE_ACCESS__,
             applies: w.__authRemoteApplies ?? 0,
           }
@@ -121,6 +123,8 @@ if (
         assert.equal(facts.hasStream, 'function')
         assert.notEqual(facts.ownsHost, true)
         assert.equal(facts.manual, undefined)
+        assert.equal(facts.delegation, undefined)
+        assert.equal(facts.accountService, false)
         assert.equal(facts.baseline.owner, false)
         // Explicit calls also prove the full entry exits before touching any Context API.
         await page.evaluate(() => {

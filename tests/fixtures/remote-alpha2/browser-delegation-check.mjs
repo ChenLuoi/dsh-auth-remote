@@ -92,13 +92,13 @@ export async function checkBrowserDelegation(
   loopback = false,
 ) {
   const host = new URL(base).hostname
-  const browser = await launchBrowser([
-    '--no-proxy-server',
-    `--host-resolver-rules=MAP ${host} 127.0.0.1`,
-  ])
+  const args = ['--no-proxy-server', `--host-resolver-rules=MAP ${host} 127.0.0.1`]
+  const browser = await launchBrowser(args)
+  let devices
   try {
-    async function open(options = {}) {
-      const context = await browser.newContext({ locale: 'en-US', ...options })
+    async function open(options = {}, owner = false) {
+      const client = owner ? browser : (devices ??= await launchBrowser(args))
+      const context = await client.newContext({ locale: 'en-US', ...options })
       await context.route('**/*', (route) =>
         new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
       )
@@ -126,7 +126,7 @@ export async function checkBrowserDelegation(
 
     setPhase('the password page places the pairing switch beside the login heading')
     await requestAdmin(adminPath, { version: 1, command: 'init', username: 'owner', password })
-    const { page: owner } = await open({ colorScheme: 'light' })
+    const { page: owner } = await open({ colorScheme: 'light' }, true)
     await expect(owner.locator('#login-form')).toBeVisible()
     await expect(owner.locator('dsh-device-pairing')).toHaveCount(0)
     const heading = owner.getByRole('heading', { name: 'Sign in', exact: true })
@@ -383,6 +383,6 @@ export async function checkBrowserDelegation(
     await expect(hidden.page.locator('dsh-device-pairing')).toHaveCount(0)
     await expect(hidden.page.locator('#login-form')).toBeVisible()
   } finally {
-    await browser.close()
+    await Promise.all([devices?.close(), browser.close()])
   }
 }

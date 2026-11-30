@@ -23,18 +23,19 @@ interface NativeAuthentication {
   authenticate(request: ProviderRequest): Admission
 }
 
-/** Exact alpha.2 provider registry and Cordis service view, checked before readiness. */
+/** Verify the provider registry and Peer factory before opening admission. */
 export function connectionAuthentication(connection: HostConnectionHandle): NativeAuthentication {
   const service: unknown = Reflect.get(connection, 'authentication')
   if (
     !service ||
     typeof service !== 'object' ||
     typeof Reflect.get(service, 'register') !== 'function' ||
-    typeof Reflect.get(service, 'authenticate') !== 'function' ||
-    typeof connection.createPeer !== 'function'
+    typeof Reflect.get(service, 'authenticate') !== 'function'
   ) {
-    throw new Error('auth-remote: Connection lacks the alpha.2 authentication provider contract')
+    throw new Error('auth-remote: Connection lacks the authentication provider registry')
   }
+  if (typeof connection.createPeer !== 'function')
+    throw new Error('auth-remote: Connection lacks createPeer')
   return service as NativeAuthentication
 }
 
@@ -55,7 +56,7 @@ export function installConnectionProvider(
     authenticate.length !== 1 ||
     !Object.isExtensible(original)
   ) {
-    throw new Error('auth-remote: incompatible alpha.2 provider dispatch')
+    throw new Error('auth-remote: incompatible Connection provider dispatch')
   }
   const tokenFor = ({ headers }: ProviderRequest) =>
     sessionTokenFromCookie(headers instanceof Headers ? headers.get('cookie') : headers.cookie)
@@ -69,6 +70,8 @@ export function installConnectionProvider(
       )
     },
   })
+  if (typeof remove !== 'function')
+    throw new Error('auth-remote: Connection provider registration lacks a disposer')
   Object.defineProperty(original, 'authenticate', {
     configurable: true,
     value(this: NativeAuthentication, request: ProviderRequest): Admission {
