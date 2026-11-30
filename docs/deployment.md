@@ -12,7 +12,7 @@ Upstream DSH `0.2.2-rc.5` defaults web Search to Automatic. Official DeepSeek an
 
 ## Minimal installation
 
-After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the npm command below once version `0.4.1` is available. For an offline installation, substitute the absolute path to your verified `0.4.1` archive.
+After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the following commands to install npm version `0.4.1`. For an offline installation, substitute the absolute path to your verified `0.4.1` archive.
 
 ```sh
 dsh --version
