@@ -57,7 +57,7 @@ function handler(expectPublic, server, provider) {
 
 export function apply(ctx) {
   const { version } = createRequire(import.meta.url)('@deepseek-ai/dsh-host-webserver/package.json')
-  const provider = version === '0.2.3-alpha.2'
+  const provider = ['0.2.3-alpha.2', '0.2.3-alpha.3'].includes(version)
   ctx.effect(() => {
     const remove = [
       ctx.webServer.register({

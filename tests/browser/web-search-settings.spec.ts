@@ -7,7 +7,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect } from '@playwright/test'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 import { AuthService } from '../../src/auth/service.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
@@ -15,7 +15,7 @@ import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { clickThroughDshPrompts, launchBrowser } from '../helpers/runtime.js'
 import { accountPlatform } from '../helpers/account-platform.js'
 
-const automaticSearch = ['0.2.2-rc.5', '0.2.3-alpha.2'].includes(dshVersion)
+const automaticSearch = ['0.2.2-rc.5', ...providerTestVersions].includes(dshVersion)
 const billing = automaticSearch || ['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4'].includes(dshVersion)
 
 // Verify the three-namespace native form on each exact RC target.
@@ -31,7 +31,7 @@ if (
     '0.2.2-rc.3',
     '0.2.2-rc.4',
     '0.2.2-rc.5',
-    '0.2.3-alpha.2',
+    ...providerTestVersions,
   ].includes(dshVersion)
 )
   test(

@@ -1,11 +1,19 @@
 import { randomUUID } from 'node:crypto'
+import { createRequire } from 'node:module'
 
-export const inject = ['webServer', 'connection']
+export const inject = ['webServer', 'connection', 'profileContext']
 
 /** Observe the real admission, waterfall and Request conversion without a sharing Host. */
 export function apply(ctx) {
   const generation = randomUUID()
-  const paths = ['/api/liveshare.ownerLoginStart', '/api/liveshare.ownerLoginRedeem']
+  const runtime = createRequire(ctx.profileContext.installAnchor)
+  const { version } = runtime('@deepseek-ai/dsh-experimental-liveshare/package.json')
+  const paths = [
+    '/api/liveshare.ownerLoginStart',
+    version === '0.2.3-alpha.3'
+      ? '/api/liveshare.ownerLoginStatus'
+      : '/api/liveshare.ownerLoginRedeem',
+  ]
   const observations = []
   let calls = 0
   const observe = (req, res) => {
@@ -41,6 +49,7 @@ export function apply(ctx) {
         calls++
         return Response.json({
           generation,
+          version,
           calls,
           nativeRequest: request instanceof Request,
           path: new URL(request.url).pathname,

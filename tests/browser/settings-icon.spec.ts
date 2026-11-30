@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect } from '@playwright/test'
-import { dshVersion, project } from '../../scripts/runtime.mjs'
+import { dshVersion, project, providerTestVersions } from '../../scripts/runtime.mjs'
 import { packedAdmin, packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import {
   launchBrowser,
@@ -71,7 +71,7 @@ test(
         '0.2.2-rc.3',
         '0.2.2-rc.4',
         '0.2.2-rc.5',
-        '0.2.3-alpha.2',
+        ...providerTestVersions,
       ].includes(dshVersion)
       const facts = () =>
         page.evaluate(() => {

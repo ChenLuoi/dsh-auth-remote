@@ -5,7 +5,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect, type Locator } from '@playwright/test'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 import { AuthService } from '../../src/auth/service.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
@@ -23,7 +23,7 @@ if (
     '0.2.2-rc.3',
     '0.2.2-rc.4',
     '0.2.2-rc.5',
-    '0.2.3-alpha.2',
+    ...providerTestVersions,
   ].includes(dshVersion)
 )
   test(
@@ -44,7 +44,6 @@ if (
         await mkdir(join(f.home, 'nav-workspace'))
         const fixture = join(f.profile, 'rc-navigation-state.mjs')
         await copyFile(new URL('../fixtures/rc-navigation-state.mjs', import.meta.url), fixture)
-        await appendFile(join(f.profile, 'cordis.patch.yml'), '- id: webserver\n  disabled: true\n')
         await appendFile(
           join(f.profile, 'cordis.patch.yml'),
           `- insert:\n    - id: rc-navigation-state\n      name: ${JSON.stringify(fixture)}\n      inject: [webServer, sessions, sessionProjections]\n`,
@@ -108,7 +107,7 @@ if (
 
         await expect(settings.getByRole('switch', { name: '远程 DeepSeek 账号登录' })).toBeEnabled()
         await settings.getByRole('button', { name: '模型', exact: true }).click()
-        if (dshVersion === '0.2.3-alpha.2')
+        if (providerTestVersions.includes(dshVersion))
           await expect(
             settings.getByRole('button', { name: '添加模型提供商', exact: true }),
           ).toBeEnabled()

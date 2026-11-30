@@ -1,20 +1,33 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, access } from 'node:fs/promises'
+import {
+  access,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { Context } from '@deepseek-ai/cordis'
+import { pathToFileURL } from 'node:url'
+import { Context, symbols } from '@deepseek-ai/cordis'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import { AuthRemoteWebServer } from '../../src/index.js'
 import type { AuthConfig, WebStartupConfig } from '../../src/config.js'
 
-function request(port: number, host: string, path = '/auth-remote/ready') {
+function request(port: number, host: string, path = '/auth-remote/ready', cookie?: string) {
   return new Promise<number>((resolve, reject) => {
-    const req = httpRequest({ hostname: '127.0.0.1', port, path, headers: { host } }, (res) => {
-      res.resume()
-      res.on('end', () => resolve(res.statusCode ?? 0))
-    })
+    const req = httpRequest(
+      { hostname: '127.0.0.1', port, path, headers: { host, cookie: cookie ?? '' } },
+      (res) => {
+        res.resume()
+        res.on('end', () => resolve(res.statusCode ?? 0))
+      },
+    )
     req.on('error', reject)
     req.end()
   })
@@ -82,6 +95,263 @@ test('CLI public URL replaces file authority everywhere while retaining authenti
     assert.equal(await request(f.server.port, 'final.example:8080'), 200)
   } finally {
     await f.cleanup()
+  }
+})
+
+async function syntheticHost(
+  version: string,
+  { connectionVersion = version, resource = true } = {},
+) {
+  const dir = await mkdtemp(join(tmpdir(), 'auth-remote-future-'))
+  const ctx = new Context()
+  const fixture = async () => {
+    await mkdir(join(dir, 'dist'))
+    await copyFile(new URL('../../dist/index.js', import.meta.url), join(dir, 'dist/index.js'))
+    const anchor = join(dir, 'package.json')
+    await copyFile(new URL('../../package.json', import.meta.url), anchor)
+    await mkdir(join(dir, 'node_modules/@deepseek-ai'), { recursive: true })
+    for (const dep of ['@deepseek-ai/cordis', '@deepseek-ai/schemastery', 'semver'])
+      await symlink(
+        join(import.meta.dirname, '../../node_modules', dep),
+        join(dir, 'node_modules', dep),
+      )
+    for (const [name, release] of [
+      ['@deepseek-ai/dsh-host-webserver', version],
+      ['@deepseek-ai/dsh-client-connection', connectionVersion],
+    ]) {
+      const root = join(dir, 'node_modules', name!)
+      await mkdir(root)
+      await writeFile(
+        join(root, 'package.json'),
+        JSON.stringify({
+          name,
+          version: release,
+          type: 'module',
+          exports: { '.': './index.js', './package.json': './package.json' },
+        }),
+      )
+    }
+    const webServer = await readFile(
+      new URL('../fixtures/future-dsh-webserver.mjs', import.meta.url),
+      'utf8',
+    )
+    await writeFile(
+      join(dir, 'node_modules/@deepseek-ai/dsh-host-webserver/index.js'),
+      resource ? webServer : webServer.replace('  readResource() {}', ''),
+    )
+    ctx.provide('profileContext', { dir, installAnchor: anchor, name: 'web' } as never)
+    ctx.provide('webStartup', { port: 0 } as never)
+    const { AuthRemoteWebServer: Entry } = await import(
+      pathToFileURL(join(dir, 'dist/index.js')).href
+    )
+    return {
+      ctx,
+      start: () => ctx.plugin(Entry, { publicUrl: 'https://future.example' }),
+      async close() {
+        await ctx.fiber.dispose()
+        await rm(dir, { recursive: true, force: true })
+      },
+    }
+  }
+  try {
+    return await fixture()
+  } catch (error) {
+    await ctx.fiber.dispose()
+    await rm(dir, { recursive: true, force: true })
+    throw error
+  }
+}
+
+class RemoteTickets {
+  state(_id: string) {}
+  cancel(_id: string) {}
+  consume(_token: string) {}
+}
+
+class NativePairing {
+  records = new Map()
+  poll(_id: string, _secret: string, _authority: string, _cancel: boolean, _issue: Function) {}
+}
+
+class NativeRemote {
+  tickets = new RemoteTickets()
+  pairing = new NativePairing()
+  create() {}
+  cancel(_id: string) {}
+  status(_id: string) {}
+  loginUrl() {}
+  pairingRequests(_signal: AbortSignal) {}
+  decidePairing(_id: string, _decision: string, _signal: AbortSignal) {}
+}
+
+function provideSyntheticConnection(ctx: Context, missing?: 'provider' | 'createPeer' | 'remote') {
+  let legacyCalls = 0
+  let provider: ((request: unknown) => unknown) | undefined
+  let peer: { signal: AbortSignal } | undefined
+  class Registry {
+    authenticate(request: unknown) {
+      const peer = provider?.(request)
+      return peer ? { peer } : { rejection: 401 }
+    }
+  }
+  const registry = new Registry()
+  const authentication = {
+    [symbols.original]: registry,
+    authenticate: (request: unknown) => registry.authenticate(request),
+    register(value: { authenticate: typeof provider }) {
+      provider = value.authenticate
+      return async () => {
+        provider = undefined
+      }
+    },
+  }
+  const legacy = () => {
+    legacyCalls++
+  }
+  const remote = new NativeRemote()
+  if (missing === 'remote') Object.defineProperty(remote.pairing, 'poll', { value: undefined })
+  ctx.provide('remoteConnection', { [symbols.original]: remote } as never)
+  ctx.provide('typertGateway', { invoke() {} } as never)
+  ctx.provide('connection', {
+    authentication: missing === 'provider' ? undefined : authentication,
+    createPeer:
+      missing === 'createPeer'
+        ? undefined
+        : ({ principal }: { principal: object }) => {
+            const lifetime = new AbortController()
+            const created = {
+              principal,
+              signal: lifetime.signal,
+              async dispose() {
+                lifetime.abort()
+              },
+            }
+            peer = created
+            return created
+          },
+    authenticatedUrl: legacy,
+    authorizeIndex: legacy,
+    requestRejection: legacy,
+  } as never)
+  return {
+    provideRegistry: () => ctx.provide('connection.authentication', authentication as never),
+    get providerMounted() {
+      return provider !== undefined
+    },
+    get peer() {
+      return peer
+    },
+    get legacyCalls() {
+      return legacyCalls
+    },
+    remote,
+  }
+}
+
+for (const version of ['0.3.0-rc.1', '1.0.0']) {
+  test(`synthetic DSH ${version} mounts provider and closes a live response on dependency loss`, async () => {
+    const f = await syntheticHost(version)
+    try {
+      await f.start().await()
+      const server = f.ctx.webServer as AuthRemoteWebServer
+      const port = server.port
+      const host = 'future.example'
+      const connection = provideSyntheticConnection(f.ctx)
+      await f.ctx.fiber.await()
+      assert.equal(await request(port, host), 503)
+      assert.equal(await request(port, host, '/api/stream'), 503)
+      assert.deepEqual(server.connectionTrustedHosts, [`127.0.0.1:${port}`, host])
+
+      const withdraw = connection.provideRegistry()
+      await f.ctx.fiber.await()
+      assert.equal(await request(port, host), 200)
+      assert.equal(await request(port, host, '/api/stream'), 401)
+      const password = 'synthetic provider test password'
+      await server.authentication.initialize('owner', password)
+      const login = await server.authentication.login('owner', password)
+      assert.equal(login.kind, 'session')
+      if (login.kind !== 'session') throw new Error('Expected a password session')
+      const cookie = `dsh_auth_remote=${login.token}`
+      const stream = '/api/stream'
+      server.register({
+        kind: 'exact',
+        path: stream,
+        handler(req, res) {
+          assert.equal(req.headers.host, host)
+          assert.equal(req.headers.cookie, cookie)
+          res.writeHead(200).write('open')
+        },
+      })
+      const response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
+        const req = httpRequest(
+          { hostname: '127.0.0.1', port, path: stream, headers: { host, cookie } },
+          resolve,
+        )
+        req.on('error', reject).end()
+      })
+      assert.equal(response.statusCode, 200)
+      const closed = new Promise<void>((resolve) => response.once('close', resolve))
+      response.resume()
+      assert.equal(connection.peer?.signal.aborted, false)
+      assert.equal(connection.providerMounted, true)
+      await withdraw()
+      await closed
+      assert.equal(await request(port, host), 503)
+      assert.equal(await request(port, host, stream, cookie), 503)
+      assert.equal(connection.peer?.signal.aborted, true)
+      assert.equal(connection.providerMounted, false)
+      connection.provideRegistry()
+      await f.ctx.fiber.await()
+      assert.equal(await request(port, host), 200)
+      assert.equal(connection.providerMounted, true)
+      assert.equal(connection.legacyCalls, 0)
+    } finally {
+      await f.close()
+    }
+  })
+}
+
+for (const [missing, diagnostic] of [
+  ['provider', /Connection lacks the authentication provider registry/u],
+  ['createPeer', /Connection lacks createPeer/u],
+  ['remote', /incompatible Remote hook poll/u],
+  ['mixed', /Connection 1\.0\.0 and WebServer 0\.3\.0-rc\.1/u],
+] as const) {
+  test(`synthetic provider fails closed without ${missing}`, async () => {
+    const f = await syntheticHost(
+      '0.3.0-rc.1',
+      missing === 'mixed' ? { connectionVersion: '1.0.0' } : {},
+    )
+    try {
+      const fiber = f.start()
+      await fiber.await()
+      const port = f.ctx.webServer.port
+      const host = 'future.example'
+      assert.equal(await request(port, host, '/api/private'), 503)
+      const connection = provideSyntheticConnection(
+        f.ctx,
+        missing === 'mixed' ? undefined : missing,
+      )
+      connection.provideRegistry()
+      await f.ctx.fiber.await()
+      await assert.rejects(request(port, host, '/api/private'))
+      assert.match(f.ctx.logger.buffer.flatMap(({ args }) => args).join('\n'), diagnostic)
+      assert.equal(connection.legacyCalls, 0)
+      assert.equal(connection.providerMounted, false)
+      assert.equal(Object.hasOwn(connection.remote.tickets, 'consume'), false)
+    } finally {
+      await f.close()
+    }
+  })
+}
+
+test('synthetic provider WebServer without readResource is rejected before listening', async () => {
+  const f = await syntheticHost('0.3.0-rc.1', { resource: false })
+  try {
+    await assert.rejects(f.start().await(), /WebServer lacks the resource admission contract/u)
+    assert.equal(f.ctx.get('webServer'), undefined)
+  } finally {
+    await f.close()
   }
 })
 

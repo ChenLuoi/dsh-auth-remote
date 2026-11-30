@@ -16,7 +16,7 @@ DSH Auth Remote 会先验证浏览器 authority，再将已认证流量交给 DS
 
 用 `$http_host` 保留含非默认端口的原始 Host，用 `$http_origin` 转交真实 Origin。Nginx 必须显式转交 WebSocket 的 `Upgrade` 和映射后的 `Connection`。上游 HTTP/1.1、关闭响应缓冲/缓存与请求缓冲、加长读写超时，保障事件流、上传和长连接。不要把 Origin 改成上游 URL，也不要删除浏览器修改请求的 Origin。代理不应缓存登录、状态或已认证响应。
 
-示例设置 `publicUrl: https://dsh.example.com/`；公网 `:8443` 则使用 `https://dsh.example.com:8443/`，转发 Host 保留端口。插件 Secure Cookie 跟随已验证外部 HTTPS 来源，不取私有 HTTP socket 或转发协议提示。较早的桥接宿主在路径需要原始公网 Host 时加入 `preserveOriginPaths`。`0.2.3-alpha.2` 的 Connection provider 直接保留已验证公网 Host 和请求提供的 Origin。Connection 信任跟随配置的公开来源。
+示例设置 `publicUrl: https://dsh.example.com/`；公网 `:8443` 则使用 `https://dsh.example.com:8443/`，转发 Host 保留端口。插件 Secure Cookie 跟随已验证外部 HTTPS 来源，不取私有 HTTP socket 或转发协议提示。较早的桥接宿主在路径需要原始公网 Host 时加入 `preserveOriginPaths`。`0.2.3-alpha.2`、`0.2.3-alpha.3` 的 Connection provider 直接保留已验证公网 Host 和请求提供的 Origin。Connection 信任跟随配置的公开来源。
 
 ## Traefik 外部 TLS
 
@@ -28,4 +28,4 @@ DSH Auth Remote 会先验证浏览器 authority，再将已认证流量交给 DS
 
 认证门禁不会用 `Forwarded` 或 `X-Forwarded-*` 作信任判断，避免把客户端可伪造提示当成 TLS 或主机证明。源码检出的浏览器套件使用自有 Node HTTP/HTTPS 转发器测试这些规则，不运行 Nginx 或 Traefik 二进制。
 
-代理验证使用 Linux、Node.js 24、Chromium 和 Node 转发测试。`0.4.0` 的 `0.2.3-alpha.2` 套件覆盖原生 HTTPS 与 HTTPS 转发至 HTTP，覆盖委托会话到期和对应 SSE、WebSocket 关闭。这些示例仍是部署模板；真实 Nginx/Traefik 产品、真实非回环 IPv6 网卡、其他平台/浏览器及真实外部服务未验证。独立 profile 演练、完整备份和对应数据回滚见部署指南。
+代理验证使用 Linux、Node.js 24、Chromium 和 Node 转发测试。候选在 `0.2.3-alpha.2`、`0.2.3-alpha.3` 的套件覆盖原生 HTTPS 与 HTTPS 转发至 HTTP，覆盖委托会话到期和对应 SSE、WebSocket 关闭。这些示例仍是部署模板；真实 Nginx/Traefik 产品、真实非回环 IPv6 网卡、其他平台/浏览器及真实外部服务未验证。独立 profile 演练、完整备份和对应数据回滚见部署指南。

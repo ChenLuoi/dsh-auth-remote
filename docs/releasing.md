@@ -26,7 +26,7 @@ node scripts/pack.mjs
 node scripts/packed-artifact.mjs record
 ```
 
-Use Node.js `24.22.3` for the `0.4.0` verification matrix. The plugin engine remains `>=24`. DSH `0.2.3-alpha.2` requires Node `^24.22.3 || >=26.13.1`. The direct integration command reuses the static build; `pack.mjs` creates the archive once, then `packed-artifact.mjs record` writes its checksum, unique producer/source identity and exact full matrices. Consume that frozen archive serially across all declared targets:
+Use Node.js `24.22.3` for the candidate verification matrix. The plugin engine remains `>=24`. DSH `0.2.3-alpha.2` and `0.2.3-alpha.3` require Node `^24.22.3 || >=26.13.1`. The direct integration command reuses the static build; `pack.mjs` creates the archive once, then `packed-artifact.mjs record` writes its checksum, unique producer/source identity and exact full matrices. Consume that frozen archive serially across all declared targets:
 
 ```sh
 node --input-type=module - <<'JS'
@@ -57,16 +57,16 @@ Full/releases retain independent `0.2.1-alpha.2` technical refusal. The three ma
 Keep each printed raw report JSON, adjacent `-evidence.json`, `-runtimes/` directory and sidecar-listed raw logs (smoke has three actual suffixes). Copy only this producer’s files, retaining basenames, into a new ignored `.cache/acceptance-local` directory; do not mix historical/partial/other-producer files. After all consumption, run:
 
 ```sh
-archive="$PWD/artifacts/dsh-auth-remote-0.4.0.tgz"
+archive="$PWD/artifacts/dsh-auth-remote-0.4.1.tgz"
 digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```
 
-The index checks complete coverage, source/producer/archive, actual CLI/lock/eight-package SDK chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. Plugin `0.4.0` ordinary has 36 coverage keys. Full adds independent technical refusal for a total of 37.
+The index checks complete coverage, source/producer/archive, actual CLI/lock/eight-package SDK chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. The candidate ordinary plan has 39 coverage keys. Full adds independent technical refusal for a total of 40. Published npm `0.4.0` retains 36 and 37 keys respectively.
 
 Do not build or pack inside the consumer loop. An archive content change requires a new candidate and full verification. JSON reports record the hash, exact release, suite scope, commands and actual test counts. See the [fixed-archive guide](development.md#consume-a-fixed-archive).
 
-The workflow runs `tag` → `package` → reusable `verify-packed.yml` → `publish`. One `release-package` contains the tgz, SHA256SUMS and producer.json. Each declared host receives a CLI/smoke job and a complete browser job. The `0.4.0` workflow covers twelve hosts. Consumers check source, producer, package identity and SHA. Full requires independent `0.2.1-alpha.2` technical refusal. The `0.4.0` maintenance-retirement job is expected to skip. Aggregation validates the five job results and explicit required output. Reports and acceptance indexes are uploaded outside npm. Failures, cancellations, missing or unknown results and unexpected skips block publication.
+The workflow runs `tag` → `package` → reusable `verify-packed.yml` → `publish`. One `release-package` contains the tgz, SHA256SUMS and producer.json. Each declared host receives a CLI/smoke job and a complete browser job. The candidate source workflow covers thirteen hosts. Consumers check source, producer, package identity and SHA. Full requires independent `0.2.1-alpha.2` technical refusal. The `0.4.1` maintenance-retirement job is expected to skip. Aggregation validates the five job results and explicit required output. Reports and acceptance indexes are uploaded outside npm. Failures, cancellations, missing or unknown results and unexpected skips block publication.
 
 `publish` downloads the same artifact and checks it against the producer's expected digest again. It never builds or packs. Existing npm-version byte comparison, trusted publishing and GitHub Release retry behavior remain in place. The workflow publishes the verified tgz with `npm publish ./artifacts/dsh-auth-remote-X.Y.Z.tgz --access public`; no local npm publication is needed.
 
@@ -104,4 +104,4 @@ After publication, compare the npm tgz and integrity and the GitHub tgz and SHA2
 
 Use a separate checkout for `pnpm pack:local` and the consumers. The consumer workspace stages the candidate at the usual archive path, so give it its own `artifacts/` directory. Include the working source changes and original Git baseline, and exclude credentials, task files and runtime data. Use Linux, Node `24.22.3`, pnpm `12.5.1` and Playwright Chromium.
 
-In the new checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`. Run `pnpm typecheck`, `pnpm test:unit` and `pnpm test:integration`. Then run `pnpm pack:local` once and `node scripts/packed-artifact.mjs record` in that work directory. Read the archive path and SHA-256 from the producer. Apply the serial consumer loop above to the candidate source targets and index the original reports with `DSH_VERIFY_PLAN=full`. Twelve exact hosts require 36 positive keys and full adds the independent refusal key, for 37 total. Record the local archive path, digest and index outside npm.
+In the new checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`. Run `pnpm typecheck`, `pnpm test:unit` and `pnpm test:integration`. Then run `pnpm pack:local` once and `node scripts/packed-artifact.mjs record` in that work directory. Read the archive path and SHA-256 from the producer. Apply the serial consumer loop above to the candidate source targets and index the original reports with `DSH_VERIFY_PLAN=full`. Thirteen exact hosts require 39 positive keys. Full adds independent technical refusal for `0.2.1-alpha.2`, for 40 total. Record the local archive path, digest and index outside npm.

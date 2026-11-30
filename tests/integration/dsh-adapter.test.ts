@@ -55,6 +55,21 @@ function carrierConfig(
 }
 const config = carrierConfig({ publicUrl: origin }, listener)
 
+test('direct WebServer callers must supply an admitted version', async () => {
+  const ctx = new Context()
+  try {
+    for (const version of [undefined, 'invalid', '0.2.1-alpha.2']) {
+      assert.throws(
+        () => new GuardedWebServer(ctx, { ...config, version: version! }),
+        /no Connection protocol/u,
+      )
+    }
+    assert.equal(ctx.get('webServer'), undefined)
+  } finally {
+    await ctx.fiber.dispose()
+  }
+})
+
 test('startup output shows the listener and one distinct public root, deduplicating equal entries', () => {
   const remote = carrierConfig(
     { allowedOrigins: ['https://dsh.example.com:442'] },

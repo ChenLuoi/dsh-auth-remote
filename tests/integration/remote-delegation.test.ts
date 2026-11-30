@@ -150,6 +150,26 @@ test('the claim rechecks the owning A session and account epoch inside the state
   }
 })
 
+test('Token admission leaves a provider session and its absolute expiry in storage', async () => {
+  const f = await profile()
+  const token = new AuthService(f.store, f.auth.policySnapshot(), {
+    now: f.now,
+    allowDelegated: false,
+  })
+  try {
+    const owner = f.auth.passwordSession(f.owner)!
+    const delegated = await f.auth.claimRemote(f.owner, owner.securityVersion, 7)
+    await token.enforceCurrentPolicy()
+    assert.equal(token.session(delegated.token), null)
+    assert.equal(token.session(f.ownerToken)?.source, 'password')
+    await token.logout(delegated.token)
+    assert.equal(f.auth.session(delegated.token)?.expiresAt, delegated.expiresAt)
+  } finally {
+    token.dispose()
+    await f.close()
+  }
+})
+
 test('queued or mid-write claims cannot commit after native expiry or unload', async () => {
   const f = await profile()
   try {

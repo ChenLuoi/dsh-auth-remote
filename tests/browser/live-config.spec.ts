@@ -8,7 +8,7 @@ import { AuthStateStore } from '../../src/storage/store.js'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { launchBrowser } from '../helpers/runtime.js'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 
 test(
   'native Settings updates the live Loader reference without replacing auth, lock or long connections and survives restart',
@@ -77,7 +77,7 @@ test(
         '0.2.2-rc.3',
         '0.2.2-rc.4',
         '0.2.2-rc.5',
-        '0.2.3-alpha.2',
+        ...providerTestVersions,
       ].includes(dshVersion)
         ? 'dsh-deepseek-account'
         : 'dsh-deepseek-account-platform'

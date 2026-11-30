@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isolatedDshEnv } from '../../scripts/runtime.mjs'
+import { isolatedDshEnv, nativeAuthDisableRows } from '../../scripts/runtime.mjs'
 import { archive, dsh, localModelEndpoint, packageName } from './runtime.js'
 
 export function packedCommand(
@@ -110,6 +110,7 @@ export async function packedProfile(
     await mkdir(cwd)
     const lines = [
       ...model.patch,
+      ...nativeAuthDisableRows,
       '- id: auth-remote',
       '  config:',
       ...Object.entries(config).map(([key, value]) => `    ${key}: ${JSON.stringify(value)}`),

@@ -37,7 +37,12 @@ import {
   selectDshTheme,
   waitForAnimations,
 } from '../helpers/runtime.js'
-import { dshVersion, prepareDshRuntime } from '../../scripts/runtime.mjs'
+import {
+  dshVersion,
+  nativeAuthDisableRows,
+  prepareDshRuntime,
+  providerTestVersions,
+} from '../../scripts/runtime.mjs'
 import { classifyDshSupport, dshSupportWarning } from '../../src/shared/dsh-support.js'
 import { accountPlatform } from '../helpers/account-platform.js'
 import { nativeHttp } from '../helpers/native-http.js'
@@ -49,7 +54,7 @@ const hasExtendedLocalesAndHmr = [
   '0.2.2-rc.3',
   '0.2.2-rc.4',
   '0.2.2-rc.5',
-  '0.2.3-alpha.2',
+  ...providerTestVersions,
 ].includes(dshVersion)
 const hasMergedAccount = ['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'].includes(
   dshVersion,
@@ -186,8 +191,7 @@ async function fixture({
       join(profile, 'cordis.patch.yml'),
       [
         ...model.patch,
-        '- id: webserver',
-        '  disabled: true',
+        ...nativeAuthDisableRows,
         ...(!preferenceOnly
           ? [
               '- id: auth-remote',
@@ -218,7 +222,7 @@ async function fixture({
         '- id: deepseek-account',
         '  config:',
         `    platformOrigin: ${platform.origin}`,
-        ...(hasMergedAccount || dshVersion === '0.2.3-alpha.2'
+        ...(hasMergedAccount || providerTestVersions.includes(dshVersion)
           ? [
               `    harnessOrigin: ${platform.origin}`,
               `    inferenceOrigin: ${new URL(model.baseURL).origin}`,
@@ -282,7 +286,7 @@ async function fixture({
       if (child.exitCode !== null) throw new Error(`DSH exited: ${output.slice(-3000)}`)
       try {
         const response = await fetch(`http://127.0.0.1:${port}/auth-remote/ready`, {
-          headers: { host: `account-remote.test:${port}` },
+          headers: { host: new URL(origin).host },
         })
         if (response.ok) {
           ready = true
@@ -1830,6 +1834,227 @@ test(
     }
   },
 )
+
+if (dshVersion === '0.2.3-alpha.3')
+  test(
+    'public account sign-in uses the accepted preference and native permission lifetime',
+    { timeout: 150_000 },
+    async () => {
+      const f = await fixture({ observeClient: true, loopback: true })
+      const consumer = f.page.getByRole('button', { name: 'Test account sign-in consumer' })
+      const dialog = f.page.locator('.auth-remote-account-dialog')
+      const connect = () =>
+        f.page.evaluate(async () => {
+          const parent = (window as any).__authRemoteContext.fiber.parent
+          const state = ((window as any).__accountConsumer = {
+            current: undefined,
+            saved: undefined,
+          })
+          await parent.plugin({
+            inject: ['accountSignIn'],
+            apply(ctx: any) {
+              const service = ctx.accountSignIn
+              state.current = service
+              const button = document.createElement('button')
+              button.textContent = 'Test account sign-in consumer'
+              button.onclick = () => {
+                state.saved = { service, open: service.open }
+                if (service.open() !== undefined)
+                  throw new Error('accountSignIn.open must return void')
+              }
+              document.body.prepend(button)
+              return () => {
+                state.current = undefined
+                button.remove()
+              }
+            },
+          })
+        })
+      const preference = async (value: boolean) => {
+        const saved = await f.page.evaluate(async (enabled) => {
+          const forms = (window as any).__authRemoteContext.get('configForms')
+          return forms.get('auth-remote').set('manualAccountLogin', enabled)
+        }, value)
+        assert.equal(saved, true)
+      }
+      const applies = () => f.page.evaluate(() => (window as any).__authRemoteApplies)
+      const account = async () =>
+        (await nativeSettingsRpc(f.page, 'account/getState', {})).result.value
+      const calls = { native: 0, manual: 0 }
+      f.page.on('request', (request) => {
+        const path = new URL(request.url()).pathname
+        if (path === '/api/account/startSignIn') calls.native++
+        if (path === '/auth-remote/account/start') calls.manual++
+      })
+      try {
+        await connect()
+        await preference(false)
+        const nativePopup = f.context.waitForEvent('page')
+        await consumer.click()
+        await expect.poll(() => f.platform.attempts.length).toBe(1)
+        assert.deepEqual(calls, { native: 1, manual: 0 })
+        await expect(dialog).toHaveCount(0)
+        const first = await nativePopup
+        await first.getByRole('button', { name: 'Authorize test account' }).waitFor()
+        const nativeDialog = f.page.getByRole('dialog', { name: '等待登录', exact: true })
+        await expect(nativeDialog).toBeVisible()
+        await nativeDialog.getByRole('button', { name: '关闭', exact: true }).click()
+        await expect(nativeDialog).toHaveCount(0)
+        await expect.poll(() => f.platform.cancellations.length).toBe(1)
+        if (!first.isClosed()) await first.close()
+        const key = await nativeSettingsRpc(f.page, 'credentials/set', {
+          ref: 'DEEPSEEK_API_KEY',
+          value: 'isolated-public-account-test-key',
+        })
+        assert.equal(key.result.ok, true)
+        await preference(true)
+
+        const describe = '**/api/settings/describe'
+        const held = Promise.withResolvers<void>()
+        let reads = 0
+        await f.page.route(describe, async (route) => {
+          reads++
+          await held.promise
+          await route.continue()
+        })
+        try {
+          await f.page.reload({ waitUntil: 'domcontentloaded' })
+          await expect.poll(applies).toBe(1)
+          await connect()
+          await expect.poll(() => reads).toBeGreaterThan(0)
+          await consumer.click()
+          await expect(dialog).toHaveCount(0)
+          await f.page.evaluate(() => {
+            const access = (window as any).__authRemoteContext.get('remoteAccess')
+            access.state.replace({ type: 'baseline', owner: false, grants: [] })
+          })
+          await expect(consumer).toHaveCount(0)
+          held.resolve()
+          await expect
+            .poll(() =>
+              f.page.evaluate(
+                () =>
+                  (window as any).__authRemoteContext
+                    .get('configForms')
+                    .get('auth-remote')
+                    .getSnapshot().status,
+              ),
+            )
+            .toBe('ready')
+          const stale = () =>
+            f.page.evaluate(() => {
+              const { saved } = (window as any).__accountConsumer
+              saved.open.call(saved.service)
+              saved.service.open()
+            })
+          await stale()
+          await expect(dialog).toHaveCount(0)
+          assert.deepEqual(calls, { native: 1, manual: 0 })
+          await f.page.evaluate(() => {
+            const access = (window as any).__authRemoteContext.get('remoteAccess')
+            access.state.replace({ type: 'baseline', owner: true })
+          })
+          await expect(consumer).toBeVisible()
+          assert.equal(
+            await f.page.evaluate(() => {
+              const { current, saved } = (window as any).__accountConsumer
+              return current !== saved.service && current.open !== saved.open
+            }),
+            true,
+          )
+          await consumer.click()
+          await expect(dialog).toBeVisible()
+          const old = await applies()
+          const entry = join(f.profile, 'node_modules/dsh-auth-remote/dist/client.js')
+          assert.equal((await stat(entry)).nlink, 1)
+          await appendFile(entry, '\nconsole.info("public account sign-in client reload");\n')
+          await expect.poll(applies, { timeout: 30_000 }).toBe(old + 1)
+          await expect(dialog).toHaveCount(0)
+          // The service stays native. Calling the old wrapped method cannot open a new dialog.
+          await f.page.evaluate(() => {
+            const { saved } = (window as any).__accountConsumer
+            saved.open.call(saved.service)
+          })
+          await expect(dialog).toHaveCount(0)
+          await consumer.click()
+          await expect(dialog).toBeVisible()
+          assert.deepEqual(calls, { native: 1, manual: 0 })
+          assert.equal(f.platform.attempts.length, 1)
+        } finally {
+          held.resolve()
+          await f.page.unroute(describe)
+        }
+        const manualPopup = f.context.waitForEvent('page')
+        await dialog.getByRole('button', { name: '打开登录页', exact: true }).click()
+        const second = await manualPopup
+        await second.getByRole('button', { name: 'Authorize test account' }).waitFor()
+        await expect.poll(() => f.platform.attempts.length).toBe(2)
+        assert.deepEqual(calls, { native: 1, manual: 1 })
+        await preference(false)
+        await expect(dialog).toBeVisible()
+        const callback = new URL(f.platform.callback())
+        const invalid = new URL(callback)
+        invalid.searchParams.set('state', 'bad-state')
+        const paste = dialog.getByLabel('完整回调地址')
+        const submit = dialog.getByRole('button', { name: '确认登录', exact: true })
+        await paste.fill(invalid.href)
+        await submit.click()
+        await expect(dialog.getByText(dictionaries.zh.accountLoginInvalidCallback)).toBeVisible()
+        assert.equal(f.platform.exchanges.length, 0)
+        await expect(paste).toBeEnabled()
+        await paste.fill(callback.href)
+        await submit.click()
+        await expect.poll(async () => (await account())?.status).toBe('credential-stored')
+        assert.equal(f.platform.exchanges.length, 1)
+        await expect(dialog).toHaveCount(0)
+        assert.equal((await account())?.status, 'credential-stored')
+        assert.deepEqual(calls, { native: 1, manual: 1 })
+        assert.equal(f.platform.attempts.length, 2)
+        assert.deepEqual(f.errors, [])
+        const anonymous = await f.context.browser()!.newContext()
+        try {
+          const page = await anonymous.newPage()
+          await page.goto(f.origin)
+          await expect(page.locator('#login-form')).toBeVisible()
+          assert.equal(await page.evaluate(() => Reflect.get(window, '__DSH_BOOT__')), undefined)
+        } finally {
+          await anonymous.close()
+        }
+      } catch (error) {
+        console.error('Public account test state', {
+          path: new URL(f.page.url()).pathname,
+          applies: await applies().catch(String),
+          account: await account().then(
+            (value) => ({ status: value?.status, phase: value?.attempt?.phase }),
+            String,
+          ),
+          form: await f.page
+            .evaluate(async () => {
+              const response = await fetch('/auth-remote/account/state')
+              const value = await response.json()
+              return {
+                http: response.status,
+                status: value.status,
+                enabled: value.enabled,
+                phase: value.attempt?.phase,
+              }
+            })
+            .catch(String),
+          dialogs: await f.page
+            .getByRole('dialog')
+            .getByRole('heading')
+            .allTextContents()
+            .catch(String),
+          calls,
+          cancellations: f.platform.cancellations.length,
+          errors: f.errors,
+        })
+        throw error
+      } finally {
+        await f.close()
+      }
+    },
+  )
 
 test(
   'credential-free onboarding preserves native API-key setup without starting account authorization',

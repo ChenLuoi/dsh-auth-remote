@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { chromium } from '@playwright/test'
-import { dshVersion } from '../../scripts/runtime.mjs'
+import { dshVersion, nativeAuthDisableRows, providerTestVersions } from '../../scripts/runtime.mjs'
 import { AuthService } from '../../src/auth/service.js'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { AuthStateStore } from '../../src/storage/store.js'
@@ -63,7 +63,7 @@ test('installed package and test gate boot full DSH without exposing native cred
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
   try {
     await run(dshBin, ['plugin', '--profile', 'web', 'add', archive], home)
-    const provider = dshVersion === '0.2.3-alpha.2'
+    const provider = providerTestVersions.includes(dshVersion)
     const fixturePath = join(profile, 'node_modules', packageName, 'auth-gate.mjs')
     if (!provider)
       await copyFile(new URL('../fixtures/auth-gate-fixture.mjs', import.meta.url), fixturePath)
@@ -71,8 +71,7 @@ test('installed package and test gate boot full DSH without exposing native cred
       join(profile, 'cordis.patch.yml'),
       [
         ...model.patch,
-        '- id: webserver',
-        '  disabled: true',
+        ...nativeAuthDisableRows,
         ...(provider
           ? ['- id: auth-remote', '  config:', `    publicUrl: ${origin}`, '    requireTotp: false']
           : [
@@ -245,8 +244,7 @@ test('profile-level native disable holds when the bundle is missing or invalid c
       await writeFile(
         join(profile, 'cordis.patch.yml'),
         [
-          '- id: webserver',
-          '  disabled: true',
+          ...nativeAuthDisableRows,
           ...(scenario === 'invalid-config'
             ? ['- id: auth-remote', '  config:', '    allowedOrigins: [https://example.com/path]']
             : []),
@@ -295,8 +293,7 @@ test('formal package rejects corrupt persistent state before binding', async () 
     await writeFile(
       join(profile, 'cordis.patch.yml'),
       [
-        '- id: webserver',
-        '  disabled: true',
+        ...nativeAuthDisableRows,
         '- id: auth-remote',
         '  config:',
         '    allowedOrigins: [http://auth-remote.test:13093]',

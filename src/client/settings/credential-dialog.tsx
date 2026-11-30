@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { authRequest, goToLogin, type AccountStatus } from './api.js'
 import {
   SecurityDialog,

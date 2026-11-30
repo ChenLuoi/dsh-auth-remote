@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import {
   ACCOUNT_LOGIN_BASE,
@@ -43,8 +43,8 @@ export function ManualSignInDialog({
 }): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null)
   const popup = useRef<Window | null>(null)
-  const navigated = useRef<string>()
-  const latest = useRef<AccountLoginState>()
+  const navigated = useRef<string | undefined>(undefined)
+  const latest = useRef<AccountLoginState | undefined>(undefined)
   const live = useRef(true)
   const revision = useRef(0)
   const onClose = useRef(close)

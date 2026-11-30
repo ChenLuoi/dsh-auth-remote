@@ -1,6 +1,7 @@
 packages:
   - .
   - tests/sdk/alpha2
+  - tests/sdk/alpha3
 
 # Host services come from the running DSH, never an automatically installed peer copy.
 autoInstallPeers: false

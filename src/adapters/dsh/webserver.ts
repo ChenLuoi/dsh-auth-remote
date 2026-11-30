@@ -11,7 +11,7 @@ import WebServer, {
 import type { NativeListenerConfig } from './runtime-capabilities.js'
 import { evaluateRequestOrigin, type OriginPolicy } from '../../http/origin-policy.js'
 import type { AccountCallbackBridge } from './account-callback.js'
-import { CONNECTION_PROVIDER_DSH } from './compatibility.js'
+import { connectionProtocol } from './compatibility.js'
 import { routePermission } from '../../http/routes.js'
 import { ACCOUNT_CALLBACK_PATH } from '../../shared/account-login.js'
 
@@ -102,19 +102,21 @@ export class GuardedWebServer extends WebServer {
   private accountCallbackBridge: AccountCallbackBridge | undefined
   private readonly manualCallbacks = new WeakSet<IncomingMessage>()
   private readonly resourceBoundaryInstalled: boolean
-  private readonly hasProvider: boolean
+  readonly hasConnectionProvider: boolean
 
   constructor(
     ctx: Context,
-    config: NativeListenerConfig & { originPolicy?: OriginPolicy; version?: string },
+    config: NativeListenerConfig & { originPolicy?: OriginPolicy; version: string },
     private readonly gate: WebGate = new DenyGate(),
   ) {
     // Production verifies the host version and explicitly validates the native
     // schema before calling this constructor, including on old IPv4 runtimes.
+    const protocol = connectionProtocol(config.version)
+    if (!protocol) throw new Error(`auth-remote: no Connection protocol for DSH ${config.version}`)
     super(ctx, config as WebServerConfig)
-    this.hasProvider = config.version === CONNECTION_PROVIDER_DSH
-    this.resourceBoundaryInstalled = this.hasProvider || this.installResourceBoundary()
-    if (this.hasProvider) {
+    this.hasConnectionProvider = protocol === 'provider'
+    this.resourceBoundaryInstalled = this.hasConnectionProvider || this.installResourceBoundary()
+    if (this.hasConnectionProvider) {
       ctx.on(
         'webserver/request',
         (req, res, next) => {
@@ -216,7 +218,7 @@ export class GuardedWebServer extends WebServer {
 
   installAccountCallbackBridge(bridge: AccountCallbackBridge): void {
     this.accountCallbackBridge = bridge
-    if (this.hasProvider)
+    if (this.hasConnectionProvider)
       bridge.useRequestEvent(async (req, res) => {
         this.manualCallbacks.add(req)
         try {
@@ -230,7 +232,7 @@ export class GuardedWebServer extends WebServer {
   }
 
   override register(route: WebRoute | WebResourceRoute): () => void {
-    if (this.hasProvider) {
+    if (this.hasConnectionProvider) {
       // The outer gate limits methods and source before the native match.
       if ('handler' in route && route.kind === 'exact') {
         const permission = routePermission('GET', route.path) ?? routePermission('POST', route.path)
@@ -265,7 +267,7 @@ export class GuardedWebServer extends WebServer {
   override registerFallback(
     fallback: WebRoute['handler'] | Pick<WebResourceRoute, 'resource'>,
   ): () => void {
-    if (this.hasProvider) return super.registerFallback(fallback)
+    if (this.hasConnectionProvider) return super.registerFallback(fallback)
     if (typeof fallback !== 'function') {
       this.requireResourceBoundary()
       return super.registerFallback(fallback)
@@ -276,7 +278,7 @@ export class GuardedWebServer extends WebServer {
   }
 
   override registerUpgrade(route: WebUpgradeRoute): () => void {
-    if (this.hasProvider) return super.registerUpgrade(route)
+    if (this.hasConnectionProvider) return super.registerUpgrade(route)
     return super.registerUpgrade({
       ...route,
       handler: (req, socket, head) =>

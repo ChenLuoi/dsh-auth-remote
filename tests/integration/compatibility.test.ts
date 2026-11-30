@@ -12,6 +12,7 @@ import { testedDshVersions } from '../../scripts/runtime.mjs'
 import {
   assertConnectionCompatibility,
   assertWebServerCompatibility,
+  connectionProtocol,
   SUPPORTED_DSH_RANGE,
 } from '../../src/adapters/dsh/compatibility.js'
 
@@ -90,25 +91,25 @@ test('forward version admission still rejects missing native authentication capa
   }
 })
 
-test('the retired Alpha warns while version admission and technical API checks remain unchanged', () => {
+test('retirement classification is independent of the protocol and the actual SDK identity', () => {
   const messages: string[] = []
   const status = classifyDshSupport('0.2.2-alpha.2', new Set(testedDshVersions))
   assert.equal(status.state, 'retired')
   warnDshSupport(status, (message) => messages.push(message))
   assert.equal(messages.length, 1)
-  assert.equal(
-    semver.satisfies(status.version, SUPPORTED_DSH_RANGE, { includePrerelease: true }),
-    true,
-  )
+  for (const version of ['0.2.1-alpha.3', '0.2.1-alpha.4', '0.2.1-alpha.5', status.version]) {
+    assert.equal(classifyDshSupport(version, new Set(testedDshVersions)).state, 'retired')
+    assert.equal(connectionProtocol(version), 'provider')
+  }
   const available = {
     authenticatedUrl() {},
     authorizeIndex() {},
     requestRejection() {},
   } as unknown as HostConnectionHandle
-  assert.doesNotThrow(() => assertConnectionCompatibility(available))
+  assert.equal(assertConnectionCompatibility(available), '0.2.2-rc.5')
   assert.throws(
-    () => assertConnectionCompatibility({} as HostConnectionHandle),
-    /Connection lacks/u,
+    () => assertConnectionCompatibility(available, undefined, '0.2.2-rc.4'),
+    /Connection 0\.2\.2-rc\.5 and WebServer 0\.2\.2-rc\.4/u,
   )
 })
 

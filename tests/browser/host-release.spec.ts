@@ -9,9 +9,11 @@ import { promisify } from 'node:util'
 import { expect } from '@playwright/test'
 import { dshVersion, project } from '../../scripts/runtime.mjs'
 import { AuthService } from '../../src/auth/service.js'
+import { sessionHash } from '../../src/auth/sessions.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
+import { nativeHttp } from '../helpers/native-http.js'
 import { clickThroughDshPrompts, launchBrowser, openDshSettings } from '../helpers/runtime.js'
 
 // Exercise adjacent supported runtime round trips without changing upstream identity.
@@ -27,14 +29,18 @@ const previousVersions: Record<string, string> = {
   '0.2.2-rc.4': '0.2.2-rc.3',
   '0.2.2-rc.5': '0.2.2-rc.4',
   '0.2.3-alpha.2': '0.2.2-rc.5',
+  '0.2.3-alpha.3': '0.2.3-alpha.2',
 }
 const previousVersion = previousVersions[dshVersion]
 const crossesConnectionChange = dshVersion === '0.2.3-alpha.2'
+const switchesProviderHosts = dshVersion === '0.2.3-alpha.3'
 if (previousVersion)
   test(
     crossesConnectionChange
       ? 'native reload after the Connection transition preserves authentication and saved settings'
-      : 'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings',
+      : switchesProviderHosts
+        ? 'native prompts across provider hosts preserve the original authentication and saved settings'
+        : 'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings',
     { timeout: 180_000 },
     async () => {
       await promisify(execFile)(process.execPath, [join(project, 'scripts/prepare-test.mjs')], {
@@ -75,18 +81,53 @@ if (previousVersion)
           (await readFile(patch, 'utf8')) +
             `- insert:\n    - id: live-config-observer\n      name: ${observer}\n      inject: [webServer, loader, profileContext]\n`,
         )
+        if (crossesConnectionChange) {
+          const transport = join(f.profile, 'delegation-transport.mjs')
+          await copyFile(
+            new URL('../fixtures/remote-alpha2/transport.mjs', import.meta.url),
+            transport,
+          )
+          await writeFile(
+            patch,
+            (await readFile(patch, 'utf8')) +
+              `- insert:\n    - id: delegation-transport\n      name: ${transport}\n      inject: [webServer]\n`,
+          )
+        }
         const store = await AuthStateStore.open(f.profile)
         const auth = new AuthService(store, { requireTotp: false, sessionHours: 168 })
         let token: string
+        let delegated:
+          { current: string; expiresAt: number; revoked: string; expiring: string } | undefined
         try {
           await auth.initialize('alice', 'isolated host release password')
           const login = await auth.login('alice', 'isolated host release password')
           assert.equal(login.kind, 'session')
           if (login.kind !== 'session') throw new Error('Expected session')
           token = login.token
+          if (crossesConnectionChange) {
+            const owner = sessionHash(token)
+            const { securityVersion } = auth.passwordSession(owner)!
+            const current = await auth.claimRemote(owner, securityVersion, 7)
+            const revoked = await auth.claimRemote(owner, securityVersion, 1)
+            const expiring = await auth.claimRemote(owner, securityVersion, 1)
+            delegated = {
+              current: current.token,
+              expiresAt: current.expiresAt,
+              revoked: revoked.token,
+              expiring: expiring.token,
+            }
+          }
         } finally {
           auth.dispose()
           await store.close()
+        }
+        const delegatedRequest = (token: string, path: string, method = 'GET') =>
+          nativeHttp(origin, path, { origin, cookie: `${AUTH_COOKIE}=${token}`, method })
+        const checkDelegated = async (token: string, status: number) => {
+          const me = await delegatedRequest(token, '/auth-remote/me')
+          assert.equal(me.status, status)
+          assert.equal((await delegatedRequest(token, '/index.html')).status, status)
+          return status === 200 ? JSON.parse(me.body).expiresAt : undefined
         }
         async function start(binary?: string) {
           server = packedCommand(
@@ -109,6 +150,16 @@ if (previousVersion)
             .toBe(200)
         }
         await start()
+        if (delegated) {
+          assert.equal(await checkDelegated(delegated.current, 200), delegated.expiresAt)
+          await checkDelegated(delegated.revoked, 200)
+          await checkDelegated(delegated.expiring, 200)
+          assert.equal(
+            (await delegatedRequest(delegated.revoked, '/auth-remote/logout', 'POST')).status,
+            200,
+          )
+          await checkDelegated(delegated.revoked, 401)
+        }
         browser = await launchBrowser()
         const context = await browser.newContext({ locale: 'zh-CN' })
         await context.addCookies([{ name: AUTH_COOKIE, value: token!, url: origin }])
@@ -143,10 +194,20 @@ if (previousVersion)
         assert.equal((await mutation.json()).result.ok, true)
         await expect(toggle).not.toBeChecked()
         const before = await (await context.request.get(origin + '/auth-remote/me')).json()
+        if (delegated) assert.equal(before.activeSessions, 3)
         await settings.getByRole('button', { name: '关闭', exact: true }).click()
+        if (delegated)
+          assert.equal(
+            (await delegatedRequest(delegated.expiring, '/__provider/session-near-expiry', 'POST'))
+              .status,
+            204,
+          )
         await server!.stop()
         await start(previousDsh)
         assert.equal(await loadedVersion(), previousVersion)
+        if (delegated)
+          for (const token of [delegated.current, delegated.revoked, delegated.expiring])
+            await checkDelegated(token, 401)
         const prompt = page.getByRole('dialog', { name: '服务版本变化', exact: true })
         assert.equal(await boot(), dshVersion)
         if (!crossesConnectionChange) {
@@ -173,11 +234,23 @@ if (previousVersion)
         await expect(toggle).not.toBeChecked()
         assert.deepEqual(
           await (await context.request.get(origin + '/auth-remote/me')).json(),
-          before,
+          delegated ? { ...before, activeSessions: 1 } : before,
         )
         await server!.stop()
         await start()
-        await page.reload()
+        if (switchesProviderHosts) {
+          await expect(prompt).toBeVisible({ timeout: 45_000 })
+          await expect(prompt).toContainText(dshVersion)
+          await page.screenshot({
+            path: join(project, '.cache/ui-review', dshVersion, 'host-release-return.png'),
+          })
+          const admission = page.waitForResponse(
+            (response) => new URL(response.url()).pathname === '/auth-remote/me',
+          )
+          await prompt.getByRole('button', { name: '刷新以加载新版本', exact: true }).click()
+          assert.equal((await admission).status(), 200)
+          await expect(prompt).toHaveCount(0)
+        } else await page.reload()
         await expect.poll(boot).toBe(dshVersion)
         assert.equal(await loadedVersion(), dshVersion)
         await openDshSettings(page)
@@ -186,7 +259,17 @@ if (previousVersion)
           settings.getByRole('button', { name: '安全与登录', exact: true }),
         )
         await expect(toggle).not.toBeChecked()
-        assert.equal((await context.request.get(origin + '/auth-remote/me')).status(), 200)
+        const restored = await context.request.get(origin + '/auth-remote/me')
+        assert.equal(restored.status(), 200)
+        assert.deepEqual(
+          await restored.json(),
+          delegated ? { ...before, activeSessions: 2 } : before,
+        )
+        if (delegated) {
+          assert.equal(await checkDelegated(delegated.current, 200), delegated.expiresAt)
+          await checkDelegated(delegated.revoked, 401)
+          await checkDelegated(delegated.expiring, 401)
+        }
       } finally {
         await browser?.close()
         await server?.stop()

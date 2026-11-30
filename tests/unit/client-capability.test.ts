@@ -12,6 +12,7 @@ import type { AuthService } from '../../src/auth/service.js'
 import type { AuthStateStore } from '../../src/storage/store.js'
 import type { GuardedWebServer } from '../../src/adapters/dsh/webserver.js'
 import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
+import { DELEGATION_CAPABILITY } from '../../src/shared/delegation.js'
 
 test('IPv6 and mapped loopback locations do not require a remote Host override', async () => {
   const ctx = new Context()
@@ -63,13 +64,12 @@ test('manual adapter admits the SemVer floor including prereleases without an up
     try {
       installAuthenticatedHostCapability(ctx, version)
       const table: IndexInjection[] = []
-      ctx.emit('webserver/index-inject', table)
+      ctx.emit('webserver/index-inject', table, { principal: { kind: 'owner' } } as never)
       assert.deepEqual(table[0], {
         kind: 'global',
         name: '__DSH_TRANSPORT__',
         value: { ownsHost: true },
       })
-      assert.equal(table.length, enabled ? 2 : 1)
       assert.equal(
         table.some((entry) => entry.kind === 'global' && entry.name === ACCOUNT_LOGIN_CAPABILITY),
         enabled,
@@ -130,22 +130,32 @@ test('manual admission uses SemVer ordering for prereleases and invalid input', 
     assert.equal(supportsManualAccountLogin(version), false)
 })
 
-test('native peer identity restricts index capabilities to owner while absent peer retains the old contract', async () => {
-  const ctx = new Context()
-  try {
-    installAuthenticatedHostCapability(ctx, '0.2.2-alpha.2')
-    for (const [peer, expected] of [
-      [undefined, 2],
-      [{ principal: { kind: 'owner' } }, 2],
-      [{ principal: { kind: 'share-viewer' } }, 0],
-      [{ principal: { kind: 'future-guest' } }, 0],
-    ] as const) {
-      const table: IndexInjection[] = []
-      ctx.emit('webserver/index-inject', table, peer as never)
-      assert.equal(table.length, expected)
+test('only provider owner peers receive delegation and the old index accepts an absent peer', async () => {
+  for (const [version, expectsPeer, ownerGlobals] of [
+    ['0.2.2-rc.5', false, ['__DSH_TRANSPORT__', ACCOUNT_LOGIN_CAPABILITY]],
+    ['0.3.0-rc.1', true, ['__DSH_TRANSPORT__', DELEGATION_CAPABILITY, ACCOUNT_LOGIN_CAPABILITY]],
+    [undefined, false, ['__DSH_TRANSPORT__']],
+    ['invalid', false, ['__DSH_TRANSPORT__']],
+  ] as const) {
+    const ctx = new Context()
+    try {
+      installAuthenticatedHostCapability(ctx, version)
+      for (const [peer, expected] of [
+        [undefined, expectsPeer ? [] : ownerGlobals],
+        [{ principal: { kind: 'owner' } }, ownerGlobals],
+        [{ principal: { kind: 'share-viewer' } }, []],
+        [{ principal: { kind: 'future-guest' } }, []],
+      ] as const) {
+        const table: IndexInjection[] = []
+        ctx.emit('webserver/index-inject', table, peer as never)
+        assert.deepEqual(
+          table.map((row) => row.kind === 'global' && row.name),
+          expected,
+        )
+      }
+    } finally {
+      await ctx.fiber.dispose()
     }
-  } finally {
-    await ctx.fiber.dispose()
   }
 })
 

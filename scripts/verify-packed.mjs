@@ -13,6 +13,7 @@ import {
   packageManifest,
   prepareDshRuntime,
   project,
+  providerTestVersions,
   requireRealDirectory,
   testedDshVersions,
   verificationParent,
@@ -48,7 +49,7 @@ export const suites = {
       '0.2.2-rc.3',
       '0.2.2-rc.4',
       '0.2.2-rc.5',
-      '0.2.3-alpha.2',
+      ...providerTestVersions,
     ],
     count: 1,
   },
@@ -59,7 +60,9 @@ const hostReleaseTest =
 const hostReleaseTestName = (version) =>
   version === '0.2.3-alpha.2'
     ? 'native reload after the Connection transition preserves authentication and saved settings'
-    : hostReleaseTest
+    : version === '0.2.3-alpha.3'
+      ? 'native prompts across provider hosts preserve the original authentication and saved settings'
+      : hostReleaseTest
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
@@ -166,19 +169,25 @@ export function testCounts(output, selectedFiles = []) {
 }
 
 export function requiredBrowserTestNames(version) {
+  const nativeDelegation = providerTestVersions.includes(version)
   const names = [
     'native settings security icon preserves host navigation and contribution lifecycle',
     'native Settings updates the live Loader reference without replacing auth, lock or long connections and survives restart',
     'Node HTTPS and HTTP forwarding preserve public authority and guarded transport',
-    version === '0.2.3-alpha.2'
+    'target DSH boots at a non-loopback browser origin with Host settings access',
+    'installed package and test gate boot full DSH without exposing native credentials',
+    'official plugin settings persist through the guarded remote browser',
+    nativeDelegation
       ? 'native remote authorization issues sessions through real QR and pairing in separate browsers'
       : 'legacy remote login keeps password access and hides native device authorization',
   ]
-  if (version === '0.2.3-alpha.2')
+  if (nativeDelegation)
     names.push(
       'delegated sessions preserve native HTTPS admission and expire both transports',
       'delegated sessions preserve absolute deadlines across proxy, policy reload and restart',
     )
+  if (version === '0.2.3-alpha.3')
+    names.push('public account sign-in uses the accepted preference and native permission lifetime')
   if (suites['host-release'].versions.includes(version)) names.push(hostReleaseTestName(version))
   if (
     [
@@ -191,7 +200,7 @@ export function requiredBrowserTestNames(version) {
       '0.2.2-rc.3',
       '0.2.2-rc.4',
       '0.2.2-rc.5',
-      '0.2.3-alpha.2',
+      ...providerTestVersions,
     ].includes(version)
   )
     names.push(
@@ -205,7 +214,7 @@ export function requiredBrowserTestNames(version) {
       '0.2.2-rc.3',
       '0.2.2-rc.4',
       '0.2.2-rc.5',
-      '0.2.3-alpha.2',
+      ...providerTestVersions,
     ].includes(version)
   ) {
     for (const ingress of ['native-https', 'https-http-proxy'])
@@ -214,7 +223,9 @@ export function requiredBrowserTestNames(version) {
           `native mux ${ingress} ${compression} preserves native compression, expiry and revocation`,
         )
     names.push(
-      'native connection business Origin follows admission and survives configuration reload',
+      version === '0.2.3-alpha.3'
+        ? 'native LiveShare Start and Status preserve the public Origin through admission and reload'
+        : 'native connection business Origin follows admission and survives configuration reload',
       'native resource caching retains asset and fallback ETags, immutable code and all session gates',
       'native HMR preserves preflight failures and cleans allocated replacement resources before rollback',
       'eight languages render login and native security tasks at desktop and narrow widths',
@@ -227,7 +238,7 @@ export function requiredBrowserTestNames(version) {
       'native account entry decoration preserves child ownership across client reloads',
       'native account notifications remain local across language and lifecycle changes',
     )
-  if (['0.2.2-rc.5', '0.2.3-alpha.2'].includes(version))
+  if (['0.2.2-rc.5', ...providerTestVersions].includes(version))
     names.push(
       'native Search provider automatic selection clears the override and survives restart',
     )

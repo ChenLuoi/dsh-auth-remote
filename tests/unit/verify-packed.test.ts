@@ -321,30 +321,49 @@ test('complete browser coverage permits only exact zero-registration exceptions 
 test('complete browser coverage rejects missing mandatory cases even when every file has other tests', () => {
   const additional = ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
   const merged = ['0.2.2-rc.2', ...additional]
-  const transport = ['0.2.2-alpha.3', '0.2.2-rc.1', ...merged, '0.2.3-alpha.2']
+  const transport = ['0.2.2-alpha.3', '0.2.2-rc.1', ...merged, '0.2.3-alpha.2', '0.2.3-alpha.3']
   const hostRelease =
     'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings'
   for (const version of additional) assert(testedDshVersions.includes(version))
   for (const version of testedDshVersions) {
     const names = requiredBrowserTestNames(version)
+    const provider = ['0.2.3-alpha.2', '0.2.3-alpha.3'].includes(version)
+    assert.equal(
+      names.includes(
+        'public account sign-in uses the accepted preference and native permission lifetime',
+      ),
+      version === '0.2.3-alpha.3',
+    )
     assert.equal(
       names.includes(
         'native remote authorization issues sessions through real QR and pairing in separate browsers',
       ),
-      version === '0.2.3-alpha.2',
+      provider,
     )
     assert.equal(
       names.includes(
         'legacy remote login keeps password access and hides native device authorization',
       ),
-      version !== '0.2.3-alpha.2',
+      !provider,
     )
     for (const title of [
       'delegated sessions preserve native HTTPS admission and expire both transports',
       'delegated sessions preserve absolute deadlines across proxy, policy reload and restart',
-      'native reload after the Connection transition preserves authentication and saved settings',
     ])
-      assert.equal(names.includes(title), version === '0.2.3-alpha.2', title)
+      assert.equal(names.includes(title), provider, title)
+    assert.equal(
+      names.includes(
+        'native reload after the Connection transition preserves authentication and saved settings',
+      ),
+      version === '0.2.3-alpha.2',
+    )
+    assert.equal(
+      names.includes(
+        'native prompts across provider hosts preserve the original authentication and saved settings',
+      ),
+      version === '0.2.3-alpha.3',
+    )
+    assert.equal(suites['host-release'].versions.includes(version), version !== '0.2.1-rc.1')
     for (const title of [
       'native account entry decoration preserves child ownership across client reloads',
       'native account notifications remain local across language and lifecycle changes',
@@ -360,11 +379,23 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       names.includes(
         'native Search provider automatic selection clears the override and survives restart',
       ),
-      ['0.2.2-rc.5', '0.2.3-alpha.2'].includes(version),
+      version === '0.2.2-rc.5' || provider,
     )
     assert.equal(
       names.includes(
         'native connection business Origin follows admission and survives configuration reload',
+      ),
+      transport.includes(version) && version !== '0.2.3-alpha.3',
+    )
+    assert.equal(
+      names.includes(
+        'native LiveShare Start and Status preserve the public Origin through admission and reload',
+      ),
+      version === '0.2.3-alpha.3',
+    )
+    assert.equal(
+      names.includes(
+        'liveshare: native viewer carrier and index retain non-owner transport and administrator client is inert',
       ),
       transport.includes(version),
     )
@@ -372,10 +403,10 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       names.some((title) => title.includes('real Owner PKCE login')),
       false,
     )
-    if (additional.includes(version)) {
+    if (additional.includes(version) || provider) {
       assert(suites['host-release'].versions.includes(version))
       for (const title of [
-        hostRelease,
+        ...(provider ? [] : [hostRelease]),
         `DSH ${version} exposes three native More menus, model controls and security behind a revocable remote session`,
         'Node HTTPS and HTTP forwarding preserve public authority and guarded transport',
         'native Settings updates the live Loader reference without replacing auth, lock or long connections and survives restart',
