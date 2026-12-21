@@ -190,11 +190,20 @@ export class StateLock {
 
   async release(): Promise<void> {
     if (this.released) return
-    const current = parseOwner(await readFile(this.path, 'utf8'))
-    if (current.nonce !== this.owner.nonce)
-      throw new Error('auth-remote: state lock ownership changed before release')
+    await this.assertOwned()
     await unlink(this.path)
     this.released = true
+  }
+
+  async assertOwned(): Promise<void> {
+    try {
+      await assertPrivate(this.path, 'file')
+      const current = parseOwner(await readFile(this.path, 'utf8'))
+      if (this.released || current.nonce !== this.owner.nonce)
+        throw new Error('state lock owner has changed')
+    } catch (error) {
+      throw new Error('auth-remote: state lock ownership is unavailable', { cause: error })
+    }
   }
 }
 

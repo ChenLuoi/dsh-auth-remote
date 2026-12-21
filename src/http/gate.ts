@@ -50,10 +50,11 @@ export class AuthGate implements WebGate {
     private readonly auth: AuthService,
     private readonly readiness: DshReadiness,
     private readonly connections: AuthConnections,
+    private readonly deviceAdmissionSafe: () => boolean = () => true,
   ) {}
 
   ready(): boolean {
-    return this.store.healthy() && this.readiness.ready()
+    return this.store.healthy() && this.readiness.ready() && this.deviceAdmissionSafe()
   }
 
   async http(req: IncomingMessage, res: ServerResponse, next: () => Promise<void>): Promise<void> {
@@ -114,6 +115,8 @@ export class AuthGate implements WebGate {
       }
       return rejectHttp(res, 401, 'unauthorized')
     }
+    if (provider && raw.pathname === '/api/deviceHub/requestLogout')
+      return rejectHttp(res, 403, 'forbidden')
     if (permission === 'session') return next()
     try {
       this.bridge(req, raw)

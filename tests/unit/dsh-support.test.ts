@@ -6,6 +6,8 @@ import { satisfies } from 'semver'
 import {
   classifyDshSupport,
   dshSupportWarning,
+  DSH_RETIREMENT_PLAN,
+  INSTALL_COMPATIBLE_DSH_RELEASES,
   LEGACY_DSH_RELEASES,
   RETIRED_DSH_RELEASES,
   warnDshSupport,
@@ -23,8 +25,8 @@ test('declared WebServers and SDK peer boundaries match ordinary SemVer', () => 
   for (const [name, admitted, rejected] of [
     [
       'dsh-host-webserver',
-      ['0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-beta.1', '1.0.0'],
-      ['0.2.3-alpha.1', '0.3.0-rc.1'],
+      ['0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-beta.1', '0.3.0-alpha.1', '0.3.0-rc.4', '1.0.0'],
+      ['0.2.3-alpha.1', '0.4.0-alpha.1'],
     ],
     [
       'cordis',
@@ -181,25 +183,44 @@ test('legacy warning contract remains explicit and process-wide across repeated 
     assert(messages[0]!.includes(fact))
 })
 
-test('normal declarations stay supported while absent exact versions remain unverified', () => {
+test('full, installation-compatible and unknown hosts have independent commitments', () => {
   for (const version of [
-    '0.2.1-rc.1',
-    '0.2.1-rc.2',
-    '0.2.1-rc.3',
-    '0.2.1-rc.4',
     '0.2.1-rc.5',
-    '0.2.2-alpha.3',
     '0.2.2-rc.1',
     '0.2.2-rc.2',
     '0.2.2-rc.3',
     '0.2.2-rc.4',
     '0.2.2-rc.5',
-    '0.2.3-alpha.2',
-    '0.2.3-alpha.3',
+    '0.3.0-rc.1',
+    '0.3.0-rc.2',
+    '0.3.0-rc.3',
+    '0.3.0-rc.4',
   ]) {
     const status = classifyDshSupport(version, declared)
     assert.equal(status.state, 'supported')
-    assert.equal(dshSupportWarning(status), undefined)
+    if (DSH_RETIREMENT_PLAN.versions.includes(version))
+      assert.match(dshSupportWarning(status)!, /14-calendar-day retirement window has not started/u)
+    else assert.equal(dshSupportWarning(status), undefined)
+  }
+  assert.deepEqual(INSTALL_COMPATIBLE_DSH_RELEASES, [
+    '0.2.1-rc.1',
+    '0.2.1-rc.2',
+    '0.2.1-rc.3',
+    '0.2.1-rc.4',
+    '0.2.2-alpha.3',
+    '0.2.3-alpha.2',
+    '0.2.3-alpha.3',
+    '0.2.3-alpha.4',
+    '0.3.0-alpha.1',
+  ])
+  for (const version of INSTALL_COMPATIBLE_DSH_RELEASES) {
+    assert.equal(declared.has(version), false)
+    const status = classifyDshSupport(version, declared)
+    assert.equal(status.state, 'install-compatible')
+    assert.match(
+      dshSupportWarning(status)!,
+      /installation-compatible and has not been fully verified/u,
+    )
   }
   for (const version of [
     '0.1.6',
@@ -212,6 +233,31 @@ test('normal declarations stay supported while absent exact versions remain unve
   ])
     assert.equal(classifyDshSupport(version, declared).state, 'unverified')
   assert.equal(classifyDshSupport('0.1.7-rc.1', new Set()).state, 'retired')
+})
+
+test('the announcement starts the Shanghai window and never automatically retires either tier', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T00:00:00Z') })
+  const plan = {
+    ...DSH_RETIREMENT_PLAN,
+    announcement: { date: '2026-12-19', reference: 'fixed test announcement' },
+  }
+  assert.equal(DSH_RETIREMENT_PLAN.announcement, undefined)
+  assert.equal(DSH_RETIREMENT_PLAN.versions.length, 11)
+  assert.equal(DSH_RETIREMENT_PLAN.versions.filter((version) => declared.has(version)).length, 6)
+  for (const date of ['2027-01-01T15:59:59Z', '2027-01-01T16:00:00Z', '2050-01-01T00:00:00Z']) {
+    t.mock.timers.setTime(Date.parse(date))
+    for (const [version, expected] of [
+      ['0.2.2-rc.5', 'legacy'],
+      ['0.2.2-alpha.3', 'install-compatible'],
+    ]) {
+      const status = classifyDshSupport(version!, declared, undefined, plan)
+      assert.equal(status.state, expected)
+      const warning = dshSupportWarning(status)!
+      for (const fact of ['2026-12-19', '2027-01-02', 'Asia/Shanghai', '0.3.0-rc.4'])
+        assert(warning.includes(fact), fact)
+    }
+    assert.equal(classifyDshSupport('0.3.0-rc.4', declared, undefined, plan).state, 'supported')
+  }
 })
 
 test('only the eleven exact Token hosts select the legacy bridge', () => {
@@ -229,11 +275,20 @@ test('only the eleven exact Token hosts select the legacy bridge', () => {
     '0.2.2-rc.5',
   ])
     assert.equal(connectionProtocol(version), 'token', version)
-  for (const version of ['0.2.1-rc.6', '0.2.2-alpha.4', '0.2.3-alpha.1', '0.3.0-rc.1', '1.0.0']) {
+  for (const version of ['0.2.1-rc.6', '0.2.2-alpha.4', '0.2.3-alpha.1', '0.3.0-rc.5', '1.0.0']) {
     assert.equal(connectionProtocol(version), 'provider', version)
     assert.equal(classifyDshSupport(version, declared).state, 'unverified', version)
   }
-  for (const version of ['0.2.3-alpha.2', '0.2.3-alpha.3'])
+  for (const version of [
+    '0.2.3-alpha.2',
+    '0.2.3-alpha.3',
+    '0.2.3-alpha.4',
+    '0.3.0-alpha.1',
+    '0.3.0-rc.1',
+    '0.3.0-rc.2',
+    '0.3.0-rc.3',
+    '0.3.0-rc.4',
+  ])
     assert.equal(connectionProtocol(version), 'provider', version)
   for (const version of [undefined, '', 'invalid', '0.2.1-alpha.2'])
     assert.equal(connectionProtocol(version), undefined, String(version))

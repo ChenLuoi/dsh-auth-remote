@@ -26,6 +26,16 @@ export const de = {
   delegationOneDay: '1 Tag',
   delegationDays: '{days} Tage',
   delegationReadOnly: 'Geräte lassen sich in Sitzungen mit Passwortanmeldung autorisieren.',
+  deviceLogoutTitle: '{name} abmelden',
+  deviceLogoutVerify: 'Abmeldung von {name} bestätigen',
+  deviceLogoutConfirm: 'Gerät abmelden',
+  deviceLogoutPending: 'Dieses Gerät wird abgemeldet…',
+  deviceLogoutUnconfirmed:
+    'Die Abmeldung ist unbestätigt. Versuchen Sie erneut, dieses Gerät abzumelden.',
+  deviceLogoutIdentificationRequired:
+    'Warten Sie, bis dieser Browser erkannt wurde, bevor Sie ein anderes Gerät abmelden.',
+  deviceManagementUnregistered:
+    'Melden Sie sich erneut an, um diese Sitzung für die Geräteverwaltung zu registrieren.',
 
   accountLoginTitle: 'Bei DeepSeek anmelden',
   accountLoginStepOpen: 'Melden Sie sich in einem neuen Tab bei DeepSeek an.',

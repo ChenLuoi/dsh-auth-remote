@@ -40,7 +40,7 @@ const hasNativeResourceAndMux = [
   ...providerTestVersions,
 ].includes(dshVersion)
 const usesConnectionProvider = providerTestVersions.includes(dshVersion)
-const usesOwnerLoginStatus = dshVersion === '0.2.3-alpha.3'
+const usesOwnerLoginStatus = usesConnectionProvider
 
 const password = 'native packed browser password 123'
 const pin = createHash('sha256')

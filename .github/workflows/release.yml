@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.x'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Check version and master ancestry
         run: |
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@24.22.3
           require-lockfile: true
       - run: node scripts/check-release.mjs --tag "$GITHUB_REF_NAME"
       - run: pnpm check:static
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.x'
+          node-version: '24.22.3'
           registry-url: https://registry.npmjs.org/
           package-manager-cache: false
       - uses: actions/download-artifact@v8

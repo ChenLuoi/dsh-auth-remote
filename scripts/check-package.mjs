@@ -102,6 +102,14 @@ for (const [index, build] of metadata.entries()) {
       )
     }
   }
+  if (index === 0) {
+    for (const output of Object.values(build.outputs)) {
+      assert(
+        output.imports.every(({ path }) => !/^@deepseek-ai\/dsh-device-hub(?:\/|$)/u.test(path)),
+        'the Host and CLI bundles must resolve Device Hub through the installed service',
+      )
+    }
+  }
 }
 console.info(
   'Package entry points, login assets, lazy client factory and external host boundaries verified.',

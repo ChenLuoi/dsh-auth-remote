@@ -25,6 +25,16 @@ export const fr = {
   delegationDays: '{days} jours',
   delegationReadOnly:
     'L’autorisation des appareils est disponible dans les sessions ouvertes avec un mot de passe.',
+  deviceLogoutTitle: 'Déconnecter {name}',
+  deviceLogoutVerify: 'Vérifier la déconnexion de {name}',
+  deviceLogoutConfirm: 'Déconnecter l’appareil',
+  deviceLogoutPending: 'Déconnexion de cet appareil…',
+  deviceLogoutUnconfirmed:
+    'La déconnexion n’est pas confirmée. Réessayez pour déconnecter cet appareil.',
+  deviceLogoutIdentificationRequired:
+    'Attendez que ce navigateur soit identifié avant de déconnecter un autre appareil.',
+  deviceManagementUnregistered:
+    'Reconnectez-vous pour enregistrer cette session dans la gestion des appareils.',
 
   accountLoginTitle: 'Se connecter à DeepSeek',
   accountLoginStepOpen: 'Connectez-vous à DeepSeek dans un nouvel onglet.',

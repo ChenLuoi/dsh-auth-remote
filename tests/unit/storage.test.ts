@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn, type ChildProcess } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { chmod, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
@@ -123,10 +124,10 @@ test('v1 normalization and retry preserve account, security epochs and the exact
     assert((await readFile(path, 'utf8')) === original)
     assert((await readFile(backup, 'utf8')) === original)
     const store = await AuthStateStore.open(f.profile)
-    assert.equal(store.current().schemaVersion, 2)
+    assert.equal(store.current().schemaVersion, 3)
     assert.equal(store.current().revision, 14)
     assert(JSON.stringify(store.current().account) === JSON.stringify(account))
-    assert.deepEqual(store.current().sessions[key], { ...active, source: 'password' })
+    assert.deepEqual(store.current().sessions[key], { ...active, source: 'password', device: null })
     assert.equal(store.current().sessions[expiredKey]?.securityVersion, 1)
     assert.equal((await stat(backup)).mode & 0o777, 0o600)
     await store.close()
@@ -141,6 +142,190 @@ test('v1 normalization and retry preserve account, security epochs and the exact
   } finally {
     await f.cleanup()
     await restored.cleanup()
+  }
+})
+
+test('v3 validates device association states and distinct logins for the same device', () => {
+  const key = 'a'.repeat(64)
+  const peer = 'b'.repeat(64)
+  const session = { accountId, securityVersion: 2, source: 'password', createdAt: 1, expiresAt: 2 }
+  const pending = { loginId: randomUUID(), deviceId: null }
+  const confirmed = {
+    loginId: randomUUID(),
+    deviceId: '20fc691f-fe16-8f59-8761-71b9837be663',
+    display: {
+      kind: 'desktop',
+      secure: true,
+      model: null,
+      platform: 'Linux',
+      platformVersion: null,
+      browser: { name: 'Chromium', version: null },
+    },
+  }
+  const state = {
+    schemaVersion: 3,
+    revision: 3,
+    account: { id: accountId, username: 'alice', password, totp: null, securityVersion: 2 },
+    sessions: { [key]: { ...session, device: pending }, [peer]: { ...session, device: confirmed } },
+  }
+  assert.deepEqual(validateState(state).sessions[key]?.device, pending)
+  assert.deepEqual(validateState(state).sessions[peer]?.device, confirmed)
+  const sameDevice = { ...confirmed, loginId: randomUUID() }
+  assert.deepEqual(
+    validateState({
+      ...state,
+      sessions: { ...state.sessions, [key]: { ...session, device: sameDevice } },
+    }).sessions[key]?.device,
+    sameDevice,
+  )
+  for (const device of [
+    undefined,
+    {},
+    { ...pending, loginId: 'not-a-login' },
+    { ...pending, display: confirmed.display },
+    { ...confirmed, deviceId: randomUUID() },
+    { ...confirmed, display: { ...confirmed.display, platform: 'unsafe\nlabel' } },
+    { ...confirmed, display: { ...confirmed.display, extra: 'unsupported field' } },
+    confirmed,
+  ]) {
+    assert.throws(
+      () =>
+        validateState({ ...state, sessions: { ...state.sessions, [key]: { ...session, device } } }),
+      /device/u,
+    )
+  }
+  assert.throws(
+    () =>
+      validateState({
+        ...state,
+        sessions: { ...state.sessions, [key]: { ...session, securityVersion: 1, device: pending } },
+      }),
+    /device login association/u,
+  )
+  assert.throws(
+    () =>
+      validateState({
+        ...state,
+        sessions: {
+          ...state.sessions,
+          [key]: { ...session, accountId: 'b'.repeat(32), device: pending },
+        },
+      }),
+    /session account/u,
+  )
+})
+
+test('v2 migration refuses a conflicting backup and reopens a complete interrupted replacement', async () => {
+  const f = await fixture()
+  const directory = join(f.profile, STATE_DIR)
+  const path = join(directory, STATE_FILE)
+  const backup = join(directory, 'auth-state.v2.json')
+  const key = 'a'.repeat(64)
+  const body = {
+    schemaVersion: 2,
+    revision: 9,
+    account: { id: accountId, username: 'alice', password, totp: null, securityVersion: 3 },
+    sessions: {
+      [key]: {
+        accountId,
+        securityVersion: 3,
+        source: 'delegated',
+        createdAt: 200,
+        expiresAt: 3 * 86_400_000 + 200,
+      },
+    },
+  }
+  const original = Buffer.from(JSON.stringify(body, null, 2))
+  const conflict = Buffer.from(JSON.stringify({ ...body, revision: 10 }))
+  try {
+    await mkdir(directory, { mode: 0o700 })
+    await writeFile(path, original, { mode: 0o600 })
+    await writeFile(backup, conflict, { mode: 0o600 })
+    await assert.rejects(AuthStateStore.open(f.profile), /backup differs/u)
+    assert((await readFile(path)).equals(original))
+    assert((await readFile(backup)).equals(conflict))
+    await writeFile(backup, original)
+    await assert.rejects(
+      AuthStateStore.open(f.profile, {
+        onStage(stage) {
+          if (stage === 'afterRename')
+            throw new Error('lost acknowledgement after migration rename')
+        },
+      }),
+      /lost acknowledgement/u,
+    )
+    const migrated = await readFile(path)
+    const store = await AuthStateStore.open(f.profile)
+    try {
+      assert.equal(store.current().schemaVersion, 3)
+      assert.equal(store.current().revision, body.revision)
+      assert.deepEqual(store.current().sessions[key], { ...body.sessions[key], device: null })
+      assert((await readFile(path)).equals(migrated))
+      assert((await readFile(backup)).equals(original))
+      assert.equal((await stat(path)).mode & 0o777, 0o600)
+      assert.equal((await stat(backup)).mode & 0o777, 0o600)
+    } finally {
+      await store.close()
+    }
+  } finally {
+    await f.cleanup()
+  }
+})
+
+test('a changed lock owner aborts migration before replacement and preserves the original bytes', async () => {
+  const f = await fixture()
+  const directory = join(f.profile, STATE_DIR)
+  const path = join(directory, STATE_FILE)
+  const lock = join(directory, LOCK_FILE)
+  const original = Buffer.from('{"schemaVersion":2,"revision":0,"account":null,"sessions":{}}')
+  try {
+    await mkdir(directory, { mode: 0o700 })
+    await writeFile(path, original, { mode: 0o600 })
+    await assert.rejects(
+      AuthStateStore.open(f.profile, {
+        async onStage(stage) {
+          if (stage !== 'beforeRename') return
+          const foreign = { ...JSON.parse(await readFile(lock, 'utf8')), nonce: randomUUID() }
+          await writeFile(lock, JSON.stringify(foreign))
+        },
+      }),
+      /lock could not be released/u,
+    )
+    assert((await readFile(path)).equals(original))
+    assert((await readFile(join(directory, 'auth-state.v2.json'))).equals(original))
+    assert.equal((await stat(lock)).mode & 0o777, 0o600)
+  } finally {
+    await f.cleanup()
+  }
+})
+
+test('lock loss during commit notification prevents success and preserves the successor lock', async () => {
+  const f = await fixture()
+  const lock = join(f.profile, STATE_DIR, LOCK_FILE)
+  let foreign: string | undefined
+  let unavailable = 0
+  const store = await AuthStateStore.open(f.profile, {
+    async onCommitted() {
+      foreign = JSON.stringify({ ...JSON.parse(await readFile(lock, 'utf8')), nonce: randomUUID() })
+      await writeFile(lock, foreign)
+    },
+    onUnavailable() {
+      unavailable++
+    },
+  })
+  try {
+    await assert.rejects(
+      store.transact(() => undefined),
+      /lock ownership is unavailable/u,
+    )
+    assert.equal(store.healthy(), false)
+    assert.equal(unavailable, 1)
+    assert.equal(JSON.parse(await readFile(store.path, 'utf8')).revision, 1)
+    await assert.rejects(store.close(), /lock ownership is unavailable/u)
+    assert.equal(await readFile(lock, 'utf8'), foreign)
+  } finally {
+    await store.close()
+    await f.cleanup()
   }
 })
 

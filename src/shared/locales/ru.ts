@@ -24,6 +24,16 @@ export const ru = {
   delegationOneDay: '1 день',
   delegationDays: '{days} дня',
   delegationReadOnly: 'Авторизация устройств доступна в сеансах со входом по паролю.',
+  deviceLogoutTitle: 'Выйти на устройстве {name}',
+  deviceLogoutVerify: 'Подтвердить выход на устройстве {name}',
+  deviceLogoutConfirm: 'Выйти на устройстве',
+  deviceLogoutPending: 'Выполняется выход на этом устройстве…',
+  deviceLogoutUnconfirmed:
+    'Выход не подтверждён. Повторите попытку, чтобы завершить сеанс на этом устройстве.',
+  deviceLogoutIdentificationRequired:
+    'Дождитесь распознавания этого браузера, прежде чем завершать сеанс на другом устройстве.',
+  deviceManagementUnregistered:
+    'Войдите снова, чтобы зарегистрировать этот сеанс для управления устройствами.',
 
   accountLoginTitle: 'Вход в DeepSeek',
   accountLoginStepOpen: 'Войдите в DeepSeek в новой вкладке.',

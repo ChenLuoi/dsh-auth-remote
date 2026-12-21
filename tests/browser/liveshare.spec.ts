@@ -110,6 +110,7 @@ if (
             ownsHost: w.__DSH_TRANSPORT__?.ownsHost,
             manual: w.__DSH_AUTH_REMOTE_MANUAL_ACCOUNT_LOGIN__,
             delegation: w.__DSH_AUTH_REMOTE_DELEGATION__,
+            directory: w.__DSH_DIRECTORY_PICKER_BACKEND__,
             accountService: Boolean(w.__authRemoteContext?.get('accountSignIn')),
             baseline: w.__DSH_REMOTE_ACCESS__,
             applies: w.__authRemoteApplies ?? 0,
@@ -124,6 +125,7 @@ if (
         assert.notEqual(facts.ownsHost, true)
         assert.equal(facts.manual, undefined)
         assert.equal(facts.delegation, undefined)
+        assert.equal(facts.directory, undefined)
         assert.equal(facts.accountService, false)
         assert.equal(facts.baseline.owner, false)
         // Explicit calls also prove the full entry exits before touching any Context API.

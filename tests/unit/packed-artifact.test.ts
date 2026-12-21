@@ -16,7 +16,11 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { test } from 'node:test'
-import { sourceIdentity, writeAcceptanceIndex } from '../../scripts/packed-artifact.mjs'
+import {
+  checkPackedArtifact,
+  sourceIdentity,
+  writeAcceptanceIndex,
+} from '../../scripts/packed-artifact.mjs'
 import { packageManifest, project, testedDshVersions } from '../../scripts/runtime.mjs'
 import {
   requiredBrowserTestNames,
@@ -24,10 +28,6 @@ import {
   suites,
   testCounts,
 } from '../../scripts/verify-packed.mjs'
-import {
-  assertMaintenanceCounts,
-  requiredTestNames,
-} from '../../scripts/verify-maintenance-retired.mjs'
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n'
 const tap = (names: string[]) =>
@@ -76,7 +76,7 @@ test('source identities include untracked bytes, executable modes, symlink targe
   }
 })
 
-async function evidenceFixture(plan: string) {
+async function evidenceFixture() {
   const root = await mkdtemp(join(tmpdir(), 'packed-evidence-'))
   const packageRoot = join(root, 'package')
   await mkdir(join(packageRoot, 'dist/types'), { recursive: true })
@@ -136,6 +136,7 @@ async function evidenceFixture(plan: string) {
     const runtimes = []
     for (const { role, dsh } of roles) {
       const receiptName = `runtime-${randomUUID()}.json`
+      const runtime = '/fixture/' + randomUUID()
       const packages = Object.fromEntries(
         [
           'dsh',
@@ -149,7 +150,7 @@ async function evidenceFixture(plan: string) {
         ].map((name) => [
           '@deepseek-ai/' + name,
           {
-            path: '/fixture/' + name,
+            path: join(runtime, 'node_modules', '@deepseek-ai', name, 'package.json'),
             version: name.startsWith('dsh') ? dsh : '4.0.5',
             sha256: '1'.repeat(64),
             nlink: 1,
@@ -163,7 +164,7 @@ async function evidenceFixture(plan: string) {
         primaryDsh: version,
         role,
         dsh,
-        binary: '/fixture/' + randomUUID() + '/node_modules/.bin/dsh',
+        binary: join(runtime, 'node_modules/.bin/dsh'),
         node: process.version,
         pnpm: producer.pnpm,
         lockSha256: '2'.repeat(64),
@@ -177,16 +178,13 @@ async function evidenceFixture(plan: string) {
         sha256: sha256(await readFile(join(directory, receiptName))),
       })
     }
-    const logPaths =
-      report.kind === 'maintenance-retirement'
-        ? [report.log]
-        : (report.suites ?? []).flatMap((suite: any) =>
-            suite.name === 'smoke'
-              ? ['dev-prepare.mjs', 'dev-install.mjs', 'smoke.mjs'].map(
-                  (script) => suite.log + '-' + script,
-                )
-              : [suite.log],
+    const logPaths = report.suites.flatMap((suite: any) =>
+      suite.name === 'smoke'
+        ? ['dev-prepare.mjs', 'dev-install.mjs', 'smoke.mjs'].map(
+            (script) => suite.log + '-' + script,
           )
+        : [suite.log],
+    )
     const logs = await Promise.all(
       logPaths.map(async (path: string) => ({
         file: basename(path),
@@ -233,28 +231,6 @@ async function evidenceFixture(plan: string) {
     selected.push({ name: 'smoke', status: 'passed', partial: false, log } as any)
     await emit(version, { suites: selected })
   }
-  if (plan === 'full') {
-    await emit('0.2.1-alpha.2', {
-      kind: 'retired-rejection',
-      paths: ['install-rollback', 'existing-incompatible-bundle'].map((name) => ({
-        name,
-        status: 'passed',
-        processesStopped: true,
-      })),
-    })
-    if (packageManifest.version === '0.3.6')
-      for (const version of ['0.2.1-alpha.3', '0.2.1-alpha.4', '0.2.1-alpha.5']) {
-        const log = join(reports, `${randomUUID()}.tap`)
-        const text = tap(requiredTestNames(version))
-        await writeFile(log, text)
-        await emit(version, {
-          kind: 'maintenance-retirement',
-          log,
-          counts: assertMaintenanceCounts(text, version),
-          processesStopped: true,
-        })
-      }
-  }
   return {
     root,
     archive,
@@ -268,7 +244,7 @@ async function evidenceFixture(plan: string) {
 
 for (const plan of ['ordinary', 'full'])
   test(`acceptance index binds ${plan} producer/runtime/raw reports and refuses missing or mismatched evidence`, async () => {
-    const f = await evidenceFixture(plan)
+    const f = await evidenceFixture()
     const run = () => writeAcceptanceIndex(f.archive, f.digest, f.reports, f.output, plan)
     const originals = new Map<string, Buffer>()
     const snapshot = async (directory: string) => {
@@ -318,7 +294,10 @@ for (const plan of ['ordinary', 'full'])
     try {
       await snapshot(f.reports)
       originals.set(f.producerPath, await readFile(f.producerPath))
-      assert.equal((await run()).status, 'passed')
+      const index = await run()
+      assert.equal(index.status, 'passed')
+      assert.equal(index.coverage.length, 30)
+      assert.equal(index.reports.length, 10)
       const cli = spawnSync(
         process.execPath,
         ['scripts/packed-artifact.mjs', 'index', f.archive, f.digest, f.reports, f.output],
@@ -327,10 +306,34 @@ for (const plan of ['ordinary', 'full'])
       assert.equal(cli.status, 0, cli.stderr)
       assert.doesNotMatch(cli.stderr, /unsettled top-level await/u)
       const mutations = [
-        async () => changeRuntime('primary', '0.2.1-rc.1'),
-        async () => changeRuntime('smoke', '0.2.1-rc.1'),
+        async () => changeRuntime('primary', '0.2.1-rc.5'),
+        async () => changeRuntime('smoke', '0.2.1-rc.5'),
         async () => changeRuntime('previous-host', '0.2.2-rc.1'),
         async () => rm(f.primary[0]!),
+        async () =>
+          rewriteReport((report) => {
+            report.suites.push(report.suites[0])
+          }),
+        async () =>
+          rewriteReport((report) => {
+            report.dsh = '0.2.2-alpha.3'
+          }),
+        async () =>
+          rewriteReport((report) => {
+            report.kind = 'retired-rejection'
+          }),
+        async () =>
+          rewriteReport((report) => {
+            report.kind = 'maintenance-retirement'
+          }),
+        async () =>
+          changeRuntime('smoke', '0.2.1-rc.5', (receipt) => {
+            receipt.role = 'prepared'
+          }),
+        async () =>
+          changeRuntime('smoke', '0.2.1-rc.5', (receipt) => {
+            receipt.packages['@deepseek-ai/dsh'].path = '/outside/dist/package.json'
+          }),
         async () =>
           rewriteReport((report) => {
             report.sha256 = '0'.repeat(64)
@@ -389,7 +392,7 @@ for (const plan of ['ordinary', 'full'])
       for (const version of ['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']) {
         for (const [path, bytes] of originals) await writeFile(path, bytes)
         await changeRuntime('previous-host', version, (receipt) => {
-          receipt.dsh = '0.2.1-rc.1'
+          receipt.dsh = '0.3.0-rc.4'
           for (const name of Object.keys(receipt.packages))
             if (name.startsWith('@deepseek-ai/dsh')) receipt.packages[name].version = receipt.dsh
         })
@@ -399,11 +402,14 @@ for (const plan of ['ordinary', 'full'])
         await assert.rejects(run(), /Missing private-account runtime identities/u)
       }
       for (const [path, bytes] of originals) await writeFile(path, bytes)
-      if (plan === 'full')
-        await assert.rejects(
-          writeAcceptanceIndex(f.archive, f.digest, f.reports, f.output, 'ordinary'),
-          /Unexpected acceptance target/u,
-        )
+      const alternate = await writeAcceptanceIndex(
+        f.archive,
+        f.digest,
+        f.reports,
+        f.output,
+        plan === 'full' ? 'ordinary' : 'full',
+      )
+      assert.deepEqual(alternate.coverage, index.coverage)
       const victim = join(f.root, 'victim')
       await writeFile(victim, 'must survive')
       await rm(f.output)
@@ -420,7 +426,7 @@ async function appendBad(path: string) {
   await writeFile(path, (await readFile(path, 'utf8')) + '\n# changed raw evidence\n')
 }
 
-test('a validated archive of the current release skips full-plan maintenance retirement without preparing a runtime', async () => {
+test('a validated archive is checked before preparing a runtime and unsafe cache roots are refused', async () => {
   const root = await mkdtemp(join(tmpdir(), 'packed-future-gate-'))
   try {
     const checkout = join(root, 'checkout')
@@ -446,18 +452,34 @@ test('a validated archive of the current release skips full-plan maintenance ret
     assert.equal(packed.status, 0, packed.stderr)
     const digest = sha256(await readFile(archive))
     await writeFile(join(root, 'SHA256SUMS'), `${digest}  ${archiveName}\n`)
-    const outputs = join(root, 'outputs')
-    const gate = spawnSync(
+    const check = spawnSync(
       process.execPath,
-      ['scripts/packed-artifact.mjs', 'gate', archive, digest],
+      ['scripts/packed-artifact.mjs', 'check', archive, digest],
       {
         cwd: checkout,
         encoding: 'utf8',
-        env: { ...process.env, DSH_VERIFY_PLAN: 'full', GITHUB_OUTPUT: outputs },
       },
     )
-    assert.equal(gate.status, 0, gate.stderr)
-    assert.equal(await readFile(outputs, 'utf8'), 'maintenance-retirement-required=false\n')
+    assert.equal(check.status, 0, check.stderr)
+    await assert.rejects(checkPackedArtifact(archive, '0'.repeat(64)), /SHA-256 mismatch/u)
+    await writeFile(join(root, 'SHA256SUMS'), 'wrong\n')
+    await assert.rejects(checkPackedArtifact(archive, digest), /Checksum file/u)
+    for (const version of ['0.2.1-rc.5', '0.3.0-rc.4']) {
+      const narrowed = structuredClone(packageManifest)
+      delete narrowed.dsh.compatibility.dshReleases[version]
+      await writeFile(join(packageRoot, 'package.json'), json(narrowed))
+      assert.equal(spawnSync('tar', ['-czf', archive, '-C', root, 'package']).status, 0)
+      const narrowedDigest = sha256(await readFile(archive))
+      await writeFile(join(root, 'SHA256SUMS'), `${narrowedDigest}  ${archiveName}\n`)
+      await assert.rejects(
+        checkPackedArtifact(archive, narrowedDigest),
+        /declarations and verification targets differ|does not declare the selected DSH release/u,
+      )
+    }
+    await writeFile(join(packageRoot, 'package.json'), json(packageManifest))
+    assert.equal(spawnSync('tar', ['-czf', archive, '-C', root, 'package']).status, 0)
+    const rebuiltDigest = sha256(await readFile(archive))
+    await writeFile(join(root, 'SHA256SUMS'), `${rebuiltDigest}  ${archiveName}\n`)
     await assert.rejects(lstat(join(checkout, '.cache')), { code: 'ENOENT' })
     await writeFile(join(checkout, '.cache'), 'blocked preparation')
     const consumer = spawnSync(
@@ -467,7 +489,7 @@ test('a validated archive of the current release skips full-plan maintenance ret
         '--archive',
         archive,
         '--sha256',
-        digest,
+        rebuiltDigest,
         '--dsh-version',
         '0.2.2-rc.5',
         '--suite',

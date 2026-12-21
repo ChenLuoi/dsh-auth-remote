@@ -14,8 +14,10 @@ export function apply(ctx) {
     '0.2.2-rc.3',
     '0.2.2-rc.4',
     '0.2.2-rc.5',
-    '0.2.3-alpha.2',
-    '0.2.3-alpha.3',
+    '0.3.0-rc.1',
+    '0.3.0-rc.2',
+    '0.3.0-rc.3',
+    '0.3.0-rc.4',
   ].includes(version)
     ? 'dsh-deepseek-account'
     : 'dsh-deepseek-account-platform'

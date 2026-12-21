@@ -23,6 +23,13 @@ export const zh = {
   delegationOneDay: '1 天',
   delegationDays: '{days} 天',
   delegationReadOnly: '设备授权仅对密码登录的会话开放。',
+  deviceLogoutTitle: '退出 {name} 的登录',
+  deviceLogoutVerify: '验证 {name} 的退登',
+  deviceLogoutConfirm: '退出设备登录',
+  deviceLogoutPending: '正在退出该设备的登录…',
+  deviceLogoutUnconfirmed: '尚未确认退登。请重试以完成该设备的退登。',
+  deviceLogoutIdentificationRequired: '请等待识别当前浏览器后再从其他设备退登。',
+  deviceManagementUnregistered: '请重新登录，将当前会话纳入设备管理。',
 
   accountLoginTitle: '登录 DeepSeek 账号',
   accountLoginStepOpen: '在新标签页完成 DeepSeek 登录。',

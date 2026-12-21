@@ -59,34 +59,49 @@ export class AuthStateStore {
     try {
       const path = join(lock.dir, STATE_FILE)
       let state = emptyState()
-      let legacy = false
+      let migration: { version: 1 | 2; original: Buffer } | undefined
       try {
         await assertPrivateStateFile(path)
         const info = await lstat(path)
         if (info.size > 16 * 1024 * 1024)
           throw new Error('auth-remote: state file exceeds the supported size')
-        const stored = JSON.parse(await readFile(path, 'utf8'))
+        const original = await readFile(path)
+        const stored = JSON.parse(original.toString('utf8'))
         state = validateState(stored)
-        legacy = stored.schemaVersion === 1
+        if (stored.schemaVersion === 1 || stored.schemaVersion === 2)
+          migration = { version: stored.schemaVersion, original }
       } catch (error) {
         if (!errno(error, 'ENOENT')) throw error
       }
       const store = new AuthStateStore(lock, state, options)
-      if (legacy) {
-        const backup = join(lock.dir, 'auth-state.v1.json')
+      if (migration) {
+        await lock.assertOwned()
+        const backup = join(lock.dir, `auth-state.v${migration.version}.json`)
         // The existing private file becomes the backup before atomic replacement.
         try {
           await link(path, backup)
         } catch (error) {
           if (!errno(error, 'EEXIST')) throw error
-          await assertPrivateStateFile(backup)
         }
+        await assertPrivateStateFile(backup)
+        if (
+          (await lstat(backup)).size !== migration.original.length ||
+          !(await readFile(backup)).equals(migration.original)
+        )
+          throw new Error('auth-remote: migration backup differs from the original state')
         await syncDirectory(lock.dir)
         await store.persist(state)
       }
       return store
     } catch (error) {
-      await lock.release()
+      try {
+        await lock.release()
+      } catch (releaseError) {
+        throw new AggregateError(
+          [error, releaseError],
+          'auth-remote: state open failed and lock could not be released',
+        )
+      }
       throw error
     }
   }
@@ -132,6 +147,22 @@ export class AuthStateStore {
     return operation
   }
 
+  private unavailable(reason: Error): void {
+    this.unavailableReason = reason
+    this.options.onUnavailable?.(reason)
+  }
+
+  private async verifyLock(): Promise<void> {
+    try {
+      await this.lock.assertOwned()
+    } catch (error) {
+      this.unavailable(
+        new Error('auth-remote: state lock ownership is unavailable', { cause: error }),
+      )
+      throw error
+    }
+  }
+
   private async persist(next: AuthState, beforeCommit?: (state: AuthState) => void): Promise<void> {
     const temp = `${this.path}.tmp-${process.pid}-${randomUUID()}`
     const bytes = Buffer.from(`${JSON.stringify(next)}\n`, 'utf8')
@@ -152,25 +183,26 @@ export class AuthStateStore {
       await file.close()
       file = undefined
       await this.options.onStage?.('beforeRename')
+      await this.verifyLock()
       beforeCommit?.(next)
       await rename(temp, this.path)
       renamed = true
       await this.options.onStage?.('afterRename')
       await syncDirectory(this.lock.dir)
       await this.options.onStage?.('afterDirSync')
+      await this.verifyLock()
       const previous = this.state
       this.state = next
       await this.options.onCommitted?.(structuredClone(previous), structuredClone(next))
       for (const listener of this.listeners)
         await listener(structuredClone(previous), structuredClone(next))
       await this.options.onStage?.('beforeSuccess')
+      await this.verifyLock()
     } catch (error) {
-      if (renamed) {
-        this.unavailableReason = new Error('auth-remote: state commit outcome is uncertain', {
-          cause: error,
-        })
-        this.options.onUnavailable?.(this.unavailableReason)
-      }
+      if (renamed && !this.unavailableReason)
+        this.unavailable(
+          new Error('auth-remote: state commit outcome is uncertain', { cause: error }),
+        )
       throw error
     } finally {
       await file?.close().catch(() => undefined)

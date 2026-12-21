@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { AuthState, SessionRecord } from '../storage/state.js'
 import {
   DAY_MS,
@@ -15,17 +15,19 @@ export function issueSession(
   draft: AuthState,
   now: number,
   sessionHours: number,
+  registerDevice = false,
 ): { token: string; expiresAt: number } {
-  return issue(draft, now, now + sessionHours * 3_600_000, 'password')
+  return issue(draft, now, now + sessionHours * 3_600_000, 'password', registerDevice)
 }
 
 export function issueDelegatedSession(
   draft: AuthState,
   now: number,
   days: DelegatedSessionDays = DEFAULT_DELEGATED_SESSION_DAYS,
+  registerDevice = false,
 ): { token: string; expiresAt: number } {
   if (!isDelegatedSessionDays(days)) throw new Error('auth-remote: invalid delegated session days')
-  return issue(draft, now, now + days * DAY_MS, 'delegated')
+  return issue(draft, now, now + days * DAY_MS, 'delegated', registerDevice)
 }
 
 function issue(
@@ -33,6 +35,7 @@ function issue(
   now: number,
   expiresAt: number,
   source: SessionRecord['source'],
+  registerDevice: boolean,
 ): { token: string; expiresAt: number } {
   const account = draft.account
   if (!account) throw new Error('auth-remote: cannot issue a session without an account')
@@ -44,6 +47,7 @@ function issue(
     source,
     createdAt: now,
     expiresAt,
+    device: registerDevice ? { loginId: randomUUID(), deviceId: null } : null,
   }
   return { token, expiresAt }
 }

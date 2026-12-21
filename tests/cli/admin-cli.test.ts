@@ -9,6 +9,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
+import { expect } from '@playwright/test'
+import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 import { AuthService } from '../../src/auth/service.js'
 import { totpCode } from '../../src/auth/totp.js'
 import { AdminUnavailable, requestAdmin } from '../../src/cli/ipc-client.js'
@@ -16,6 +18,9 @@ import { resolveProfileTarget } from '../../src/cli/profile.js'
 import { AdminSocket } from '../../src/http/admin-socket.js'
 import { AuthRemoteWebServer } from '../../dist/index.js'
 import { AuthStateStore } from '../../src/storage/store.js'
+import { nativeHttp } from '../helpers/native-http.js'
+import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
+import { mountProviderServices } from '../helpers/provider-sdk.js'
 import { archive, dsh, packageName, project } from '../helpers/runtime.js'
 
 const cli = join(project, 'dist/cli.js')
@@ -585,6 +590,111 @@ test('installed DSH profile exec supports hidden interactive CLI and live manage
   }
 })
 
+for (const [firstOpener, version] of [
+  ['Web', 1],
+  ['offline CLI', 2],
+] as const) {
+  test(
+    `${firstOpener} migrates v${version} state once and preserves the original session`,
+    { timeout: 60_000 },
+    async () => {
+      const f = await packedProfile({ requireTotp: false, port: 0 })
+      let server: ReturnType<typeof packedCommand> | undefined
+      try {
+        const store = await AuthStateStore.open(f.profile)
+        const auth = new AuthService(store, { requireTotp: false, sessionHours: 168 })
+        let token: string
+        let expiresAt: number
+        try {
+          await auth.initialize('alice', password)
+          const login = await auth.login('alice', password)
+          assert(login.kind === 'session')
+          token = login.token
+          expiresAt = login.expiresAt
+        } finally {
+          auth.dispose()
+          await store.close()
+        }
+        const directory = join(f.profile, 'auth-remote')
+        const statePath = join(directory, 'auth-state.json')
+        const state = JSON.parse(await readFile(statePath, 'utf8'))
+        state.schemaVersion = version
+        for (const session of Object.values(state.sessions) as Array<Record<string, unknown>>) {
+          delete session.device
+          if (version === 1) delete session.source
+        }
+        const original = Buffer.from(JSON.stringify(state, null, 2))
+        await writeFile(statePath, original)
+        if (firstOpener === 'offline CLI') {
+          const status = await run(
+            dsh,
+            ['plugin', '--profile', 'web', 'exec', packageName, 'status', '--json'],
+            f.home,
+            f.home,
+          )
+          assert.equal(status.code, 0, status.stderr)
+          assert.equal(JSON.parse(status.stdout).online, false)
+        }
+        async function start() {
+          server = packedCommand(f.home, ['web', '--no-open', '--port', '0'], f.cwd)
+          let origin = ''
+          await expect
+            .poll(
+              () => {
+                if (server!.child.exitCode !== null) return -1
+                origin = /http:\/\/127\.0\.0\.1:\d+/u.exec(server!.output().stdout)?.[0] ?? ''
+                return origin
+                  ? nativeHttp(origin, '/auth-remote/ready').then(
+                      (r) => r.status,
+                      () => 0,
+                    )
+                  : 0
+              },
+              { timeout: 20_000 },
+            )
+            .toBe(200)
+          return origin
+        }
+        const origin = await start()
+        const backup = join(directory, `auth-state.v${version}.json`)
+        const migrated = await readFile(statePath)
+        assert.equal(JSON.parse(migrated.toString()).schemaVersion, 3)
+        assert((await readFile(backup)).equals(original))
+        assert.equal((await stat(backup)).mode & 0o777, 0o600)
+        const checkSession = async (base: string) => {
+          const response = await nativeHttp(base, '/auth-remote/me', {
+            cookie: `dsh_auth_remote=${token}`,
+          })
+          assert.equal(response.status, 200)
+          assert.equal(JSON.parse(response.body).expiresAt, expiresAt)
+        }
+        await checkSession(origin)
+        await server!.stop()
+        const restarted = await start()
+        await checkSession(restarted)
+        assert((await readFile(statePath)).equals(migrated))
+        const fresh = await nativeHttp(restarted, '/auth-remote/login', {
+          method: 'POST',
+          body: JSON.stringify({ username: 'alice', password }),
+        })
+        assert.equal(fresh.status, 200)
+        const sessions = Object.values(
+          JSON.parse(await readFile(statePath, 'utf8')).sessions,
+        ) as Array<{ device: { deviceId: string | null } | null }>
+        assert.equal(sessions.length, 2)
+        assert.equal(
+          sessions.filter((entry) => entry.device?.deviceId === null).length,
+          providerTestVersions.includes(dshVersion) ? 1 : 0,
+        )
+        assert((await readFile(backup)).equals(original))
+      } finally {
+        await server?.stop()
+        await f.cleanup()
+      }
+    },
+  )
+}
+
 test('online profile exec acknowledges reset only after persistent revoke and SSE disconnect', async () => {
   const home = await mkdtemp(join(tmpdir(), 'auth-remote-cli-live-'))
   const profile = join(home, 'profiles', 'web')
@@ -601,15 +711,16 @@ test('online profile exec acknowledges reset only after persistent revoke and SS
     await store.close()
     ctx.provide('profileContext', { dir: profile, name: 'web' } as never)
     ctx.provide('webStartup', { host: '127.0.0.1', port: 0 } as never)
-    let record: unknown
+    const records = new Map<unknown, unknown>()
     ctx.provide('credentials', {
-      readRecord: async () => record,
-      modifyRecord: async (_key: unknown, mutate: (value: unknown) => Promise<unknown>) => {
-        record = (await mutate(record)) ?? record
-        return record
+      readRecord: async (key: unknown) => records.get(key),
+      modifyRecord: async (key: unknown, mutate: (value: unknown) => Promise<unknown>) => {
+        const value = await mutate(records.get(key))
+        if (value !== undefined) records.set(key, value)
+        return records.get(key)
       },
-      deleteRecord: async () => {
-        record = undefined
+      deleteRecord: async (key: unknown) => {
+        records.delete(key)
       },
     } as never)
     await ctx.plugin(AuthRemoteWebServer, {
@@ -617,8 +728,8 @@ test('online profile exec acknowledges reset only after persistent revoke and SS
       requireTotp: false,
     })
     await ctx.plugin(Connection, { trustedHosts: [host] })
-    await ctx.fiber.await()
     const server = ctx.webServer as AuthRemoteWebServer
+    await mountProviderServices(ctx, server)
     server.register({
       kind: 'exact',
       path: '/events',

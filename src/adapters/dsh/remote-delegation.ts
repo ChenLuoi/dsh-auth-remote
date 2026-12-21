@@ -40,6 +40,8 @@ interface PairingPoll {
   cookie?: string
 }
 
+type PairingCookieIssuer = (...args: unknown[]) => string | undefined | Promise<string | undefined>
+
 interface NativePairingRecord {
   expiresAt: number
   outcome: { status: string }
@@ -69,8 +71,8 @@ interface NativeRemote extends RemoteReceiver {
       secret: string,
       authority: string,
       cancel: boolean,
-      issueCookie: () => string | undefined,
-    ): PairingPoll
+      issueCookie: PairingCookieIssuer,
+    ): PairingPoll | Promise<PairingPoll>
   }
 }
 
@@ -373,28 +375,31 @@ export class RemoteDelegation {
           const exchange = adapter.exchanges.getStore()
           const grant = adapter.pairing.get(id)
           let withdrawn = false
-          const result = poll.call(this, id, secret, authority, cancel, () => {
+          const result = poll.call(this, id, secret, authority, cancel, (...args) => {
             if (exchange?.kind === 'pairing' && grant && adapter.pending(grant))
-              return issueCookie()
+              return issueCookie(...args)
             withdrawn = !adapter.approving.has(id)
             return undefined
           })
-          if (result.status === 'cancelled') {
-            adapter.pairing.delete(id)
-            const processing = adapter.approving.get(id)
-            if (processing) processing.cancelled = true
-          }
-          if (result.status === 'completed') {
-            if (exchange?.kind !== 'pairing' || !grant) return { status: 'expired' }
-            // The native poll marks completed before plugin persistence. A
-            // cancellation can settle an existing delivery but cannot start one.
-            if (cancel && !grant.delivery) {
+          const settle = (outcome: PairingPoll): PairingPoll => {
+            if (outcome.status === 'cancelled') {
               adapter.pairing.delete(id)
-              return { status: 'cancelled' }
+              const processing = adapter.approving.get(id)
+              if (processing) processing.cancelled = true
             }
-            exchange.grant = grant
+            if (outcome.status === 'completed') {
+              if (exchange?.kind !== 'pairing' || !grant) return { status: 'expired' }
+              // The native poll marks completed before plugin persistence. A
+              // cancellation can settle an existing delivery but cannot start one.
+              if (cancel && !grant.delivery) {
+                adapter.pairing.delete(id)
+                return { status: 'cancelled' }
+              }
+              exchange.grant = grant
+            }
+            return withdrawn && outcome.status === 'unavailable' ? { status: 'expired' } : outcome
           }
-          return withdrawn && result.status === 'unavailable' ? { status: 'expired' } : result
+          return result instanceof Promise ? result.then(settle) : settle(result)
         },
     )
   }

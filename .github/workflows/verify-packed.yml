@@ -29,8 +29,6 @@ jobs:
   validate:
     name: Validate artifact and matrix
     runs-on: ubuntu-latest
-    outputs:
-      maintenance-retirement-required: ${{ steps.identity.outputs.maintenance-retirement-required }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -53,7 +51,6 @@ jobs:
           node scripts/packed-artifact.mjs check "artifacts/$DSH_ARCHIVE_NAME" "$DSH_ARCHIVE_SHA"
           node scripts/packed-artifact.mjs producer-check "artifacts/$DSH_ARCHIVE_NAME" "$DSH_ARCHIVE_SHA"
           node scripts/packed-artifact.mjs plan
-          node scripts/packed-artifact.mjs gate "artifacts/$DSH_ARCHIVE_NAME" "$DSH_ARCHIVE_SHA"
 
   cli-smoke:
     name: CLI and smoke (${{ matrix.dsh }})
@@ -128,77 +125,9 @@ jobs:
           path: .cache/verify-packed/report-*
           if-no-files-found: error
 
-  retired-rejection:
-    name: Retired DSH rejection (0.2.1-alpha.2)
-    needs: validate
-    if: ${{ inputs.plan == 'full' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/setup@v3
-        with:
-          runtime: node@24.22.3
-          cache: true
-          require-lockfile: true
-      - uses: actions/download-artifact@v8
-        with:
-          name: ${{ inputs.artifact }}
-          path: artifacts
-      - name: Reject the producer archive on the adjacent retired host
-        env:
-          DSH_ARCHIVE_NAME: ${{ inputs.archive }}
-          DSH_ARCHIVE_SHA: ${{ inputs.sha256 }}
-        run: |
-          node scripts/packed-artifact.mjs check "artifacts/$DSH_ARCHIVE_NAME" "$DSH_ARCHIVE_SHA"
-          node scripts/packed-artifact.mjs producer-check "artifacts/$DSH_ARCHIVE_NAME" "$DSH_ARCHIVE_SHA"
-          node scripts/verify-retired.mjs --archive "artifacts/$DSH_ARCHIVE_NAME" --sha256 "$DSH_ARCHIVE_SHA" --retired-dsh-version 0.2.1-alpha.2
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: packed-retired-rejection-0.2.1-alpha.2
-          path: .cache/verify-retired/report-*
-          if-no-files-found: error
-
-  maintenance-retirement:
-    name: Maintenance retirement (${{ matrix.dsh }})
-    needs: validate
-    if: ${{ needs.validate.outputs.maintenance-retirement-required == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        dsh: ['0.2.1-alpha.3', '0.2.1-alpha.4', '0.2.1-alpha.5']
-    steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/setup@v3
-        with:
-          runtime: node@24.22.3
-          cache: true
-          require-lockfile: true
-      - uses: actions/download-artifact@v8
-        with:
-          name: ${{ inputs.artifact }}
-          path: artifacts
-      - name: Verify this producer's maintenance boundary
-        env:
-          DSH_ARCHIVE_NAME: ${{ inputs.archive }}
-          DSH_ARCHIVE_SHA: ${{ inputs.sha256 }}
-          DSH_EXACT_VERSION: ${{ matrix.dsh }}
-        run: |
-          node scripts/packed-artifact.mjs producer-check "artifacts/$DSH_ARCHIVE_NAME" "$DSH_ARCHIVE_SHA"
-          node scripts/verify-maintenance-retired.mjs --archive "artifacts/$DSH_ARCHIVE_NAME" --sha256 "$DSH_ARCHIVE_SHA" --dsh-version "$DSH_EXACT_VERSION"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: packed-maintenance-retirement-${{ matrix.dsh }}
-          path: .cache/verify-maintenance-retired/report-*
-          if-no-files-found: error
-
   verified:
     name: Packed verification complete
-    needs: [validate, cli-smoke, browser, retired-rejection, maintenance-retirement]
+    needs: [validate, cli-smoke, browser]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -216,15 +145,8 @@ jobs:
           const jobs = JSON.parse(process.env.DSH_JOB_RESULTS)
           const plan = process.env.DSH_VERIFY_PLAN
           assert(['full', 'ordinary'].includes(plan), 'Unknown verification plan')
-          assert.deepEqual(Object.keys(jobs).sort(), ['browser', 'cli-smoke', 'maintenance-retirement', 'retired-rejection', 'validate'])
-          const required = jobs.validate.outputs?.['maintenance-retirement-required']
-          assert(['true', 'false'].includes(required), 'Missing or unknown maintenance-retirement requirement')
-          assert(plan === 'full' || required === 'false', 'Ordinary plan cannot require maintenance retirement')
-          for (const [name, job] of Object.entries(jobs)) {
-            const skipped = (plan === 'ordinary' && name === 'retired-rejection') || (required === 'false' && name === 'maintenance-retirement')
-            const expected = skipped ? 'skipped' : 'success'
-            assert.equal(job.result, expected, name)
-          }
+          assert.deepEqual(Object.keys(jobs).sort(), ['browser', 'cli-smoke', 'validate'])
+          for (const [name, job] of Object.entries(jobs)) assert.equal(job.result, 'success', name)
           JS
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v8

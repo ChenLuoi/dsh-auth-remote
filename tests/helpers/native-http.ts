@@ -2,7 +2,7 @@ import { request as httpRequest, type IncomingMessage } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import type { Duplex } from 'node:stream'
 
 export const nativeCertPath = fileURLToPath(
@@ -63,6 +63,24 @@ export function nativeHttp(target: string, path: string, options: NativeRequestO
       req.end(options.body)
     },
   )
+}
+
+export function nativeRpc(
+  target: string,
+  method: string,
+  args: Record<string, unknown>,
+  options: NativeRequestOptions = {},
+) {
+  return nativeHttp(target, '/api/' + method, {
+    ...options,
+    method: 'POST',
+    body: JSON.stringify({
+      type: 'client-request',
+      rpcId: randomUUID(),
+      method,
+      payload: { args },
+    }),
+  })
 }
 
 export function nativeStream(target: string, path: string, options: NativeRequestOptions = {}) {

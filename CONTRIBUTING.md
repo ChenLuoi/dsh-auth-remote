@@ -6,7 +6,7 @@ Thanks for helping improve dsh-auth-remote. Changes to authentication or deploym
 
 ## Prepare a checkout
 
-Use Linux with `/proc`, Node.js 24 (use `24.22.3` for the thirteen-host candidate matrix), and pnpm 12.5.1. Install dependencies and the managed browser from the repository root:
+Use Linux with `/proc`, Node.js 24 (use `24.22.3` for the ten-host candidate matrix), and pnpm 12.5.1. Install dependencies and the managed browser from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -18,6 +18,8 @@ The [development guide](docs/development.md) explains the isolated DSH runtime a
 
 Before changing supported versions, consult the [legacy compatibility inventory](docs/legacy-compatibility.md). Review manifest peers and compatibility declarations, runtime admission, test targets, CI matrices, and user claims together. Retire runtime adaptations in the same change only when none of their applicable DSH versions remain supported; retire old plugin configuration under its own migration policy. Keep shared security checks. Update both inventory languages, both matrix views and affected entries with complete version numbers whenever compatibility code changes.
 
+Keep the adaptation while exact evidence is missing and record the gap. Review both matrices manually and with a local agent. Keep task documents, `AGENTS.md`, test credentials, generated output and runtime profiles outside the npm archive.
+
 Keep the [support policy](docs/support-policy.md), both directions of [support history](docs/support-history.md), README and inventory synchronized in both languages for support changes. Use the [fixed-archive consumer](docs/development.md#consume-a-fixed-archive) for same-package verification; packaging wrappers are for preparing a new candidate.
 
 ## Open a pull request
@@ -26,4 +28,4 @@ Create a focused branch from `master`. Include the reason for the change, its us
 
 The `CI Verify` check runs on pull requests and again after a merge to `master`. A maintainer updates the version and dated changelog entry before creating a release tag. The [release guide](docs/releasing.md) describes that process.
 
-The checkout uses RC prerelease `0.2.2-rc.5` as the development default. Ordinary and full each run complete CLI, browser and smoke suites on thirteen exact candidate hosts using the same archive. Published npm `0.4.0` retains its twelve-host evidence. For an uncommitted candidate, run [local verification](docs/releasing.md#local-candidate-verification) in a separate checkout. Full also checks independent technical refusal on `0.2.1-alpha.2`. The three Alpha maintenance-retirement checks belong to validated `0.3.6` full runs. The [support history](docs/support-history.md) preserves eight published `0.3.6` declarations and ten historical `0.3.5` declarations. Each local, PR, master and tag producer has an unpackaged index linking source, archive, actual runtime/SDK and raw reports. Follow PR CI, master CI, annotated tagging and trusted publication. Final consumers use the frozen archive. LiveShare tests cover native viewer, Origin and authentication. Owner/Relay product flows remain unverified.
+Development uses DSH `0.3.0-rc.4`. Ordinary and full each run complete CLI, browser and smoke suites on ten exact hosts with the same candidate archive. Use a separate checkout for [local candidate verification](docs/releasing.md#local-candidate-verification). The [support history](docs/support-history.md) retains publication and retirement evidence. Each producer has an unpackaged index linking source, archive, actual runtime dependencies and raw reports.

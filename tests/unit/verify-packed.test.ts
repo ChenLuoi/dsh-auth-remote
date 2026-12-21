@@ -29,6 +29,7 @@ import {
   createVerificationRoot,
   packageManifest,
   project,
+  selectDshVerificationReleases,
   testedDshVersions,
 } from '../../scripts/runtime.mjs'
 
@@ -67,11 +68,11 @@ test('packed archive rejects a wrong digest, identity, missing assets and hostil
   try {
     const accepted = await f.pack()
     assert.equal(
-      validateArchive(accepted, sha256(accepted), '0.2.1-rc.2').manifest.name,
+      validateArchive(accepted, sha256(accepted), '0.2.1-rc.5').manifest.name,
       packageManifest.name,
     )
     assert.throws(
-      () => validateArchive(accepted, '0'.repeat(64), '0.2.1-rc.2'),
+      () => validateArchive(accepted, '0'.repeat(64), '0.2.1-rc.5'),
       /SHA-256 mismatch/u,
     )
     await writeFile(
@@ -80,14 +81,14 @@ test('packed archive rejects a wrong digest, identity, missing assets and hostil
     )
     const wrongBytes = await f.pack()
     assert.throws(
-      () => validateArchive(wrongBytes, sha256(wrongBytes), '0.2.1-rc.2'),
+      () => validateArchive(wrongBytes, sha256(wrongBytes), '0.2.1-rc.5'),
       /Wrong archive package name/u,
     )
     await writeFile(join(f.packageRoot, 'package.json'), JSON.stringify(packageManifest))
     await rm(join(f.packageRoot, 'dist/client.js'))
     const missing = await f.pack()
     assert.throws(
-      () => validateArchive(missing, sha256(missing), '0.2.1-rc.2'),
+      () => validateArchive(missing, sha256(missing), '0.2.1-rc.5'),
       /Archive lacks dist\/client.js/u,
     )
     const escaping = await f.pack(['--transform=s,package,package/../../escape,'])
@@ -113,7 +114,7 @@ test('suite and target selection fail closed, including actual Node zero-test ou
     '--sha256',
     'a'.repeat(64),
     '--dsh-version',
-    '0.2.1-rc.2',
+    '0.2.1-rc.5',
     '--suite',
     'cli',
   ]
@@ -125,7 +126,7 @@ test('suite and target selection fail closed, including actual Node zero-test ou
     /one cli or browser suite/u,
   )
   assert.throws(
-    () => parseArguments(valid.map((value) => (value === '0.2.1-rc.2' ? '0.2.1-rc.6' : value))),
+    () => parseArguments(valid.map((value) => (value === '0.2.1-rc.5' ? '0.2.1-rc.6' : value))),
     /exact dsh-version/u,
   )
   const directory = await mkdtemp(join(tmpdir(), 'packed-empty-'))
@@ -260,6 +261,48 @@ test('verification socket binds from a checkout as long as the default CI path',
   }
 })
 
+test('Alpha targets accumulate until an explicitly covering RC or stable release', () => {
+  const releases = [
+    { version: '8.1.0-rc.5' },
+    { version: '8.2.0-alpha.1' },
+    { version: '8.3.0-alpha.1' },
+    { version: '8.2.0-alpha.2' },
+  ]
+  assert.deepEqual(
+    selectDshVerificationReleases(releases),
+    releases.map(({ version }) => version),
+  )
+  const rc = [...releases, { version: '8.2.0-rc.1', coveredAlphas: ['8.2.0-alpha.1'] }]
+  assert.deepEqual(selectDshVerificationReleases(rc), [
+    '8.1.0-rc.5',
+    '8.3.0-alpha.1',
+    '8.2.0-alpha.2',
+    '8.2.0-rc.1',
+  ])
+  assert.deepEqual(
+    selectDshVerificationReleases([...rc, { version: '8.2.0', coveredAlphas: ['8.2.0-alpha.2'] }]),
+    ['8.1.0-rc.5', '8.3.0-alpha.1', '8.2.0-rc.1', '8.2.0'],
+  )
+  assert.deepEqual(
+    selectDshVerificationReleases([
+      ...rc,
+      {
+        version: '8.3.0',
+        coveredAlphas: ['8.3.0-alpha.1', '8.2.0-alpha.2'],
+      },
+    ]),
+    ['8.1.0-rc.5', '8.2.0-rc.1', '8.3.0'],
+  )
+  assert.throws(
+    () =>
+      selectDshVerificationReleases([
+        ...rc,
+        { version: '8.3.0', coveredAlphas: ['8.3.0-alpha.2'] },
+      ]),
+    /No earlier published Alpha/u,
+  )
+})
+
 test('complete browser coverage permits only exact zero-registration exceptions and preserves specialized counts', () => {
   for (const version of testedDshVersions) {
     for (const file of [
@@ -277,15 +320,7 @@ test('complete browser coverage permits only exact zero-registration exceptions 
         placeholderFiles: [join(project, `tests/browser/${file}.spec.ts`)],
         testNames: requiredBrowserTestNames(version),
       }
-      const allowed =
-        file === 'host-release' || file === 'web-search-settings'
-          ? version === '0.2.1-rc.1'
-          : file === 'rc-navigation'
-            ? ['0.2.1-rc.1', '0.2.1-rc.2'].includes(version)
-            : file === 'liveshare' &&
-              ['0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5'].includes(
-                version,
-              )
+      const allowed = version === '0.2.1-rc.5' && ['host-release', 'liveshare'].includes(file)
 
       if (allowed) assert.doesNotThrow(() => assertRegisteredCoverage('browser', version, counts))
       else
@@ -302,7 +337,7 @@ test('complete browser coverage permits only exact zero-registration exceptions 
   )
   assert.throws(
     () =>
-      assertRegisteredCoverage('host-release', '0.2.1-rc.2', {
+      assertRegisteredCoverage('host-release', '0.2.2-rc.1', {
         actualTests: 2,
         placeholderFiles: [],
       }),
@@ -310,7 +345,7 @@ test('complete browser coverage permits only exact zero-registration exceptions 
   )
   assert.throws(
     () =>
-      assertRegisteredCoverage('account', '0.2.1-rc.1', {
+      assertRegisteredCoverage('account', '0.2.1-rc.5', {
         actualTests: 1,
         placeholderFiles: [join(project, 'tests/browser/account-login.spec.ts')],
       }),
@@ -321,18 +356,19 @@ test('complete browser coverage permits only exact zero-registration exceptions 
 test('complete browser coverage rejects missing mandatory cases even when every file has other tests', () => {
   const additional = ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
   const merged = ['0.2.2-rc.2', ...additional]
-  const transport = ['0.2.2-alpha.3', '0.2.2-rc.1', ...merged, '0.2.3-alpha.2', '0.2.3-alpha.3']
+  const providerTargets = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
+  const transport = ['0.2.2-rc.1', ...merged, ...providerTargets]
   const hostRelease =
     'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings'
   for (const version of additional) assert(testedDshVersions.includes(version))
   for (const version of testedDshVersions) {
     const names = requiredBrowserTestNames(version)
-    const provider = ['0.2.3-alpha.2', '0.2.3-alpha.3'].includes(version)
+    const provider = providerTargets.includes(version)
     assert.equal(
       names.includes(
         'public account sign-in uses the accepted preference and native permission lifetime',
       ),
-      version === '0.2.3-alpha.3',
+      provider,
     )
     assert.equal(
       names.includes(
@@ -347,6 +383,8 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       !provider,
     )
     for (const title of [
+      'device lifecycle keeps native recognition, revocation and legacy session boundaries',
+      'device management UI uses the native directory and protects device sign-out',
       'delegated sessions preserve native HTTPS admission and expire both transports',
       'delegated sessions preserve absolute deadlines across proxy, policy reload and restart',
     ])
@@ -355,15 +393,15 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       names.includes(
         'native reload after the Connection transition preserves authentication and saved settings',
       ),
-      version === '0.2.3-alpha.2',
+      version === '0.3.0-rc.1',
     )
     assert.equal(
       names.includes(
         'native prompts across provider hosts preserve the original authentication and saved settings',
       ),
-      version === '0.2.3-alpha.3',
+      provider && version !== '0.3.0-rc.1',
     )
-    assert.equal(suites['host-release'].versions.includes(version), version !== '0.2.1-rc.1')
+    assert.equal(suites['host-release'].versions.includes(version), version !== '0.2.1-rc.5')
     for (const title of [
       'native account entry decoration preserves child ownership across client reloads',
       'native account notifications remain local across language and lifecycle changes',
@@ -385,13 +423,13 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       names.includes(
         'native connection business Origin follows admission and survives configuration reload',
       ),
-      transport.includes(version) && version !== '0.2.3-alpha.3',
+      transport.includes(version) && !provider,
     )
     assert.equal(
       names.includes(
         'native LiveShare Start and Status preserve the public Origin through admission and reload',
       ),
-      version === '0.2.3-alpha.3',
+      provider,
     )
     assert.equal(
       names.includes(

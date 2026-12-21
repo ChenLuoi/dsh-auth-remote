@@ -14,13 +14,20 @@ import Authorization from '@deepseek-ai/dsh-authorization'
 import { Config } from '../../src/config.js'
 import { AuthRemoteWebServer } from '../../src/index.js'
 import { accountPlatform } from '../helpers/account-platform.js'
+import { mountProviderServices } from '../helpers/provider-sdk.js'
+import { runTokenSdkSuite } from '../helpers/token-sdk.js'
 import type { AccountLoginState } from '../../src/shared/account-login.js'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 
 const require = createRequire(import.meta.url)
-assert.equal(require('@deepseek-ai/dsh-deepseek-account/package.json').version, '0.2.2-rc.5')
+const accountVersion = '0.3.0-rc.4'
+assert.equal(require('@deepseek-ai/dsh-deepseek-account/package.json').version, accountVersion)
 const origin = 'https://manual.example'
+
+test('exact Token SDK retains temporary callback route failure coverage', async (context) => {
+  context.diagnostic(await runTokenSdkSuite('account-login.test.ts'))
+})
 
 async function fixture() {
   const profile = await mkdtemp(join(tmpdir(), 'auth-remote-account-'))
@@ -60,6 +67,7 @@ async function fixture() {
     const config = authFiber.ctx.fiber.effectiveConfig as ReturnType<typeof Config>
     const server = ctx.webServer as AuthRemoteWebServer
     await ctx.plugin(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
+    await mountProviderServices(ctx, server)
     await ctx.plugin(Authorization)
     const accountFiber = await ctx.plugin(DeepSeekAccount, {
       platformOrigin: platform.origin,
@@ -72,6 +80,7 @@ async function fixture() {
     const login = await server.authentication.login('alice', 'manual account test password')
     assert.equal(login.kind, 'session')
     if (login.kind !== 'session') throw new Error('Expected full session')
+    const nativeCallbackOrigin = `http://127.0.0.1:${server.port}`
     const call = async (
       path: string,
       body?: unknown,
@@ -107,6 +116,13 @@ async function fixture() {
       records,
       call,
       accountFiber,
+      nativeCallbackOrigin,
+      callNativeCallback(query: string | URLSearchParams) {
+        return call(`/oauth/callback?${query}`, undefined, login.token, {
+          host: new URL(nativeCallbackOrigin).host,
+          origin: nativeCallbackOrigin,
+        })
+      },
       setManual(value: boolean) {
         const { updateVolatile } = createRequire(
           require.resolve('@deepseek-ai/cordis/package.json'),
@@ -145,7 +161,7 @@ async function fixture() {
   }
 }
 
-test('manual callback completes the actual 0.2.2-rc.5 provider with the original PKCE and redirect URI', async () => {
+test('manual callback completes the actual 0.3.0-rc.4 provider with the original PKCE and redirect URI', async () => {
   const f = await fixture()
   try {
     assert.equal((await f.call('/auth-remote/account/state', undefined, '')).status, 401)
@@ -169,7 +185,7 @@ test('manual callback completes the actual 0.2.2-rc.5 provider with the original
     assert.equal(f.platform.exchanges.length, 1)
     assert.equal(f.platform.requests.includes('/dsh/authorized'), false)
     const provider = f.ctx.get('deepseekAccount') as DeepSeekAccount
-    const client = { version: '0.2.2-rc.5', locale: 'en', timezoneOffsetSeconds: 0 }
+    const client = { version: accountVersion, locale: 'en', timezoneOffsetSeconds: 0 }
     const notifications = await provider.getNotifications(client)
     assert.ok(notifications)
     assert.equal(notifications.nextPollAfterSeconds, 600)
@@ -541,17 +557,17 @@ test('without a manual owner the captured callback delegates to the native flow 
     f.setManual(false)
     const provider = f.ctx.get('deepseekAccount') as any
     await provider.startSignIn(
-      { version: '0.2.2-rc.5', locale: 'en', timezoneOffsetSeconds: 0 },
-      'http://127.0.0.1:54321',
+      { version: accountVersion, locale: 'en', timezoneOffsetSeconds: 0 },
+      f.nativeCallbackOrigin,
       'web',
     )
     for (let i = 0; i < 100 && (await provider.getState()).attempt?.phase === 'initializing'; i++)
       await new Promise((resolve) => setTimeout(resolve, 10))
     // A wrong state reaches native validation rather than a fixed bridge 403.
-    assert.equal((await f.call('/oauth/callback?code=wrong&state=wrong')).status, 400)
+    assert.equal((await f.callNativeCallback('code=wrong&state=wrong')).status, 400)
     assert.equal(f.platform.exchanges.length, 0)
     assert.equal(
-      (await f.call('/oauth/callback?' + new URL(f.platform.callback()).searchParams)).status,
+      (await f.callNativeCallback(new URL(f.platform.callback()).searchParams)).status,
       302,
     )
     assert.equal((await provider.getState()).status, 'credential-stored')
@@ -612,23 +628,24 @@ test('revocation during native initialization retains manual callback ownership 
 
 test('a provider that fails to install its native callback reports unavailable without disabling authentication', async () => {
   const f = await fixture()
-  const register = f.server.register.bind(f.server)
-  f.server.register = (route) =>
-    route.kind === 'exact' && route.path === '/oauth/callback' ? () => {} : register(route)
+  const scope = f.accountFiber.ctx
+  const original = scope.on
+  scope.on = function (event, ...args) {
+    if (event === 'webserver/request') return () => {}
+    return Reflect.apply(original, this, [event, ...args])
+  }
   try {
-    const started = await f.call('/auth-remote/account/start', {
-      locale: 'en',
-      timezoneOffsetSeconds: 0,
+    const attempt = await f.start()
+    const reply = await f.call('/auth-remote/account/submit', {
+      id: attempt.id,
+      callbackUrl: f.platform.callback(),
     })
-    let view = started
-    for (let i = 0; i < 100 && view.status === 200; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 10))
-      view = await f.call('/auth-remote/account/state')
-    }
-    assert.equal(view.status, 503)
-    assert.equal(view.body.error, 'account_unavailable')
+    assert.equal(reply.status, 410)
+    assert.equal(reply.body.error, 'account_exchange_failed')
+    assert.equal(f.platform.exchanges.length, 0)
     assert.equal((await f.call('/auth-remote/me')).status, 200)
   } finally {
+    scope.on = original
     await f.close()
   }
 })
@@ -642,14 +659,14 @@ test('native cancellation followed by authorization regains its callback without
     const provider = f.ctx.get('deepseekAccount') as any
     await provider.cancelSignIn(manual.id)
     await provider.startSignIn(
-      { version: '0.2.2-rc.5', locale: 'en', timezoneOffsetSeconds: 0 },
-      'http://127.0.0.1:54321',
+      { version: accountVersion, locale: 'en', timezoneOffsetSeconds: 0 },
+      f.nativeCallbackOrigin,
       'web',
     )
     for (let i = 0; i < 100 && (await provider.getState()).attempt?.phase === 'initializing'; i++)
       await new Promise((resolve) => setTimeout(resolve, 10))
     assert.equal(
-      (await f.call('/oauth/callback?' + new URL(f.platform.callback()).searchParams)).status,
+      (await f.callNativeCallback(new URL(f.platform.callback()).searchParams)).status,
       302,
     )
     assert.equal((await provider.getState()).status, 'credential-stored')
@@ -692,14 +709,14 @@ test('failed native cancellation retains the manual callback boundary until nati
     provider.cancelSignIn = cancel
     await cancel(attempt.id)
     await provider.startSignIn(
-      { version: '0.2.2-rc.5', locale: 'en', timezoneOffsetSeconds: 0 },
-      'http://127.0.0.1:54321',
+      { version: accountVersion, locale: 'en', timezoneOffsetSeconds: 0 },
+      f.nativeCallbackOrigin,
       'web',
     )
     for (let i = 0; i < 100 && (await provider.getState()).attempt?.phase === 'initializing'; i++)
       await new Promise((resolve) => setTimeout(resolve, 10))
     assert.equal(
-      (await f.call('/oauth/callback?' + new URL(f.platform.callback()).searchParams)).status,
+      (await f.callNativeCallback(new URL(f.platform.callback()).searchParams)).status,
       302,
     )
     assert.equal(f.platform.exchanges.length, 1)

@@ -10,6 +10,7 @@ import { assertLegacyConnection } from './browser-auth.js'
 
 const WEB_SERVER_PACKAGE = '@deepseek-ai/dsh-host-webserver'
 const CONNECTION_PACKAGE = '@deepseek-ai/dsh-client-connection'
+const DEVICE_HUB_PACKAGE = '@deepseek-ai/dsh-device-hub'
 const TOKEN_DSH_RELEASES = new Set([
   '0.2.1-rc.1',
   '0.2.1-rc.2',
@@ -37,6 +38,7 @@ export function connectionProtocol(version?: string): 'token' | 'provider' | und
 interface PackageManifest {
   name: string
   version: string
+  dependencies?: Record<string, string>
 }
 
 function packageManifest(
@@ -64,6 +66,23 @@ function profilePackageVersion(packageName: string, label: string, anchor?: stri
     }
   }
   return own.manifest.version
+}
+
+/** Inspect the installed WebApp's Hub identity even when the service is unloaded. */
+export function hasDeviceHubBundle(anchor: string | undefined, version: string): boolean {
+  if (!anchor || connectionProtocol(version) !== 'provider') return false
+  try {
+    const web = packageManifest('@deepseek-ai/dsh-web-app', anchor)
+    const declaredHub = web.manifest.dependencies?.[DEVICE_HUB_PACKAGE]
+    return (
+      web.manifest.version === version &&
+      typeof declaredHub === 'string' &&
+      semver.satisfies(version, declaredHub, { includePrerelease: true }) &&
+      packageManifest(DEVICE_HUB_PACKAGE, web.path).manifest.version === version
+    )
+  } catch {
+    return false
+  }
 }
 
 /** Verify the loaded module and the profile's host resolve to one DSH copy. */

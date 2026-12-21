@@ -13,6 +13,7 @@ import type { AuthStateStore } from '../../src/storage/store.js'
 import type { GuardedWebServer } from '../../src/adapters/dsh/webserver.js'
 import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
 import { DELEGATION_CAPABILITY } from '../../src/shared/delegation.js'
+import { DIRECTORY_PICKER_BACKEND } from '../../src/shared/directory-picker.js'
 
 test('IPv6 and mapped loopback locations do not require a remote Host override', async () => {
   const ctx = new Context()
@@ -153,6 +154,36 @@ test('only provider owner peers receive delegation and the old index accepts an 
           expected,
         )
       }
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }
+})
+
+test('only the Factory-era owner with a browse backend receives the directory advertisement', async () => {
+  for (const [version, kind, principal, expected] of [
+    ['0.2.2-rc.5', 'browse', 'owner', false],
+    ['0.2.3-alpha.3', 'browse', 'owner', false],
+    ['0.2.3-alpha.4', 'browse', 'owner', true],
+    ['0.3.0-rc.4', 'browse', 'owner', true],
+    ['0.3.0-rc.4', 'native', 'owner', false],
+    ['0.3.0-rc.4', 'browse', 'share-viewer', false],
+  ] as const) {
+    const ctx = new Context()
+    try {
+      ctx.provide('directoryPicker' as never, { capability: () => ({ kind }) } as never)
+      installAuthenticatedHostCapability(ctx, version)
+      const table: IndexInjection[] = []
+      ctx.emit('webserver/index-inject', table, { principal: { kind: principal } } as never)
+      const backend = table.find(
+        (row) => row.kind === 'global' && row.name === DIRECTORY_PICKER_BACKEND,
+      )
+      assert.deepEqual(
+        backend,
+        expected
+          ? { kind: 'global', name: DIRECTORY_PICKER_BACKEND, value: { kind: 'browse' } }
+          : undefined,
+      )
     } finally {
       await ctx.fiber.dispose()
     }

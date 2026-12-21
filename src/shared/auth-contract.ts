@@ -1,3 +1,5 @@
+import type { DeviceManagementAccess } from './device-management.js'
+
 export const AUTH_BASE = '/auth-remote'
 export const AUTH_COOKIE = 'dsh_auth_remote'
 
@@ -14,6 +16,7 @@ export interface MeResponse {
   expiresAt: number
   createdAt: number
   activeSessions: number
+  deviceManagement?: DeviceManagementAccess
 }
 
 export interface AuthErrorResponse {

@@ -57,6 +57,10 @@ export class AuthConnections {
     return peer.signal.aborted ? undefined : this.peerSessions.get(peer)
   }
 
+  activePeers(): IterableIterator<[string, SessionPeer]> {
+    return this.peers.entries()
+  }
+
   trackResponse(hash: string, session: SessionRecord, response: ServerResponse): void {
     const entry = this.makeEntry(
       hash,

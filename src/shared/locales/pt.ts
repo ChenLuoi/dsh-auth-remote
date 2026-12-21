@@ -25,6 +25,16 @@ export const pt = {
   delegationDays: '{days} dias',
   delegationReadOnly:
     'A autorização de dispositivos está disponível em sessões iniciadas com senha.',
+  deviceLogoutTitle: 'Encerrar sessão em {name}',
+  deviceLogoutVerify: 'Verificar encerramento da sessão em {name}',
+  deviceLogoutConfirm: 'Encerrar sessão no dispositivo',
+  deviceLogoutPending: 'Encerrando a sessão neste dispositivo…',
+  deviceLogoutUnconfirmed:
+    'O encerramento da sessão ainda não foi confirmado. Tente novamente para concluir.',
+  deviceLogoutIdentificationRequired:
+    'Aguarde a identificação deste navegador antes de encerrar a sessão em outro dispositivo.',
+  deviceManagementUnregistered:
+    'Entre novamente para registrar esta sessão no gerenciamento de dispositivos.',
 
   accountLoginTitle: 'Entrar no DeepSeek',
   accountLoginStepOpen: 'Entre no DeepSeek em uma nova aba.',

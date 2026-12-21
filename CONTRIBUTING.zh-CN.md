@@ -6,9 +6,11 @@
 
 修改支持版本前，先阅读 [Legacy 兼容维护清单](docs/legacy-compatibility.zh-CN.md)，共同检查 manifest peers/兼容声明、运行时准入、测试目标、CI 矩阵及用户声明。适用 DSH 与支持集合无交集时须同次删除专属适配并更新清单；旧插件配置按自身迁移策略退役。保留共享安全逻辑，兼容代码变更同步维护中英文清单、两个维度的矩阵与相关条目，适用范围须使用完整版本号。
 
+缺少精确证据时保留适配并记录缺口。人工和本地代理均复核两个表向。任务文档、`AGENTS.md`、测试凭据、生成产物和运行时 profile 均保留在 npm 包外。
+
 ## 准备源码环境
 
-使用带 `/proc` 的 Linux、Node.js 24（十三版候选矩阵使用 `24.22.3`）、pnpm 12.5.1。在仓库根目录安装依赖和测试浏览器：
+使用带 `/proc` 的 Linux、Node.js 24（十版候选矩阵使用 `24.22.3`）、pnpm 12.5.1。在仓库根目录安装依赖和测试浏览器：
 
 ```sh
 pnpm install --frozen-lockfile
@@ -26,4 +28,4 @@ pnpm check
 
 `CI Verify` 会在 Pull Request 和合入 `master` 后运行。维护者在创建发布标签前更新版本号和带日期的更新日志；具体流程见[发布指南](docs/releasing.zh-CN.md)。
 
-源码继续使用 RC 预发布 `0.2.2-rc.5` 作为开发默认。ordinary 与 full 均对同一候选归档运行十三版完整 CLI、browser 和 smoke。已发布 npm `0.4.0` 保留其十二版验收记录。未提交的候选在独立检出目录执行[本地验收](docs/releasing.zh-CN.md#local-candidate-verification)。full 继续独立验证 `0.2.1-alpha.2` 技术拒绝，三个 Alpha 的维护退役专项仅适用于已校验的 `0.3.6` full。已发布 `0.3.6` 的八版记录与 `0.3.5` 的十版历史声明见[支持历史](docs/support-history.zh-CN.md)。每个本地、PR、master、tag producer 的源码、归档、实际 runtime/SDK 与原始报告由包外索引关联。依次通过 PR CI、master CI、附注标签及可信发布。最终消费者使用固定归档。LiveShare 验证原生 viewer、Origin 和认证边界，Owner/Relay 产品流程仍待验证。
+源码使用 `0.3.0-rc.4` 作为开发默认。ordinary 与 full 对同一候选归档运行十版完整 CLI、browser 和 smoke。未提交候选在独立检出执行[本地验收](docs/releasing.zh-CN.md#local-candidate-verification)。历史发布和退役验收见[支持历史](docs/support-history.zh-CN.md)。每个 producer 的包外索引关联源码、归档、运行时依赖和原始报告。

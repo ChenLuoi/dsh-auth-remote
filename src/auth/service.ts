@@ -74,6 +74,7 @@ export type LoginResult =
 export interface AuthServiceOptions {
   now?: () => number
   allowDelegated?: boolean
+  registerDevices?: boolean
 }
 
 const LOGIN_CHALLENGE_MS = 5 * 60_000
@@ -104,6 +105,7 @@ function validUsername(username: unknown): username is string {
 export class AuthService {
   private readonly now: () => number
   private readonly allowDelegated: boolean
+  private readonly registerDevices: boolean
   private readonly challenges = new Map<string, Challenge>()
   private readonly attempts: number[] = []
   private activeDerivations = 0
@@ -117,6 +119,7 @@ export class AuthService {
   ) {
     this.now = options.now ?? Date.now
     this.allowDelegated = options.allowDelegated ?? true
+    this.registerDevices = options.registerDevices ?? false
     validatePolicy(policy, this.now())
     this.unsubscribe = store.subscribe((previous, current) => {
       if (previous.account?.securityVersion !== current.account?.securityVersion) {
@@ -156,6 +159,14 @@ export class AuthService {
     return this.findSession(this.store.current(), token)
   }
 
+  sessionByHash(hash: string, state = this.store.current()): SessionRecord | null {
+    const session = state.sessions[hash]
+    return session &&
+      isActiveSession(state, session, this.now(), this.policy.requireTotp, this.allowDelegated)
+      ? session
+      : null
+  }
+
   passwordSession(hash: string, state = this.store.current()): SessionRecord | null {
     const entry = state.sessions[hash]
     const now = this.now()
@@ -171,6 +182,7 @@ export class AuthService {
     code: string | undefined,
     operation: (session: SessionRecord) => Promise<T>,
     stillAvailable = () => true,
+    rateLimitAll = false,
   ): Promise<T> {
     let policy: AuthPolicy
     const check = (state: AuthState) => {
@@ -187,13 +199,43 @@ export class AuthService {
       if (this.policyChanging) throw new AuthError('busy')
       const session = this.passwordSession(hash, draft)
       if (!session || !draft.account) throw new AuthError('unauthorized')
-      if (draft.account.totp) {
+      if (rateLimitAll || draft.account.totp) {
         this.occupyAttempt()
-        if (!this.verifyFactor(draft.account, code)) throw new AuthError('invalid_factor')
       }
+      if (draft.account.totp && !this.verifyFactor(draft.account, code))
+        throw new AuthError('invalid_factor')
       const result = await operation(session)
       check(draft)
       return result
+    }, check)
+  }
+
+  async revokeDeviceSessions(
+    ownerHash: string,
+    securityVersion: number,
+    ownerDevice: string,
+    targetDevice: string,
+    recognizedSessions: () => ReadonlyMap<string, string>,
+    stillAvailable: () => boolean,
+  ): Promise<void> {
+    const check = (state: AuthState) => {
+      const owner = this.passwordSession(ownerHash, state)
+      if (
+        this.policyChanging ||
+        !stillAvailable() ||
+        owner?.securityVersion !== securityVersion ||
+        owner.device?.deviceId !== ownerDevice ||
+        targetDevice === ownerDevice
+      )
+        throw new AuthError('unauthorized')
+    }
+    await this.store.transact((draft) => {
+      check(draft)
+      const recognized = recognizedSessions()
+      for (const [hash, session] of Object.entries(draft.sessions)) {
+        if (session.device && (recognized.get(hash) ?? session.device.deviceId) === targetDevice)
+          delete draft.sessions[hash]
+      }
     }, check)
   }
 
@@ -212,7 +254,7 @@ export class AuthService {
     }
     return this.store.transact((draft) => {
       check(draft)
-      return issueDelegatedSession(draft, this.now(), days)
+      return issueDelegatedSession(draft, this.now(), days, this.registerDevices)
     }, check)
   }
 
@@ -405,7 +447,7 @@ export class AuthService {
     const issued = await this.store.transact((draft) => {
       this.sameAccount(draft, account.id, account.securityVersion)
       if (draft.account!.totp || this.policy.requireTotp) throw new AuthError('conflict')
-      return issueSession(draft, this.now(), this.policy.sessionHours)
+      return issueSession(draft, this.now(), this.policy.sessionHours, this.registerDevices)
     })
     return { kind: 'session', ...issued }
   }
@@ -419,7 +461,7 @@ export class AuthService {
         const account = this.sameAccount(draft, challenge.accountId, challenge.securityVersion)
         if (!account.totp || !this.verifyFactor(account, code))
           throw new AuthError('invalid_factor')
-        return issueSession(draft, this.now(), this.policy.sessionHours)
+        return issueSession(draft, this.now(), this.policy.sessionHours, this.registerDevices)
       })
       this.challenges.delete(id)
       return issued
