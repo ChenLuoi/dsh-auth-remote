@@ -1,10 +1,15 @@
 packages:
   - .
-  - tests/sdk/alpha2
-  - tests/sdk/alpha3
+  - tests/sdk/token
 
 # Host services come from the running DSH, never an automatically installed peer copy.
 autoInstallPeers: false
+
+# Connection's provider declarations import Typert without declaring its package.
+# Resolve that import from the root SDK rather than the isolated Token SDK.
+hoistPattern:
+  - '*'
+  - '!@deepseek-ai/dsh-typert-protocol'
 
 allowBuilds:
   esbuild: true

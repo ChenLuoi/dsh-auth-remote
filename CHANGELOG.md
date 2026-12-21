@@ -6,6 +6,10 @@ This file records user-visible changes to the released package. Version numbers 
 
 ## Unreleased
 
+- Add DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` to the candidate matrix and use `0.3.0-rc.4` for development. Require complete CLI, Chromium and smoke on ten exact hosts. Keep nine installation-compatible hosts and prepare the retirement announcement under the support policy.
+- Restore browser directory selection and support asynchronous native pairing claims. Integrate the native Devices entry with second-factor confirmation and per-device session revocation.
+- Migrate v1 and v2 profile state to v3 with private rollback copies. Existing sessions keep their expiry and count. Register an existing browser by signing in again.
+
 ## 0.4.1 - 2026-11-30
 
 - Add exact support for DSH `0.2.3-alpha.3`, including native device authorization and manual sign-in from the public account service. Keep eleven exact Token exceptions and require the Connection provider on other technically admitted hosts. Verify the default Web client on thirteen exact hosts with one archive.

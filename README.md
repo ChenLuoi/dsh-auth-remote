@@ -7,34 +7,21 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 ## Requirements
 
 - Linux with `/proc` and Node.js 24. DSH `0.2.2-rc.5` requires Node.js `>=24.9.0`.
-- DSH `0.2.3-alpha.2` and `0.2.3-alpha.3` require Node.js `^24.22.3 || >=26.13.1`. The release verification matrix uses `24.22.3`.
+- DSH `0.3.0-rc.4` requires Node.js `^24.22.3 || >=26.13.1`. The candidate verification matrix uses `24.22.3`.
 - A supported DSH release and a `web` profile. One account and its sessions belong to that profile.
 
 ## DSH compatibility
 
-Version **`0.4.1`** declares the thirteen exact DSH versions below. It adds **`0.2.3-alpha.3`** to the twelve hosts supported by **`0.4.0`**. The development default and recommended migration host is upstream RC prerelease **`0.2.2-rc.5`**. Version `0.4.1` offers native device authorization on `0.2.3-alpha.2` and `0.2.3-alpha.3`. See the [published support history](docs/support-history.md#plugin-0.4.1) and [support policy](docs/support-policy.md).
+The local candidate uses working version `0.4.1`. Its manifest declares the ten complete verification targets in the first two rows. The candidate’s full acceptance record is tied to its frozen archive and producer. The [published `0.4.1` record](docs/support-history.md#plugin-0.4.1) covers its original thirteen hosts. The development default and planned migration target is `0.3.0-rc.4`. Installation compatibility starts at `0.2.1-rc.1`.
 
-| DSH release     | Maintenance                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `0.2.1-rc.1`    | Supported; minimum supported release                                                        |
-| `0.2.1-rc.2`    | Supported                                                                                   |
-| `0.2.1-rc.3`    | Supported                                                                                   |
-| `0.2.1-rc.4`    | Supported                                                                                   |
-| `0.2.1-rc.5`    | Supported                                                                                   |
-| `0.2.2-alpha.3` | Supported                                                                                   |
-| `0.2.2-rc.1`    | Supported                                                                                   |
-| `0.2.2-rc.2`    | Supported, recommended for `0.3.6`                                                          |
-| `0.2.2-rc.3`    | Supported since `0.3.7`                                                                     |
-| `0.2.2-rc.4`    | Supported since `0.3.7`                                                                     |
-| `0.2.2-rc.5`    | Supported since `0.3.7`, development default and recommended migration host (RC prerelease) |
-| `0.2.3-alpha.2` | Supported since `0.4.0`, with native device authorization                                   |
-| `0.2.3-alpha.3` | Introduced in `0.4.1`, with native device authorization                                     |
+| Exact DSH                                                                          | Candidate commitment                             | Maintenance plan                     |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
+| `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5` | Complete verification, password and Token bridge | Retirement announcement pending      |
+| `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`                             | Complete verification, Connection provider       | Normal support targets               |
+| `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`            | Installation compatibility, Token bridge         | Retirement announcement pending      |
+| `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`                 | Installation compatibility, Connection provider  | Installation compatibility continues |
 
-`0.2.1-alpha.3`, `0.2.1-alpha.4` and `0.2.1-alpha.5` leave maintenance in `0.3.6`; their last supporting plugin is available `0.3.5`. Technical admission remains `>=0.2.1-alpha.3`, including prereleases without a new upper bound. Retired hosts may run with a warning after necessary checks; that is not a compatibility commitment. See the [support policy](docs/support-policy.md) for dates and migration, and the [bidirectional history](docs/support-history.md) for exact historical pairs. Dates never change installed plugin behavior, and unknown newer releases inherit no exact support.
-
-Version `0.4.1` reserves native Token/Cookie bridging for eleven exact DSH versions. Other technically admitted hosts require the Connection provider, matching installed package identities and the complete service contract. The protected service stays closed if any required check fails. See the [exact protocol exceptions](docs/support-policy.md#support-states-and-runtime-admission).
-
-DSH `0.2.2-alpha.2` retired in plugin `0.3.4` because fresh SDK resolution breaks native settings updates; an old plugin cannot repair that dependency combination. Migrate to the recommended host with a verified matching plugin; see the [retirement exception](docs/support-policy.md#upstream-failure-exception).
+The installation tier retains technical admission and the required adapters with zero per-version verification. Technical admission requires `>=0.2.1-alpha.3`, including prereleases, and checks native package identity and APIs. The planned 14-calendar-day retirement window begins on formal announcement. See the [support policy](docs/support-policy.md) and [bidirectional history](docs/support-history.md) for earlier retirements and the upstream startup exception on `0.2.3-alpha.1`.
 
 ## Install
 
@@ -46,9 +33,9 @@ dsh plugin --profile web add dsh-auth-remote@0.4.1
 dsh plugin --profile web list
 ```
 
-Use one of the thirteen declared hosts. Published `0.3.6` remains available for its eight declared hosts. For an offline installation, substitute the absolute path to the verified release archive. Published `0.3.5` remains available for its historical ten hosts, including the three retired Alphas. Use the same data directory and profile for installation, initialization, and the running service. These commands use DSH's default `~/.dsh` directory and the `web` profile. First rehearse upgrades in an independent profile, following the [backup and rollback procedure](docs/deployment.md#backup-recovery-and-changes).
+For the published npm release, use a host listed in its publication record. Published `0.3.6` remains available for its eight declared hosts. For an offline installation, substitute the absolute path to the verified release archive. Published `0.3.5` remains available for its historical ten hosts, including the three retired Alphas. Use the same data directory and profile for installation, initialization, and the running service. These commands use DSH's default `~/.dsh` directory and the `web` profile. First rehearse upgrades in an independent profile, following the [backup and rollback procedure](docs/deployment.md#backup-recovery-and-changes).
 
-To try DSH `0.2.3-alpha.3`, verify the `0.4.1` archive against its recorded SHA-256 and install it with the exact DSH binary in a fresh `DSH_HOME`. Keep `DSH_HOME` and the binary consistent for the commands that follow. Build and verify the archive in a separate checkout using the [local procedure](docs/releasing.md#local-candidate-verification).
+To try the local candidate on DSH `0.3.0-rc.4`, verify the candidate archive against its recorded SHA-256 and install it with the exact DSH binary in a fresh `DSH_HOME`. Keep `DSH_HOME` and the binary consistent for the commands that follow. Build and verify the archive in a separate checkout using the [local procedure](docs/releasing.md#local-candidate-verification).
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
@@ -101,11 +88,11 @@ Mutating commands require interactive confirmation. If a submitted command loses
 
 Browser text supports English, Chinese, Japanese, Spanish, French, German, Russian, and Brazilian Portuguese. The embedded page follows DSH's language setting. The standalone login page uses the remembered DSH preference, then the browser language, then English; it has no language selector. CLI output is English.
 
-Native navigation shows a shield on DSH `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.2.3-alpha.2` and `0.2.3-alpha.3`. The other five hosts use their default icon.
+Among the candidate verification targets, DSH `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` show the native shield. DSH `0.2.1-rc.5` uses its default icon. The workspace directory chooser opens in the browser for all ten candidate targets.
 
 ## Authorize another browser
 
-Version `0.4.1` provides this flow on exact DSH `0.2.3-alpha.2` and `0.2.3-alpha.3`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
+The local candidate provides this flow on DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
 
 1. To invite a device, A generates a QR code in **Settings → Remote Connection**. Keep one valid QR at a time. Cancel or replace it there. B opens the scanned invitation and enters the workspace directly. The QR expires after two minutes by default. Use a reachable non-loopback entry for QR invitations.
 2. To request access, B chooses **Use a pairing code** in the upper-right corner of the sign-in card. The request starts automatically. A checks the displayed code and request source in **Settings → Remote Connection**, then approves or rejects the individual request. The request expires after five minutes by default. The pairing view supports requesting a fresh code, cancellation and recovery after an uncertain response.
@@ -113,9 +100,15 @@ Version `0.4.1` provides this flow on exact DSH `0.2.3-alpha.2` and `0.2.3-alpha
 
 B uses the workspace with a fixed session deadline from the first successful claim. `sessionHours`, A's remaining time, retries, reloads and restarts leave that deadline unchanged. Only an A session can issue devices. A signing out or expiring invalidates its pending grants and leaves issued B sessions active until their own expiry. B signing out ends that session. Global session revocation clears both kinds of session and pending grants, and expired or revoked sessions lose their active SSE and WebSocket connections.
 
+### Manage registered devices
+
+On those four exact hosts, the native Device Hub associates new password, QR and pairing sessions with the browser's recognized device. In **Settings → Remote Connection → Devices**, a registered password session can sign out a listed device after native confirmation and any required second factor. The operation revokes that device's sessions and closes active connections. A delegated session can see its own device and sign out its current session.
+
+When the candidate first opens a v1 or v2 profile, it keeps a private copy of the original state and migrates to v3. Existing sessions keep their expiry and remain in the active session count. Sign in again to register your current browser for per-device sign-out. To clear any remaining unregistered sessions, use **Sign out all sessions** under **Security & sign-in**. Follow the [backup and rollback procedure](docs/deployment.md#backup-recovery-and-changes) before upgrading.
+
 ## Sign in to an official DeepSeek account
 
-The adapter preserves the native account entry and notification children on `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`. On `0.2.3-alpha.2` and `0.2.3-alpha.3`, manual sign-in delivers the callback to the native provider using its original PKCE and state. Other notification entries use public registration. Local stand-ins exercise authorization and notifications. Cross-product notification localization mapping remains unverified.
+The adapter preserves the native account entry and notification children on `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4` and `0.2.2-rc.5`. On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`, manual sign-in delivers the callback to the native provider using its original PKCE and state. Native notifications stay under the host's public registration. Tests exercise authorization and notifications with local stand-ins. Cross-product notification localization remains outside their coverage.
 
 Remote DeepSeek account sign-in is enabled by default (`manualAccountLogin: true`):
 
@@ -129,7 +122,7 @@ Before authorization, **Use API key** opens DSH's native credential editor; the 
 
 The switch in **Settings → Security & sign-in → Sign-in preferences** controls new manual authorizations and persists in the profile. Turning it off restores native sign-in entries while preserving active attempts and existing official-account credentials. Native sign-in still requires a callback route reachable by your browser.
 
-On DSH `0.2.3-alpha.3`, the native `accountSignIn.open()` entry follows the same saved preference while the caller has `account/watch` permission.
+On DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`, the native `accountSignIn.open()` entry follows the same saved preference while the caller has `account/watch` permission.
 
 ## Put a proxy in front
 

@@ -17,8 +17,12 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   archive,
+  assertRuntimeTarget,
   checkDshVersion,
+  checkPnpmVersion,
   packageManifest,
+  previousDshVersion,
+  privateAccountTestVersions,
   project,
   requireRealDirectory,
   testedDshVersions,
@@ -40,12 +44,6 @@ async function writeJsonArtifact(path, value) {
   } finally {
     await rm(temporary, { force: true })
   }
-}
-
-export function maintenanceRetirementRequired(version, plan) {
-  assert(['full', 'ordinary'].includes(plan), 'Unknown verification plan')
-  assert.equal(typeof version, 'string', 'Missing validated package version')
-  return version === '0.3.6' && plan === 'full'
 }
 
 function git(directory, args) {
@@ -101,7 +99,7 @@ export async function checkProducerIdentity(path, digest) {
   assert.equal(producer.archive, identity.archive)
   assert.equal(producer.sha256, identity.sha256)
   assert.equal(producer.package, `${packageManifest.name}@${packageManifest.version}`)
-  assert.match(producer.node, /^v24\./u, 'Producer must use Node 24')
+  assert.equal(producer.node, 'v24.22.3', 'Producer must use Node 24.22.3')
   assert.equal(producer.pnpm, packageManifest.packageManager.split('@').at(-1))
   assert.deepEqual(
     await sourceIdentity(),
@@ -152,16 +150,11 @@ export async function recordRuntimeIdentity(runtime, version, context, role = 'p
   assert.match(basename(context.directory), /^report-[a-f0-9-]{36}-runtimes$/u)
   assert.match(context.archiveSha256, /^[a-f0-9]{64}$/u)
   if (context.producerSha256 !== null) assert.match(context.producerSha256, /^[a-f0-9]{64}$/u)
-  assert(['primary', 'prepared', 'smoke', 'private-account', 'previous-host'].includes(role))
-  assert.equal(typeof context.primaryDsh, 'string')
-  if (role === 'previous-host') assert.notEqual(version, context.primaryDsh)
-  else assert.equal(version, context.primaryDsh)
+  assertRuntimeTarget(version, role, context.primaryDsh)
   const binary = join(runtime, 'node_modules/.bin/dsh')
   checkDshVersion(binary, version)
-  assert.match(process.version, /^v24\./u)
-  const pnpm = spawnSync('pnpm', ['--version'], { encoding: 'utf8' })
-  assert.equal(pnpm.status, 0, pnpm.stderr)
-  assert.equal(pnpm.stdout.trim(), packageManifest.packageManager.split('@').at(-1))
+  assert.equal(process.version, 'v24.22.3')
+  const pnpm = checkPnpmVersion(runtime)
   const root = createRequire(join(runtime, 'package.json'))
   const hostPath = root.resolve('@deepseek-ai/dsh/package.json')
   const host = createRequire(hostPath)
@@ -211,7 +204,7 @@ export async function recordRuntimeIdentity(runtime, version, context, role = 'p
     dsh: version,
     binary,
     node: process.version,
-    pnpm: pnpm.stdout.trim(),
+    pnpm,
     lockSha256: sha256(await readFile(join(runtime, 'pnpm-lock.yaml'))),
     packages,
   }
@@ -357,7 +350,7 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
     sha256: digest,
     plan,
   })
-  maintenanceRetirementRequired(packageManifest.version, plan)
+  assert(['full', 'ordinary'].includes(plan), 'Unknown verification plan')
   const { producer, sha256: producerSha256 } = await checkProducerIdentity(path, digest)
   await requireRealDirectory(resolve(reportRoot))
   const all = []
@@ -384,10 +377,6 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
       ['cli', 'browser', 'smoke'].map((suite) => `${version}:${suite}`),
     ),
   )
-  if (plan === 'full') required.add('0.2.1-alpha.2:retired-rejection')
-  if (maintenanceRetirementRequired(packageManifest.version, plan))
-    for (const version of ['0.2.1-alpha.3', '0.2.1-alpha.4', '0.2.1-alpha.5'])
-      required.add(`${version}:maintenance-retirement`)
   const covered = new Set()
   const cover = (key) => {
     assert(required.has(key), `Unexpected acceptance target: ${key}`)
@@ -401,6 +390,7 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
   }
   const raw = async (file) => {
     assert(all.includes(file), `Missing raw evidence: ${file}`)
+    assert(!used.has(file), `Duplicate raw evidence: ${file}`)
     used.add(file)
     return readFile(file)
   }
@@ -409,15 +399,14 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
     const report = entry.value
     if (['packed-runtime-identity', 'packed-consumer-evidence'].includes(report.kind)) continue
     assert(
-      report.kind === 'retired-rejection' ||
-        report.kind === 'maintenance-retirement' ||
-        (!report.kind && Array.isArray(report.suites)),
+      !report.kind && Array.isArray(report.suites) && report.suites.length > 0,
       'Unknown consumer report',
     )
+    assert(testedDshVersions.includes(report.dsh), 'Unexpected acceptance target')
     assert.equal(report.status, 'passed', 'Consumer did not pass')
     assert.equal(report.sha256, digest, 'Consumer archive digest differs')
     assert.equal(report.package, `${packageManifest.name}@${packageManifest.version}`)
-    assert.match(report.node, /^v24\./u)
+    assert.equal(report.node, producer.node)
     assert(
       Array.isArray(report.commands) && report.commands.length > 0,
       'Consumer command evidence is missing',
@@ -453,13 +442,15 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
       assert.equal(receipt.archiveSha256, digest)
       assert.equal(receipt.producerSha256, producerSha256)
       assert.equal(receipt.primaryDsh, report.dsh)
+      assertRuntimeTarget(receipt.dsh, receipt.role, report.dsh)
+      assert.equal(receipt.binary, resolve(receipt.binary))
+      assert(receipt.binary.endsWith('/node_modules/.bin/dsh'), 'Unexpected runtime binary path')
+      const runtime = resolve(receipt.binary, '../../..')
       assert(
-        ['primary', 'prepared', 'smoke', 'private-account', 'previous-host'].includes(receipt.role),
+        !runtimes.some((existing) => existing.binary === receipt.binary),
+        'Runtime roles must use distinct copies',
       )
-      assert.equal(typeof receipt.binary, 'string')
-      if (receipt.role === 'previous-host') assert.notEqual(receipt.dsh, report.dsh)
-      else assert.equal(receipt.dsh, report.dsh)
-      assert.match(receipt.node, /^v24\./u)
+      assert.equal(receipt.node, producer.node)
       assert.equal(receipt.pnpm, producer.pnpm)
       assert.equal(receipt.copy, true)
       assert(Number.isInteger(receipt.privateFiles) && receipt.privateFiles > 0)
@@ -476,6 +467,11 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
       ]) {
         const manifest = receipt.packages[name]
         assert(manifest, `Missing actual SDK identity: ${name}`)
+        assert.equal(manifest.path, resolve(manifest.path), `Noncanonical SDK path: ${name}`)
+        assert(
+          manifest.path.startsWith(runtime + '/') && basename(manifest.path) === 'package.json',
+          `SDK package resolves outside its isolated runtime: ${name}`,
+        )
         assert.match(manifest.sha256, /^[a-f0-9]{64}$/u)
         assert.equal(manifest.nlink, 1)
         if (name.startsWith('@deepseek-ai/dsh')) assert.equal(manifest.version, receipt.dsh)
@@ -486,88 +482,55 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
         ...receipt,
       })
     }
-    const primary = runtimes.find((runtime) => runtime.role === 'primary')
-    assert(primary, 'Missing primary runtime identity')
-    const nested = (role, version) =>
-      new Set(
-        runtimes
-          .filter((runtime) => runtime.role === role && runtime.dsh === version)
-          .map((runtime) => runtime.binary)
-          .filter((binary) => binary !== primary.binary),
-      ).size
+    const runtimeCount = (role) => runtimes.filter((runtime) => runtime.role === role).length
+    const browser = report.suites.some((suite) => suite.name === 'browser')
+    const smoke = report.suites.some((suite) => suite.name === 'smoke')
+    assert.equal(runtimeCount('primary'), 1, 'Expected one primary runtime identity')
+    assert.equal(runtimeCount('smoke'), Number(smoke), 'Wrong smoke runtime count')
+    assert.equal(
+      runtimeCount('previous-host'),
+      Number(browser && Boolean(previousDshVersion(report.dsh))),
+      'Wrong previous-host runtime count',
+    )
+    if (browser && privateAccountTestVersions.includes(report.dsh))
+      assert(runtimeCount('private-account') >= 2, 'Missing private-account runtime identities')
+    else assert.equal(runtimeCount('private-account'), 0, 'Unexpected private-account runtime')
     const logs = []
-    if (report.kind === 'retired-rejection') {
-      assert.deepEqual(
-        report.paths.map((result) => result.name),
-        ['install-rollback', 'existing-incompatible-bundle'],
-      )
-      for (const result of report.paths) {
-        assert.equal(result.status, 'passed')
-        assert.equal(result.processesStopped, true)
-      }
-      cover(`${report.dsh}:retired-rejection`)
-    } else if (report.kind === 'maintenance-retirement') {
-      assert.equal(report.processesStopped, true)
-      const { assertMaintenanceCounts } = await import('./verify-maintenance-retired.mjs')
-      const file = local(entry.file, report.log)
-      const bytes = await rawLog(file)
-      assert.deepEqual(assertMaintenanceCounts(bytes.toString(), report.dsh), report.counts)
-      logs.push({ path: relative(resolve(reportRoot), file), sha256: sha256(bytes) })
-      cover(`${report.dsh}:maintenance-retirement`)
-    } else {
-      for (const suite of report.suites) {
-        assert.equal(suite.status, 'passed')
-        assert.equal(suite.partial, false, 'Partial suites cannot certify complete acceptance')
-        if (suite.name === 'smoke') {
-          assert(nested('smoke', report.dsh) >= 1, 'Missing smoke runtime identity')
-          for (const script of ['dev-prepare.mjs', 'dev-install.mjs', 'smoke.mjs']) {
-            const file = local(entry.file, suite.log + '-' + script)
-            const bytes = await rawLog(file)
-            logs.push({ path: relative(resolve(reportRoot), file), sha256: sha256(bytes) })
-          }
-        } else {
-          assert(
-            ['cli', 'browser'].includes(suite.name),
-            'Acceptance requires complete CLI/browser suites',
-          )
-          const definition = suites[suite.name]
-          if (suite.name === 'browser') {
-            const previous = testedDshVersions[testedDshVersions.indexOf(report.dsh) - 1]
-            for (const runtime of runtimes)
-              if (runtime.role === 'previous-host')
-                assert.equal(runtime.dsh, previous, 'Wrong previous-host runtime identity')
-            if (previous)
-              assert(
-                nested('previous-host', previous) >= 1,
-                'Missing previous-host runtime identity',
-              )
-            if (['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'].includes(report.dsh))
-              assert(
-                nested('private-account', report.dsh) >= 2,
-                'Missing private-account runtime identities',
-              )
-          }
-          const selected = (await readdir(join(project, definition.directory)))
-            .filter((file) => file.endsWith(definition.suffix))
-            .sort()
-            .map((file) => `${definition.directory}/${file}`)
-          assert.deepEqual(suite.files, selected, 'Incomplete suite file selection')
-          assert.equal(suite.pattern, null, 'Complete suites cannot filter test names')
-          const file = local(entry.file, suite.log)
+    for (const suite of report.suites) {
+      assert.equal(suite.status, 'passed')
+      assert.equal(suite.partial, false, 'Partial suites cannot certify complete acceptance')
+      if (suite.name === 'smoke') {
+        for (const script of ['dev-prepare.mjs', 'dev-install.mjs', 'smoke.mjs']) {
+          const file = local(entry.file, suite.log + '-' + script)
           const bytes = await rawLog(file)
-          const counts = testCounts(bytes.toString(), suite.files)
-          assertRegisteredCoverage(suite.name, report.dsh, counts)
-          assert.deepEqual(counts, suite.counts)
           logs.push({ path: relative(resolve(reportRoot), file), sha256: sha256(bytes) })
         }
-        cover(`${report.dsh}:${suite.name}`)
+      } else {
+        assert(
+          ['cli', 'browser'].includes(suite.name),
+          'Acceptance requires complete CLI/browser suites',
+        )
+        const definition = suites[suite.name]
+        const selected = (await readdir(join(project, definition.directory)))
+          .filter((file) => file.endsWith(definition.suffix))
+          .sort()
+          .map((file) => `${definition.directory}/${file}`)
+        assert.deepEqual(suite.files, selected, 'Incomplete suite file selection')
+        assert.equal(suite.pattern, null, 'Complete suites cannot filter test names')
+        const file = local(entry.file, suite.log)
+        const bytes = await rawLog(file)
+        const counts = testCounts(bytes.toString(), suite.files)
+        assertRegisteredCoverage(suite.name, report.dsh, counts)
+        assert.deepEqual(counts, suite.counts)
+        logs.push({ path: relative(resolve(reportRoot), file), sha256: sha256(bytes) })
       }
+      cover(`${report.dsh}:${suite.name}`)
     }
     assert.equal(logHashes.size, 0, 'Unreferenced raw-log identity')
     records.push({
       path: relative(resolve(reportRoot), entry.file),
       sha256: sha256(entry.bytes),
-      kind: report.kind ?? 'positive',
+      kind: 'positive',
       dsh: report.dsh,
       commands: report.commands,
       logs,
@@ -579,8 +542,7 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
     [...required].sort(),
     'Acceptance is missing required reports',
   )
-  for (const entry of json)
-    assert(used.has(entry.file), 'Unlinked evidence cannot certify this producer')
+  for (const file of all) assert(used.has(file), 'Unlinked evidence cannot certify this producer')
   const index = {
     kind: 'packed-acceptance-index',
     status: 'passed',
@@ -603,10 +565,8 @@ export async function recordPackedArtifact() {
   await writeFile(join(dirname(archive), 'SHA256SUMS'), `${digest}  ${basename(archive)}\n`)
   const identity = await checkPackedArtifact(archive, digest)
   const source = await sourceIdentity()
-  const pnpm = spawnSync('pnpm', ['--version'], { encoding: 'utf8' })
-  assert.equal(pnpm.status, 0, pnpm.stderr)
-  assert.equal(pnpm.stdout.trim(), packageManifest.packageManager.split('@').at(-1))
-  assert.match(process.version, /^v24\./u)
+  const pnpm = checkPnpmVersion()
+  assert.equal(process.version, 'v24.22.3')
   const producer = {
     kind: 'packed-producer',
     id: randomUUID(),
@@ -614,7 +574,7 @@ export async function recordPackedArtifact() {
     package: `${packageManifest.name}@${packageManifest.version}`,
     source,
     node: process.version,
-    pnpm: pnpm.stdout.trim(),
+    pnpm,
     github: Object.fromEntries(
       ['GITHUB_EVENT_NAME', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_REF', 'GITHUB_SHA']
         .filter((key) => process.env[key])
@@ -646,14 +606,7 @@ async function main() {
   else if (command === 'check' && args.length === 2) await checkPackedArtifact(args[0], args[1])
   else if (command === 'producer-check' && args.length === 2)
     await checkProducerIdentity(args[0], args[1])
-  else if (command === 'gate' && args.length === 2) {
-    await checkPackedArtifact(args[0], args[1])
-    const { manifest } = validateArchive(await readFile(args[0]), args[1], testedDshVersions.at(-1))
-    const required = maintenanceRetirementRequired(manifest.version, process.env.DSH_VERIFY_PLAN)
-    if (process.env.GITHUB_OUTPUT)
-      await appendFile(process.env.GITHUB_OUTPUT, `maintenance-retirement-required=${required}\n`)
-    console.log(`maintenance-retirement-required=${required}`)
-  } else if (command === 'index' && args.length === 4)
+  else if (command === 'index' && args.length === 4)
     await writeAcceptanceIndex(args[0], args[1], args[2], args[3], process.env.DSH_VERIFY_PLAN)
   else if (command === 'plan' && args.length === 0)
     validateVerificationPlan(
@@ -663,7 +616,7 @@ async function main() {
     )
   else
     throw new Error(
-      'Usage: packed-artifact.mjs record | check/producer-check/gate ARCHIVE SHA256 | index ARCHIVE SHA256 REPORT_ROOT OUTPUT | plan (workflow environment)',
+      'Usage: packed-artifact.mjs record | check/producer-check ARCHIVE SHA256 | index ARCHIVE SHA256 REPORT_ROOT OUTPUT | plan (workflow environment)',
     )
 }
 

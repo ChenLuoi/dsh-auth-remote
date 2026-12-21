@@ -6,6 +6,7 @@ import type {
 import { sessionHash } from '../../auth/sessions.js'
 import type { AuthService } from '../../auth/service.js'
 import type { AuthConnections, SessionPeer } from '../../http/connections.js'
+import type { SessionRecord } from '../../storage/state.js'
 import { sessionTokenFromCookie } from '../../http/routes.js'
 import { AUTH_COOKIE } from '../../shared/auth-contract.js'
 
@@ -44,6 +45,7 @@ export function installConnectionProvider(
   connection: HostConnectionHandle,
   auth: AuthService,
   connections: AuthConnections,
+  bindDevice?: (session: SessionRecord, peer: SessionPeer) => void,
 ): () => void {
   const service = connectionAuthentication(connection)
   const original: unknown = Reflect.get(service, symbols.original)
@@ -65,9 +67,11 @@ export function installConnectionProvider(
       const token = tokenFor(request)
       const session = token ? auth.session(token) : null
       if (!token || !session) return undefined
-      return connections.peer(sessionHash(token), session, () =>
+      const peer = connections.peer(sessionHash(token), session, () =>
         connection.createPeer({ principal: { kind: 'owner' } }),
       )
+      bindDevice?.(session, peer)
+      return peer
     },
   })
   if (typeof remove !== 'function')

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { AuthService, type AuthPolicy } from '../../src/auth/service.js'
-import { issueDelegatedSession } from '../../src/auth/sessions.js'
+import { issueDelegatedSession, sessionHash } from '../../src/auth/sessions.js'
 import { hashPassword, validatePassword, verifyPassword } from '../../src/auth/password.js'
 import { backupCodeHash, matchedTotpStep, totpCode } from '../../src/auth/totp.js'
 import { resolveStartupConfig } from '../../src/config.js'
@@ -15,11 +15,14 @@ const username = 'alice'
 const password = 'secure password 123'
 const replacement = 'new secure password 456'
 
-async function fixture(policy: AuthPolicy = { requireTotp: true, sessionHours: 168 }) {
+async function fixture(
+  policy: AuthPolicy = { requireTotp: true, sessionHours: 168 },
+  registerDevices = false,
+) {
   const profile = await mkdtemp(join(tmpdir(), 'auth-remote-auth-'))
   const store = await AuthStateStore.open(profile)
   let now = 90_000
-  const auth = new AuthService(store, policy, { now: () => now })
+  const auth = new AuthService(store, policy, { now: () => now, registerDevices })
   return {
     profile,
     store,
@@ -40,6 +43,51 @@ async function fixture(policy: AuthPolicy = { requireTotp: true, sessionHours: 1
     },
   }
 }
+
+test('new capable sessions get distinct pending IDs and single logout preserves other credentials for the same device', async () => {
+  const policy = { requireTotp: false, sessionHours: 1 }
+  const f = await fixture(policy, true)
+  const legacy = new AuthService(f.store, policy, { now: f.now, allowDelegated: false })
+  try {
+    await f.auth.initialize(username, password)
+    const unregistered = await legacy.login(username, password)
+    const owner = await f.auth.login(username, password)
+    assert(unregistered.kind === 'session' && owner.kind === 'session')
+    const ownerHash = sessionHash(owner.token)
+    const approved = await f.auth.claimRemote(
+      ownerHash,
+      f.auth.session(owner.token)!.securityVersion,
+      3,
+    )
+    const otherHash = sessionHash(approved.token)
+    assert.equal(f.auth.session(unregistered.token)?.device, null)
+    const ownerDevice = f.auth.session(owner.token)?.device
+    const otherDevice = f.auth.session(approved.token)?.device
+    assert(ownerDevice?.deviceId === null && otherDevice?.deviceId === null)
+    assert.notEqual(ownerDevice.loginId, otherDevice.loginId)
+    await f.store.transact((draft) => {
+      const display = {
+        kind: 'desktop',
+        secure: true,
+        model: null,
+        platform: 'Linux',
+        platformVersion: null,
+        browser: null,
+      }
+      const deviceId = '20fc691f-fe16-8f59-8761-71b9837be663'
+      draft.sessions[ownerHash]!.device = { ...ownerDevice, deviceId, display }
+      draft.sessions[otherHash]!.device = { ...otherDevice, deviceId, display }
+    })
+    const retained = f.auth.session(approved.token)
+    await f.auth.logout(owner.token)
+    assert.equal(f.auth.session(owner.token), null)
+    assert.deepEqual(f.auth.session(approved.token), retained)
+    assert.equal(f.auth.session(unregistered.token)?.device, null)
+  } finally {
+    legacy.dispose()
+    await f.cleanup()
+  }
+})
 
 async function bind(f: Awaited<ReturnType<typeof fixture>>): Promise<string[]> {
   await f.auth.initialize(username, password)

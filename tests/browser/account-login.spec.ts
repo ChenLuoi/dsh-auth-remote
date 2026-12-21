@@ -1835,7 +1835,7 @@ test(
   },
 )
 
-if (dshVersion === '0.2.3-alpha.3')
+if (providerTestVersions.includes(dshVersion))
   test(
     'public account sign-in uses the accepted preference and native permission lifetime',
     { timeout: 150_000 },
@@ -2010,6 +2010,23 @@ if (dshVersion === '0.2.3-alpha.3')
         assert.equal((await account())?.status, 'credential-stored')
         assert.deepEqual(calls, { native: 1, manual: 1 })
         assert.equal(f.platform.attempts.length, 2)
+        f.setPhase('public-account-notification')
+        const notification = f.page.locator('aside').filter({
+          has: f.page.getByRole('status').filter({ hasText: f.platform.notification.title }),
+        })
+        await expect(
+          notification.getByText(f.platform.notification.body, { exact: true }),
+        ).toBeVisible({ timeout: 15_000 })
+        await expect
+          .poll(() => f.platform.notificationEvents.map(({ type }) => type))
+          .toEqual(['displayed'])
+        await notification.getByRole('button', { name: '关闭', exact: true }).click()
+        await expect(notification).toHaveCount(0)
+        await expect
+          .poll(() => f.platform.notificationEvents.map(({ type }) => type))
+          .toEqual(['displayed', 'dismissed'])
+        assert(f.platform.notificationRequests.some(({ path }) => path.endsWith('/list')))
+        assert.deepEqual(f.externalRequests, [])
         assert.deepEqual(f.errors, [])
         const anonymous = await f.context.browser()!.newContext()
         try {

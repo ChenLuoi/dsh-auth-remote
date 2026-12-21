@@ -3,13 +3,14 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { appendFile, copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { request } from 'node:http'
-import { createConnection, createServer } from 'node:net'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { checkDshVersion, dshVersion, isolatedDshEnv } from '../../scripts/runtime.mjs'
 import { archive, dsh } from '../helpers/runtime.js'
 import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
+import { assertNoListener } from '../helpers/host-refusal.mjs'
 import { nativeHttp } from '../helpers/native-http.js'
 
 const port = 13130
@@ -21,34 +22,6 @@ async function vacantPort() {
   assert.ok(address && typeof address !== 'string')
   await new Promise<void>((resolve) => listener.close(() => resolve()))
   return address.port
-}
-
-async function assertNoListener(port: number) {
-  await assert.rejects(
-    new Promise<void>((resolve, reject) => {
-      const socket = createConnection({ host: '127.0.0.1', port })
-      socket.setTimeout(1000, () => socket.destroy(new Error('listener probe timed out')))
-      socket.once('connect', () => {
-        socket.destroy()
-        resolve()
-      })
-      socket.once('error', reject)
-    }),
-    { code: 'ECONNREFUSED' },
-  )
-  for (const path of ['/auth-remote/ready', '/', '/api/settings/describe'])
-    await assert.rejects(nativeHttp(`http://127.0.0.1:${port}`, path), { code: 'ECONNREFUSED' })
-  await assert.rejects(
-    nativeHttp(`http://127.0.0.1:${port}`, '/api', {
-      headers: {
-        connection: 'Upgrade',
-        upgrade: 'websocket',
-        'sec-websocket-version': '13',
-        'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
-      },
-    }),
-    { code: 'ECONNREFUSED' },
-  )
 }
 
 // These deliberately damaged plugin copies exercise rejection, not compatibility.

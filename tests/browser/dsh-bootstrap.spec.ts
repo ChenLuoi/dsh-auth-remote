@@ -18,6 +18,7 @@ import {
   launchBrowser,
   isolatedDshEnv,
   localModelEndpoint,
+  nativeWebLoginUrl,
   openDshSettings,
 } from '../helpers/runtime.js'
 
@@ -67,10 +68,10 @@ test('target DSH boots at a non-loopback browser origin with Host settings acces
       })
       child.stdout.on('data', (chunk: Buffer) => {
         output += chunk.toString('utf8')
-        const match = /dsh web: (http:\/\/[^\s]+)/u.exec(output)
-        if (match?.[1] === undefined) return
+        const url = nativeWebLoginUrl(output)
+        if (!url) return
         clearTimeout(timeout)
-        resolve(new URL(match[1]))
+        resolve(url)
       })
     })
     nativeUrl.host = publicHost

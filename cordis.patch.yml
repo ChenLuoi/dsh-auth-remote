@@ -46,3 +46,5 @@
         maxEntries: 1000
     - id: auth-remote-directory-picker-ui
       name: '@deepseek-ai/dsh-client-ui-directory-picker-browse'
+      # The newer WebApp already includes the official browse Factory.
+      disabled: !!js 'Array.from(ctx.loader.entries()).some(({ options }) => options.id === "ui-directory-picker-browse" && options.name === "@deepseek-ai/dsh-client-ui-directory-picker-browse")'

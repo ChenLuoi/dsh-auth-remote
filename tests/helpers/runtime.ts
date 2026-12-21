@@ -8,14 +8,20 @@ import {
   isolatedDshEnv,
   packageName,
   project,
+  providerTestVersions,
   selectedTestDsh,
 } from '../../scripts/runtime.mjs'
 
 export { archive, isolatedDshEnv, packageName, project }
 export const dsh = selectedTestDsh()
 
+export function nativeWebLoginUrl(output: string): URL | undefined {
+  const url = /(?:^|\n)dsh web: (https?:\/\/[^\s]+)\r?\n/u.exec(output)?.[1]
+  return url ? new URL(url) : undefined
+}
+
 export async function openDshModelAdvanced(settings: Locator): Promise<void> {
-  const updated = dshVersion === '0.2.3-alpha.3'
+  const updated = providerTestVersions.includes(dshVersion)
   const edit = settings.getByRole('button', { name: /编辑/u })
   const advanced = updated
     ? settings.getByRole('button', { name: '高级设置', exact: true })

@@ -15,6 +15,8 @@ import { ManualAccountSetting } from './settings/manual-account-setting.js'
 import { createElement } from 'react'
 import { installManualAccountLogin, hasManualAccountClient } from './account/index.js'
 import { installNativeDelegation } from './settings/delegation.js'
+import { installDeviceManagement } from './settings/device-management.js'
+import { installDirectoryPicker } from './adapters/directory-picker.js'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -28,6 +30,7 @@ export const inject = ['connection', 'slots', 'locale', 'remote.settings']
 export function apply(ctx: Context): void {
   if (!isAdministratorPage()) return
   assertRemoteHostCapability(ctx)
+  installDirectoryPicker(ctx)
   installLocaleMemory(ctx)
   ctx.effect(() => {
     const tag = document.createElement('style')
@@ -36,11 +39,12 @@ export function apply(ctx: Context): void {
     document.head.appendChild(tag)
     return () => tag.remove()
   }, 'auth-remote: settings styles')
-  monitorSession(ctx)
+  const session = monitorSession(ctx)
   ctx.effect(() => ctx.locale.register('auth-remote', dictionaries), 'auth-remote: dictionaries')
   const t = ctx.locale.bind('auth-remote')
   installManualAccountLogin(ctx)
   installNativeDelegation(ctx)
+  installDeviceManagement(ctx, session)
   const slots = ctx.get('slots') as SlotCore & {
     inject(name: string, register: () => () => void): void
   }

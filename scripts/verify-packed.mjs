@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import {
   archive as consumerArchive,
+  assertRuntimeTarget,
   assertVerificationRoot,
   createVerificationRoot,
   packageManifest,
@@ -29,7 +30,7 @@ export const suites = {
     count: 1,
   },
   account: {
-    versions: ['0.2.1-rc.1'],
+    versions: [testedDshVersions[0]],
     files: [
       'tests/browser/startup-compatibility.spec.ts',
       'tests/browser/account-login.spec.ts',
@@ -38,19 +39,7 @@ export const suites = {
   },
   'host-release': {
     files: ['tests/browser/host-release.spec.ts'],
-    versions: [
-      '0.2.1-rc.2',
-      '0.2.1-rc.3',
-      '0.2.1-rc.4',
-      '0.2.1-rc.5',
-      '0.2.2-alpha.3',
-      '0.2.2-rc.1',
-      '0.2.2-rc.2',
-      '0.2.2-rc.3',
-      '0.2.2-rc.4',
-      '0.2.2-rc.5',
-      ...providerTestVersions,
-    ],
+    versions: testedDshVersions.slice(1),
     count: 1,
   },
 }
@@ -58,9 +47,9 @@ export const suites = {
 const hostReleaseTest =
   'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings'
 const hostReleaseTestName = (version) =>
-  version === '0.2.3-alpha.2'
+  version === '0.3.0-rc.1'
     ? 'native reload after the Connection transition preserves authentication and saved settings'
-    : version === '0.2.3-alpha.3'
+    : providerTestVersions.includes(version)
       ? 'native prompts across provider hosts preserve the original authentication and saved settings'
       : hostReleaseTest
 
@@ -177,53 +166,37 @@ export function requiredBrowserTestNames(version) {
     'target DSH boots at a non-loopback browser origin with Host settings access',
     'installed package and test gate boot full DSH without exposing native credentials',
     'official plugin settings persist through the guarded remote browser',
+    'workspace directory opens the native browse surface and creates a session',
     nativeDelegation
       ? 'native remote authorization issues sessions through real QR and pairing in separate browsers'
       : 'legacy remote login keeps password access and hides native device authorization',
   ]
   if (nativeDelegation)
     names.push(
+      'device lifecycle keeps native recognition, revocation and legacy session boundaries',
+      'device management UI uses the native directory and protects device sign-out',
       'delegated sessions preserve native HTTPS admission and expire both transports',
       'delegated sessions preserve absolute deadlines across proxy, policy reload and restart',
     )
-  if (version === '0.2.3-alpha.3')
+  if (version === '0.3.0-rc.4')
+    names.push(
+      'workspace directory stays in the browser on desktop loopback',
+      'workspace directory stays in the browser behind a TLS proxy',
+    )
+  if (nativeDelegation)
     names.push('public account sign-in uses the accepted preference and native permission lifetime')
   if (suites['host-release'].versions.includes(version)) names.push(hostReleaseTestName(version))
-  if (
-    [
-      '0.2.1-rc.3',
-      '0.2.1-rc.4',
-      '0.2.1-rc.5',
-      '0.2.2-alpha.3',
-      '0.2.2-rc.1',
-      '0.2.2-rc.2',
-      '0.2.2-rc.3',
-      '0.2.2-rc.4',
-      '0.2.2-rc.5',
-      ...providerTestVersions,
-    ].includes(version)
+  names.push(
+    `DSH ${version} exposes three native More menus, model controls and security behind a revocable remote session`,
   )
-    names.push(
-      `DSH ${version} exposes three native More menus, model controls and security behind a revocable remote session`,
-    )
-  if (
-    [
-      '0.2.2-alpha.3',
-      '0.2.2-rc.1',
-      '0.2.2-rc.2',
-      '0.2.2-rc.3',
-      '0.2.2-rc.4',
-      '0.2.2-rc.5',
-      ...providerTestVersions,
-    ].includes(version)
-  ) {
+  if (version !== testedDshVersions[0]) {
     for (const ingress of ['native-https', 'https-http-proxy'])
       for (const compression of ['default', 'none'])
         names.push(
           `native mux ${ingress} ${compression} preserves native compression, expiry and revocation`,
         )
     names.push(
-      version === '0.2.3-alpha.3'
+      nativeDelegation
         ? 'native LiveShare Start and Status preserve the public Origin through admission and reload'
         : 'native connection business Origin follows admission and survives configuration reload',
       'native resource caching retains asset and fallback ETags, immutable code and all session gates',
@@ -244,16 +217,7 @@ export function requiredBrowserTestNames(version) {
     )
   else if (['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4'].includes(version))
     names.push('native Search and Fetch billing preserves settings and credential boundaries')
-  else if (
-    [
-      '0.2.1-rc.2',
-      '0.2.1-rc.3',
-      '0.2.1-rc.4',
-      '0.2.1-rc.5',
-      '0.2.2-alpha.3',
-      '0.2.2-rc.1',
-    ].includes(version)
-  )
+  else if (['0.2.1-rc.5', '0.2.2-rc.1'].includes(version))
     names.push(
       `DSH ${version} native web search settings persist all three namespaces and credentials behind the remote session gate`,
     )
@@ -264,20 +228,10 @@ export function assertRegisteredCoverage(name, version, counts) {
   assert(testedDshVersions.includes(version), 'Unknown coverage target')
   assert(Object.hasOwn(suites, name), 'Unknown verification suite')
   const optional =
-    name === 'browser'
-      ? [
-          ...(version === '0.2.1-rc.1'
-            ? ['tests/browser/host-release.spec.ts', 'tests/browser/web-search-settings.spec.ts']
-            : []),
-          ...(['0.2.1-rc.1', '0.2.1-rc.2'].includes(version)
-            ? ['tests/browser/rc-navigation.spec.ts']
-            : []),
-          ...(['0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5'].includes(
-            version,
-          )
-            ? ['tests/browser/liveshare.spec.ts']
-            : []),
-        ].map((path) => join(project, path))
+    name === 'browser' && version === testedDshVersions[0]
+      ? ['host-release', 'liveshare'].map((file) =>
+          join(project, 'tests/browser', `${file}.spec.ts`),
+        )
       : []
 
   for (const path of counts.placeholderFiles)
@@ -375,6 +329,7 @@ async function run(command, args, env, log, signal) {
 
 export async function verifyPacked(options) {
   const version = options['dsh-version']
+  assertRuntimeTarget(version, 'primary', version)
   const source = resolve(options.archive)
   const entry = await lstat(source)
   assert(entry.isFile() && !entry.isSymbolicLink(), 'Archive must be a regular local file')

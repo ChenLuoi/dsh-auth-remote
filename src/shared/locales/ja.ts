@@ -23,6 +23,15 @@ export const ja = {
   delegationOneDay: '1日',
   delegationDays: '{days}日',
   delegationReadOnly: 'デバイスの承認はパスワードでログインしたセッションで利用できます。',
+  deviceLogoutTitle: '{name} からログアウト',
+  deviceLogoutVerify: '{name} のログアウトを認証',
+  deviceLogoutConfirm: 'デバイスからログアウト',
+  deviceLogoutPending: 'このデバイスからログアウトしています…',
+  deviceLogoutUnconfirmed: 'ログアウトを確認できませんでした。もう一度お試しください。',
+  deviceLogoutIdentificationRequired:
+    'このブラウザーが認識されてから、別のデバイスをログアウトしてください。',
+  deviceManagementUnregistered:
+    'このセッションをデバイス管理に登録するには、再度ログインしてください。',
 
   accountLoginTitle: 'DeepSeek にログイン',
   accountLoginStepOpen: '新しいタブで DeepSeek にログインしてください。',

@@ -7,33 +7,27 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { promisify } from 'node:util'
 import { expect } from '@playwright/test'
-import { dshVersion, project } from '../../scripts/runtime.mjs'
+import {
+  dshVersion,
+  prepareDshRuntime,
+  previousDshVersion,
+  project,
+  providerTestVersions,
+} from '../../scripts/runtime.mjs'
 import { AuthService } from '../../src/auth/service.js'
 import { sessionHash } from '../../src/auth/sessions.js'
 import { AuthStateStore } from '../../src/storage/store.js'
-import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
+import { AUTH_COOKIE, type MeResponse } from '../../src/shared/auth-contract.js'
 import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { nativeHttp } from '../helpers/native-http.js'
 import { clickThroughDshPrompts, launchBrowser, openDshSettings } from '../helpers/runtime.js'
 
 // Exercise adjacent supported runtime round trips without changing upstream identity.
-const previousVersions: Record<string, string> = {
-  '0.2.1-rc.2': '0.2.1-rc.1',
-  '0.2.1-rc.3': '0.2.1-rc.2',
-  '0.2.1-rc.4': '0.2.1-rc.3',
-  '0.2.1-rc.5': '0.2.1-rc.4',
-  '0.2.2-alpha.3': '0.2.1-rc.5',
-  '0.2.2-rc.1': '0.2.2-alpha.3',
-  '0.2.2-rc.2': '0.2.2-rc.1',
-  '0.2.2-rc.3': '0.2.2-rc.2',
-  '0.2.2-rc.4': '0.2.2-rc.3',
-  '0.2.2-rc.5': '0.2.2-rc.4',
-  '0.2.3-alpha.2': '0.2.2-rc.5',
-  '0.2.3-alpha.3': '0.2.3-alpha.2',
-}
-const previousVersion = previousVersions[dshVersion]
-const crossesConnectionChange = dshVersion === '0.2.3-alpha.2'
-const switchesProviderHosts = dshVersion === '0.2.3-alpha.3'
+const previousVersion = previousDshVersion(dshVersion)
+const isProvider = providerTestVersions.includes(dshVersion)
+const previousIsProvider = providerTestVersions.includes(previousVersion)
+const crossesConnectionChange = isProvider && !previousIsProvider
+const switchesProviderHosts = isProvider && previousIsProvider
 if (previousVersion)
   test(
     crossesConnectionChange
@@ -43,20 +37,12 @@ if (previousVersion)
         : 'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings',
     { timeout: 180_000 },
     async () => {
-      await promisify(execFile)(process.execPath, [join(project, 'scripts/prepare-test.mjs')], {
-        cwd: project,
-        env: {
-          ...process.env,
-          DSH_HOME: undefined,
-          DSH_TEST_BIN: undefined,
-          DSH_TEST_VERSION: previousVersion,
-        },
-      })
-      const previousDsh = join(
-        project,
-        '.cache/test-runtime',
+      const previousDsh = await prepareDshRuntime(
+        join(project, '.cache/test-runtime', previousVersion),
+        'auth-remote-previous-host-runtime',
         previousVersion,
-        'node_modules/.bin/dsh',
+        undefined,
+        'previous-host',
       )
       assert.equal(
         (await promisify(execFile)(previousDsh, ['--version'])).stdout.trim(),
@@ -193,7 +179,17 @@ if (previousVersion)
         ])
         assert.equal((await mutation.json()).result.ok, true)
         await expect(toggle).not.toBeChecked()
-        const before = await (await context.request.get(origin + '/auth-remote/me')).json()
+        const session = async (provider: boolean) => {
+          const response = await context.request.get(origin + '/auth-remote/me')
+          assert.equal(response.status(), 200)
+          const { deviceManagement, ...state }: MeResponse = await response.json()
+          assert.deepEqual(
+            deviceManagement,
+            provider ? { registration: 'unregistered', canLogout: false } : undefined,
+          )
+          return state
+        }
+        const before = await session(isProvider)
         if (delegated) assert.equal(before.activeSessions, 3)
         await settings.getByRole('button', { name: '关闭', exact: true }).click()
         if (delegated)
@@ -233,7 +229,7 @@ if (previousVersion)
         )
         await expect(toggle).not.toBeChecked()
         assert.deepEqual(
-          await (await context.request.get(origin + '/auth-remote/me')).json(),
+          await session(previousIsProvider),
           delegated ? { ...before, activeSessions: 1 } : before,
         )
         await server!.stop()
@@ -259,10 +255,8 @@ if (previousVersion)
           settings.getByRole('button', { name: '安全与登录', exact: true }),
         )
         await expect(toggle).not.toBeChecked()
-        const restored = await context.request.get(origin + '/auth-remote/me')
-        assert.equal(restored.status(), 200)
         assert.deepEqual(
-          await restored.json(),
+          await session(isProvider),
           delegated ? { ...before, activeSessions: 2 } : before,
         )
         if (delegated) {

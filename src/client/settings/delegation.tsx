@@ -9,7 +9,7 @@ import {
   isDelegatedSessionDays,
   type DelegatedSessionDays,
 } from '../../shared/delegation.js'
-import { authRequest, SettingsFailure } from './api.js'
+import { authRequest, newRequestId, SettingsFailure } from './api.js'
 import {
   CancelButton,
   OperationError,
@@ -54,14 +54,6 @@ interface Gesture {
 
 interface Result {
   result: unknown
-}
-
-function newRequestId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6]! & 15) | 64
-  bytes[8] = (bytes[8]! & 63) | 128
-  const value = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
-  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`
 }
 
 function AuthorizeDevice({

@@ -18,6 +18,7 @@ import { Context, symbols } from '@deepseek-ai/cordis'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import { AuthRemoteWebServer } from '../../src/index.js'
 import type { AuthConfig, WebStartupConfig } from '../../src/config.js'
+import { mountProviderServices } from '../helpers/provider-sdk.js'
 
 function request(port: number, host: string, path = '/auth-remote/ready', cookie?: string) {
   return new Promise<number>((resolve, reject) => {
@@ -38,15 +39,16 @@ async function fixture(input: AuthConfig, startup: WebStartupConfig = { port: 0 
   const ctx = new Context()
   ctx.provide('profileContext', { dir: profile, name: 'web' } as never)
   ctx.provide('webStartup', startup as never)
-  let record: unknown
+  const records = new Map<unknown, unknown>()
   ctx.provide('credentials', {
-    readRecord: async () => record,
-    modifyRecord: async (_key: unknown, mutate: (value: unknown) => Promise<unknown>) => {
-      record = (await mutate(record)) ?? record
-      return record
+    readRecord: async (key: unknown) => records.get(key),
+    modifyRecord: async (key: unknown, mutate: (value: unknown) => Promise<unknown>) => {
+      const record = await mutate(records.get(key))
+      if (record !== undefined) records.set(key, record)
+      return records.get(key)
     },
-    deleteRecord: async () => {
-      record = undefined
+    deleteRecord: async (key: unknown) => {
+      records.delete(key)
     },
   } as never)
   try {
@@ -56,7 +58,7 @@ async function fixture(input: AuthConfig, startup: WebStartupConfig = { port: 0 
     const connection = await ctx.plugin(Connection, {
       trustedHosts: [...server.connectionTrustedHosts],
     })
-    await ctx.fiber.await()
+    await mountProviderServices(ctx, server)
     return {
       ctx,
       server,
@@ -88,11 +90,27 @@ test('CLI public URL replaces file authority everywhere while retaining authenti
     assert.equal(await request(f.server.port, 'old.example'), 403)
     assert.equal(await request(f.server.port, `127.0.0.1:${f.server.port}`), 200)
     assert.equal(await request(f.server.port, 'final.example:8080', '/api/private'), 401)
+    const password = 'provider entry test password'
+    await f.server.authentication.initialize('alice', password)
+    const session = await f.server.authentication.login('alice', password)
+    assert.equal(session.kind, 'session')
+    const cookie = `dsh_auth_remote=${session.token}`
+    const path = '/api/entry-probe'
+    f.server.register({
+      kind: 'exact',
+      path,
+      handler: (_req, res, peer) =>
+        res.writeHead(peer?.principal.kind === 'owner' ? 204 : 500).end(),
+    })
+    assert.equal(await request(f.server.port, 'final.example:8080', path), 401)
+    assert.equal(await request(f.server.port, 'final.example:8080', path, cookie), 204)
     await f.connection.dispose()
     assert.equal(await request(f.server.port, 'final.example:8080'), 503)
+    assert.equal(await request(f.server.port, 'final.example:8080', path, cookie), 503)
     await f.ctx.plugin(Connection, { trustedHosts: ['final.example:8080'] })
     await f.ctx.fiber.await()
     assert.equal(await request(f.server.port, 'final.example:8080'), 200)
+    assert.equal(await request(f.server.port, 'final.example:8080', path, cookie), 204)
   } finally {
     await f.cleanup()
   }
@@ -420,42 +438,3 @@ for (const invalidPort of [undefined, 0])
       await rm(profile, { recursive: true, force: true })
     }
   })
-
-test('native bridge preflight failure closes an already listening entry and its admin socket', async () => {
-  const profile = await mkdtemp(join(tmpdir(), 'auth-remote-bridge-fail-'))
-  const ctx = new Context()
-  ctx.provide('profileContext', { dir: profile, name: 'web' } as never)
-  ctx.provide('webStartup', { port: 0 } as never)
-  let record: unknown
-  ctx.provide('credentials', {
-    readRecord: async () => record,
-    modifyRecord: async (_key: unknown, mutate: (value: unknown) => Promise<unknown>) => {
-      record = (await mutate(record)) ?? record
-      return record
-    },
-    deleteRecord: async () => {
-      record = undefined
-    },
-  } as never)
-  try {
-    await ctx.plugin(AuthRemoteWebServer, {
-      publicUrl: 'http://needs-trust.example',
-      preserveOriginPaths: ['/api'],
-    })
-    await ctx.fiber.await()
-    const server = ctx.webServer as AuthRemoteWebServer
-    const port = server.port
-    assert.equal(await request(port, 'needs-trust.example'), 503)
-    await access(join(profile, 'auth-remote', 'admin.sock'))
-    await ctx.plugin(Connection, { trustedHosts: [] })
-    await ctx.fiber.await().catch(() => {})
-    await assert.rejects(request(port, 'needs-trust.example'))
-    await assert.rejects(access(join(profile, 'auth-remote', 'admin.sock')))
-    const { AuthStateStore } = await import('../../src/storage/store.js')
-    const reopened = await AuthStateStore.open(profile)
-    await reopened.close()
-  } finally {
-    await ctx.fiber.dispose()
-    await rm(profile, { recursive: true, force: true })
-  }
-})

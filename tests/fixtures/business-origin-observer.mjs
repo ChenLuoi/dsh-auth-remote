@@ -10,7 +10,7 @@ export function apply(ctx) {
   const { version } = runtime('@deepseek-ai/dsh-experimental-liveshare/package.json')
   const paths = [
     '/api/liveshare.ownerLoginStart',
-    version === '0.2.3-alpha.3'
+    ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4'].includes(version)
       ? '/api/liveshare.ownerLoginStatus'
       : '/api/liveshare.ownerLoginRedeem',
   ]

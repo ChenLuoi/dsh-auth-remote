@@ -36,7 +36,11 @@ export function goToLogin(reason: LoginReason = 'expired'): void {
   loginNavigation.go(reason)
 }
 
-export async function authRequest<T>(path: string, body?: Record<string, unknown>): Promise<T> {
+export async function authRequest<T>(
+  path: string,
+  body?: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(path, {
     method: body === undefined ? 'GET' : 'POST',
     ...(body === undefined
@@ -44,6 +48,7 @@ export async function authRequest<T>(path: string, body?: Record<string, unknown
       : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     credentials: 'same-origin',
     cache: 'no-store',
+    ...(signal ? { signal } : {}),
   })
   const value: unknown = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -78,6 +83,10 @@ export function settingsError(error: unknown): SettingsMessage {
       return { key: 'settingsErrorTotpRequired' }
     case 'unauthorized':
       return { key: 'errorUnauthorized' }
+    case 'device_not_identified':
+      return { key: 'deviceLogoutIdentificationRequired' }
+    case 'device_logout_unconfirmed':
+      return { key: 'deviceLogoutUnconfirmed' }
     default:
       return { key: error.status === 503 ? 'errorServiceUnavailable' : 'errorGeneric' }
   }
@@ -89,8 +98,20 @@ export function isUnauthorized(error: unknown): boolean {
 
 export type AccountStatus = MeResponse
 
-export async function accountOverview(): Promise<AccountStatus> {
-  const value = await authRequest<Partial<AccountStatus> | null>('/auth-remote/me')
+export function newRequestId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6]! & 15) | 64
+  bytes[8] = (bytes[8]! & 63) | 128
+  const value = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`
+}
+
+export async function accountOverview(signal?: AbortSignal): Promise<AccountStatus> {
+  const value = await authRequest<Partial<AccountStatus> | null>(
+    '/auth-remote/me',
+    undefined,
+    signal,
+  )
   if (
     !value ||
     typeof value.username !== 'string' ||

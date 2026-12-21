@@ -3,9 +3,10 @@ import { Service, type Context } from '@deepseek-ai/cordis'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename } from 'node:path'
-import { assertWebServerCompatibility } from './adapters/dsh/compatibility.js'
+import { assertWebServerCompatibility, hasDeviceHubBundle } from './adapters/dsh/compatibility.js'
 import { installConnectionProvider } from './adapters/dsh/connection-provider.js'
 import { RemoteDelegation } from './adapters/dsh/remote-delegation.js'
+import { AuthDeviceHub } from './adapters/dsh/device-hub.js'
 import { installAuthenticatedHostCapability } from './adapters/dsh/browser-capability.js'
 import { installLiveShareOrigin } from './adapters/dsh/liveshare.js'
 import { DshReadiness, watchConnection } from './adapters/dsh/readiness.js'
@@ -98,7 +99,8 @@ export class AuthRemoteWebServer extends GuardedWebServer {
   }
 
   override async [Service.init](): Promise<void> {
-    const profile = this.ctx.get('profileContext') as { dir?: string; name?: string } | undefined
+    const profile = this.ctx.get('profileContext') as
+      { dir?: string; name?: string; installAnchor?: string } | undefined
     if (!profile?.dir) throw new Error('dsh-auth-remote: profileContext is required for storage')
     const profileName = profile.name ?? basename(profile.dir)
     let readiness: DshReadiness | undefined
@@ -117,7 +119,10 @@ export class AuthRemoteWebServer extends GuardedWebServer {
       const auth = new AuthService(
         store,
         { requireTotp: this.pending.requireTotp, sessionHours: this.pending.sessionHours },
-        { allowDelegated: this.hasConnectionProvider },
+        {
+          allowDelegated: this.hasConnectionProvider,
+          registerDevices: hasDeviceHubBundle(profile.installAnchor, this.pending.version),
+        },
       )
       await auth.enforceCurrentPolicy()
       this.stateStore = store
@@ -127,14 +132,18 @@ export class AuthRemoteWebServer extends GuardedWebServer {
       await outsideHmrTransaction(this.ctx, () => super[Service.init]())
       const port = this.port
       if (port === undefined) throw new Error('auth-remote: listener has not bound a port')
+      const protocol = listenerProtocol(this)
       this.resolvedConfig = finalizeAuthConfig(this.pending, {
         host: this.host,
         port,
-        protocol: listenerProtocol(this),
+        protocol,
       })
       this.setOriginPolicy(this.resolved.originPolicy)
       const carriers = new AuthConnections(store, auth)
       connections = carriers
+      const devices = this.hasConnectionProvider
+        ? new AuthDeviceHub(this.ctx, auth, store, carriers, protocol === 'https:')
+        : undefined
       readiness = new DshReadiness(
         this,
         this.resolved,
@@ -142,7 +151,12 @@ export class AuthRemoteWebServer extends GuardedWebServer {
           if (connections) void connections.closeAll()
         },
         (connection, ctx) => {
-          const restoreProvider = installConnectionProvider(connection, auth, carriers)
+          const restoreProvider = installConnectionProvider(
+            connection,
+            auth,
+            carriers,
+            devices && ((session, peer) => devices.bind(session, peer)),
+          )
           try {
             const delegation = new RemoteDelegation(ctx, this, auth, store, carriers)
             return () => {
@@ -158,8 +172,17 @@ export class AuthRemoteWebServer extends GuardedWebServer {
           }
         },
       )
-      this.switchGate.set(new AuthGate(this.resolved, store, auth, readiness, connections))
-      new AuthRoutes(auth, profileName, this.hasConnectionProvider).install(this)
+      this.switchGate.set(
+        new AuthGate(
+          this.resolved,
+          store,
+          auth,
+          readiness,
+          connections,
+          () => devices?.admissionSafe() ?? true,
+        ),
+      )
+      new AuthRoutes(auth, profileName, this.hasConnectionProvider, devices).install(this)
       accountLogin = new ManualAccountLogin(this.ctx, auth, store, this.pending.version, () =>
         this.pending.manualAccountLogin.get(),
       )

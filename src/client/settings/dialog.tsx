@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type JSX } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type JSX } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import {
   goToLogin,
@@ -129,23 +129,29 @@ export function useSecurityOperation() {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
   const [message, setMessage] = useState<SettingsMessage | null>(null)
-  async function run<T>(operation: () => Promise<T>, done: (result: T) => void) {
-    if (running.current) return
-    running.current = true
-    setBusy(true)
-    setMessage(null)
-    const release = holdLoginRedirect(30_000)
-    try {
-      done(await operation())
-    } catch (error) {
-      if (isUnauthorized(error)) goToLogin()
-      else setMessage(settingsError(error))
-    } finally {
-      release()
-      running.current = false
-      setBusy(false)
-    }
-  }
+  const run = useCallback(
+    async <T,>(operation: () => Promise<T>, done: (result: T) => void, signal?: AbortSignal) => {
+      if (running.current) return
+      running.current = true
+      setBusy(true)
+      setMessage(null)
+      const release = holdLoginRedirect(30_000)
+      try {
+        const result = await operation()
+        if (!signal?.aborted) done(result)
+      } catch (error) {
+        if (!signal?.aborted) {
+          if (isUnauthorized(error)) goToLogin()
+          else setMessage(settingsError(error))
+        }
+      } finally {
+        release()
+        running.current = false
+        if (!signal?.aborted) setBusy(false)
+      }
+    },
+    [],
+  )
   return { busy, message, setMessage, run }
 }
 

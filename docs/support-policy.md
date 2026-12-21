@@ -2,9 +2,9 @@
 
 [简体中文](support-policy.zh-CN.md)
 
-Last updated 2026-11-30. This policy distinguishes exact support declarations, acceptance and technical admission. Published npm `0.4.0` supports twelve exact hosts. Published npm `0.4.1` adds DSH `0.2.3-alpha.3` as its thirteenth target. See the [support history](support-history.md#plugin-0.4.1).
+Last updated 2026-12-21. This policy distinguishes exact support declarations, acceptance and technical admission. Published npm `0.4.0` supports twelve exact hosts. Published npm `0.4.1` adds DSH `0.2.3-alpha.3` as its thirteenth target. See the [support history](support-history.md#plugin-0.4.1).
 
-DSH `0.2.3-alpha.2` and `0.2.3-alpha.3` require Node `^24.22.3 || >=26.13.1`. Release verification uses Node `24.22.3`. The npm startup failure on DSH `0.2.3-alpha.1` is an upstream issue with no positive support or retirement entry.
+DSH `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4` require Node `^24.22.3 || >=26.13.1`. Release verification uses Node `24.22.3`. The npm startup failure on DSH `0.2.3-alpha.1` is an upstream issue with no positive support or retirement entry.
 
 ## Support states and runtime admission
 
@@ -12,41 +12,55 @@ DSH `0.2.3-alpha.2` and `0.2.3-alpha.3` require Node `^24.22.3 || >=26.13.1`. Re
 | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Supported                                                                              | Maintain promised features and block release on failed exact-version verification                          | Run after necessary technical checks                                                              |
 | Legacy, including an elapsed window without actual retirement                          | Continue promised features, compatibility regression and security fixes; verification still blocks release | Run after technical checks, with maintenance dates and migration guidance                         |
+| Installation compatibility                                                             | Retain required adapters, dependency declarations and admission with zero per-version testing              | Run after technical checks and report that full verification is absent                            |
 | Explicitly retired in a plugin release                                                 | Remove that release's current support commitment and continuing matrix; retain historical evidence         | May run with a warning if all necessary contracts remain; admission is not verified compatibility |
 | Necessary API/behavior missing, necessary adaptation removed, or security check failed | Do not claim support                                                                                       | Refuse protected business service and provide an upgrade or last-compatible-plugin path           |
 | Unassessed old or future release                                                       | No exact support commitment                                                                                | Apply technical checks; successful startup does not add support                                   |
 
 `dsh.compatibility.dshReleases` records exact support declarations. `engines.dsh`, the WebServer peer and runtime checks express technical admission: `>=0.2.1-alpha.3`, including prereleases, together with package identity and required API checks. Calendar dates and maintenance-only retirement must not mechanically raise that floor. The six DSH releases retired in `0.3.1` have last supporting plugin `0.2.0`; the [support history](support-history.md) preserves their exact records.
 
-The candidate keeps native Token/Cookie bridging on exactly `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`, `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`. Every other valid version admitted by the technical floor requires the Connection provider. WebServer and Connection must resolve to the native packages of the same exact version in the profile and provide the required service APIs. Protected business admission stays closed while checks fail or required services are withdrawn. Versions that lack an exact declaration or retirement record remain unverified. The provider enables native QR and pairing on `0.2.3-alpha.2` and `0.2.3-alpha.3`.
+The candidate keeps native Token/Cookie bridging on exactly `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5`, `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`. Every other valid version admitted by the technical floor requires the Connection provider. WebServer and Connection must resolve to the native packages of the same exact version in the profile and provide the required service APIs. Protected business admission stays closed while checks fail or required services are withdrawn. Versions that lack an exact declaration or retirement record remain unverified. The published `0.4.1` record includes native QR and pairing on `0.2.3-alpha.2` and `0.2.3-alpha.3`.
 
 Diagnostics belong in startup logs, before protected service is offered: legacy dates and migration guidance, or the absence of a current support commitment for an admitted unverified/retired release. A process should emit each exact-version/state warning at most once, including across HMR. Diagnostics do not change authentication, login dialogs, request authorization or CLI JSON.
 
-## Current maintenance schedule
+## Candidate commitments and planned retirement
+
+| Commitment                                         | Exact DSH versions                                                                 |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Complete verification with planned retirement      | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5` |
+| Complete verification with normal support          | `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`                             |
+| Installation compatibility with planned retirement | `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`            |
+| Installation compatibility                         | `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`                 |
+
+The development default and planned migration host is `0.3.0-rc.4` with a verified matching plugin. The planned announcement addresses migration to newer authentication and device management interfaces. The formal announcement establishes day D in Asia/Shanghai. Eligibility begins at 00:00 local time 14 calendar days later. For an announcement on 2026-12-19, that gives 2027-01-02. The window has yet to start. After the announcement, the six complete targets become Legacy and retain release-blocking verification. The five installation-tier targets keep their installation commitment with zero per-version checks. Candidate acceptance and actual retirement each require their own verification. The next plugin update after eligibility handles actual retirement in a separate release task, with its own approval and evidence records.
+
+The announcement preparation records the affected exact versions, matching migration archive, rollback procedure, day D and the resulting earliest eligibility date. Set D when the formal announcement is issued. Rehearse profile migration and preserve the matching backout archive and data first. See the [deployment guide](deployment.md#backup-recovery-and-changes).
+
+## Published maintenance records
 
 Published `0.3.6` explicitly retires maintenance of `0.2.1-alpha.3`, `0.2.1-alpha.4` and `0.2.1-alpha.5`. Their original legacySince=2026-10-28, windowDays=14 and eligibleRetirement=2026-11-11 (Asia/Shanghai) are not reset. effectivePlugin=`0.3.6`, lastSupportedPlugin=`0.3.5`, retiredOn=2026-11-13 (preparation date; record the actual registry timestamp separately). Publication makes the new release’s withdrawal effective; dates never change old installed behavior. All eight remaining hosts stay in complete release-blocking verification. Version `0.4.0` keeps the existing maintenance record and verifies its twelve supported hosts.
 
-| Exact DSH release | Maintenance state                                                  | Legacy since | Window in calendar days | Earliest eligible retirement |
-| ----------------- | ------------------------------------------------------------------ | ------------ | ----------------------- | ---------------------------- |
-| `0.2.1-alpha.3`   | Maintenance retired in published `0.3.6`; last support `0.3.5`     | 2026-10-28   | 14                      | 2026-11-11                   |
-| `0.2.1-alpha.4`   | Maintenance retired in published `0.3.6`; last support `0.3.5`     | 2026-10-28   | 14                      | 2026-11-11                   |
-| `0.2.1-alpha.5`   | Maintenance retired in published `0.3.6`; last support `0.3.5`     | 2026-10-28   | 14                      | 2026-11-11                   |
-| `0.2.1-rc.1`      | Supported                                                          | —            | —                       | Not announced                |
-| `0.2.1-rc.2`      | Supported                                                          | —            | —                       | Not announced                |
-| `0.2.1-rc.3`      | Supported                                                          | —            | —                       | Not announced                |
-| `0.2.1-rc.4`      | Supported                                                          | —            | —                       | Not announced                |
-| `0.2.1-rc.5`      | Supported; added in `0.3.3`                                        | —            | —                       | Not announced                |
-| `0.2.2-alpha.2`   | Retired in `0.3.4`; upstream failure exception                     | 2026-11-05   | 0                       | 2026-11-05                   |
-| `0.2.2-alpha.3`   | Supported                                                          | —            | —                       | Not announced                |
-| `0.2.2-rc.1`      | Supported                                                          | —            | —                       | Not announced                |
-| `0.2.2-rc.2`      | Supported. Recommended for historical `0.3.6`                      | —            | —                       | Not announced                |
-| `0.2.2-rc.3`      | Supported since `0.3.7`                                            | —            | —                       | Not announced                |
-| `0.2.2-rc.4`      | Supported since `0.3.7`                                            | —            | —                       | Not announced                |
-| `0.2.2-rc.5`      | Development default and recommended migration host (RC prerelease) | —            | —                       | Not announced                |
-| `0.2.3-alpha.2`   | Supported since `0.4.0`; native device authorization               | —            | —                       | Not announced                |
-| `0.2.3-alpha.3`   | Introduced in `0.4.1` with native device authorization             | —            | —                       | Not announced                |
+| Exact DSH release | Maintenance state                                                      | Legacy since | Window in calendar days | Earliest eligible retirement |
+| ----------------- | ---------------------------------------------------------------------- | ------------ | ----------------------- | ---------------------------- |
+| `0.2.1-alpha.3`   | Maintenance retired in published `0.3.6`; last support `0.3.5`         | 2026-10-28   | 14                      | 2026-11-11                   |
+| `0.2.1-alpha.4`   | Maintenance retired in published `0.3.6`; last support `0.3.5`         | 2026-10-28   | 14                      | 2026-11-11                   |
+| `0.2.1-alpha.5`   | Maintenance retired in published `0.3.6`; last support `0.3.5`         | 2026-10-28   | 14                      | 2026-11-11                   |
+| `0.2.1-rc.1`      | Supported                                                              | —            | —                       | Not announced                |
+| `0.2.1-rc.2`      | Supported                                                              | —            | —                       | Not announced                |
+| `0.2.1-rc.3`      | Supported                                                              | —            | —                       | Not announced                |
+| `0.2.1-rc.4`      | Supported                                                              | —            | —                       | Not announced                |
+| `0.2.1-rc.5`      | Supported; added in `0.3.3`                                            | —            | —                       | Not announced                |
+| `0.2.2-alpha.2`   | Retired in `0.3.4`; upstream failure exception                         | 2026-11-05   | 0                       | 2026-11-05                   |
+| `0.2.2-alpha.3`   | Supported                                                              | —            | —                       | Not announced                |
+| `0.2.2-rc.1`      | Supported                                                              | —            | —                       | Not announced                |
+| `0.2.2-rc.2`      | Supported. Recommended for historical `0.3.6`                          | —            | —                       | Not announced                |
+| `0.2.2-rc.3`      | Supported since `0.3.7`                                                | —            | —                       | Not announced                |
+| `0.2.2-rc.4`      | Supported since `0.3.7`                                                | —            | —                       | Not announced                |
+| `0.2.2-rc.5`      | Published 0.4.1 development default and migration host (RC prerelease) | —            | —                       | Not announced                |
+| `0.2.3-alpha.2`   | Supported since `0.4.0`; native device authorization                   | —            | —                       | Not announced                |
+| `0.2.3-alpha.3`   | Introduced in `0.4.1` with native device authorization                 | —            | —                       | Not announced                |
 
-Migrate to DSH `0.2.2-rc.5` with plugin `0.4.1` from npm or its verified release archive. This host is an upstream RC prerelease. Last-supporting plugin `0.3.5` is published and available, with original archive SHA-256 `9d5d1cab4017112251aa3864f5e27ff28739d27136eef7440080c5969d52be34`. Keep that archive and a complete data backup, and rehearse in an independent profile. Rollback must restore matching host, plugin, configuration and complete data backup; old hosts are not promised to read new data. See the [deployment guide](deployment.md#backup-recovery-and-changes).
+For migration with the published archive, use DSH `0.2.2-rc.5` with plugin `0.4.1` from npm or its verified release archive. This host is an upstream RC prerelease. Last-supporting plugin `0.3.5` is published and available, with original archive SHA-256 `9d5d1cab4017112251aa3864f5e27ff28739d27136eef7440080c5969d52be34`. Keep that archive and a complete data backup, and rehearse in an independent profile. Rollback must restore matching host, plugin, configuration and complete data backup; old hosts are not promised to read new data. See the [deployment guide](deployment.md#backup-recovery-and-changes).
 
 <a id="upstream-failure-exception"></a>
 
@@ -56,7 +70,7 @@ On 2026-11-05 (Asia/Shanghai), development explicitly approved withdrawing suppo
 
 Fresh installation resolves the host's `~4.0.6-alpha.1` Cordis range to `4.0.6-alpha.2`. The shipped `@deepseek-ai/dsh-app-boot@0.2.2-alpha.2` global `internal/update` callback expects `(config, noSave, next)`, while the new Core supplies `(config, next)`. Native settings writes fail with `next is not a function`, including welcome-notice acknowledgement without this plugin installed. The original SDK combination succeeds. The CI run `41807651546` / browser job `126499190719` and isolated native reproduction establish the failure; old passing reports apply only to their original dependency composition. This exception reflects a reproduced native failure, not the Alpha label or test duration.
 
-The historical migration recommendation on 2026-11-05 was DSH `0.2.2-alpha.3`, which uses the matching callback contract. Registry archives/integrities for that host and last historically supporting plugin `0.3.3` were checked that day, separately from the then-required final `0.3.4` artifact acceptance. Downgrading the plugin does not repair the host, and the old declaration is not a fresh-install recommendation. The current recommendation above is DSH `0.2.2-rc.5` with plugin `0.4.1`; follow the [deployment guide](deployment.md) for complete backups and independent-profile rehearsal, using the published npm version or its verified archive.
+The historical migration recommendation on 2026-11-05 was DSH `0.2.2-alpha.3`, which uses the matching callback contract. Registry archives/integrities for that host and last historically supporting plugin `0.3.3` were checked that day, separately from the then-required final `0.3.4` artifact acceptance. Downgrading the plugin does not repair the host, and the old declaration is not a fresh-install recommendation. For the published npm package, the recommended migration host is DSH `0.2.2-rc.5` with plugin `0.4.1`; follow the [deployment guide](deployment.md) for complete backups and independent-profile rehearsal, using the published npm version or its verified archive.
 
 The `0.3.4` change removed `0.2.2-alpha.2` from exact declarations and positive CI targets while retaining the other nine targets; `0.3.5` adds `0.2.2-rc.1` for ten. Keep all shared adaptations/security checks and independent retired `0.2.1-alpha.2` refusal verification. Technical admission remains `>=0.2.1-alpha.3` with identity/API checks and an explicit retired-version warning. This change makes no blanket startup refusal or native settings repair claim. The profile must still independently disable the native webserver.
 
@@ -86,7 +100,7 @@ The general legacy window is **14 calendar days**. Development must explicitly a
 
 Dates use `Asia/Shanghai`. Eligibility starts at local 00:00 on `legacySince + windowDays`: 2026-10-19 + 14 days = 2026-11-02; + 21 days = 2026-11-09. These are announced dates, not elapsed time since a user's installation, upstream release or plugin publication. An elapsed window grants eligibility for a later retirement release; it neither retires the version automatically nor requires retirement in the immediately following plugin release. Installed behavior never changes because the date passes.
 
-Alpha releases of a base version follow its **entire RC release line**. While any RC remains normally supported, associated alphas do not automatically become legacy. When the last normally supported RC enters legacy, associated alphas without an independent announcement enter together and share its deadline. The independent 2026-10-28 announcement above overrides this default for `0.2.1-alpha.3`, `0.2.1-alpha.4` and `0.2.1-alpha.5`. Historical independent capability-boundary exceptions for `0.2.1-alpha.1` and `0.2.1-alpha.2` keep the announced 21-day dates; a later RC does not reset them.
+Keep the RCs from `0.2.1-rc.5` onward that have yet to retire and all subsequent stable releases. Accumulate every Alpha published since the most recent RC or stable release. Remove an Alpha from complete verification only when official npm packages, exact tags and change ancestry establish coverage by a new RC or stable release. Keep uncovered branches and unresolved versions in the matrix. Test-tier changes begin no retirement window. Earlier independent announcements retain their recorded 14-day and 21-day windows.
 
 ## Add exact-version support
 
@@ -116,7 +130,7 @@ An installed plugin must not retire versions by calendar timer. A scheduled CI r
 
 ## Verification and delivery rules
 
-Every pull request and main-branch check retains static, unit, integration and all-supported-release CLI/install smoke. The ordinary plan is permitted only for the explicit low-risk whitelist; source, shared behavior, dependencies, support documents, build/package/consumer mechanisms, unknown paths and uncertain diffs require full verification. Weekly verification at Monday 00:00 UTC (08:00 Asia/Shanghai), manual runs and releases use the full exact-version matrix. The candidate requires thirteen complete CLI/browser/smoke targets in both ordinary and full, for 39 positive coverage keys. Full also requires independent `0.2.1-alpha.2` technical refusal, for 40 total keys. Only validated plugin `0.3.6` full/releases also require three maintenance-retirement targets; ordinary and other plugin versions expect that job to skip. These three CLI/HTTP checks do not restore full support.
+Every pull request and main-branch check retains static, unit, integration and all-supported-release CLI/install smoke. The ordinary plan is permitted only for the explicit low-risk whitelist; source, shared behavior, dependencies, support documents, build/package/consumer mechanisms, unknown paths and uncertain diffs require full verification. Weekly verification at Monday 00:00 UTC (08:00 Asia/Shanghai), manual runs and releases use the full exact-version matrix. The candidate requires ten complete CLI, browser and smoke targets, yielding 30 positive coverage keys. Published `0.4.1` retains its original thirteen-host acceptance. Independent retirement checks remain part of their approved historical releases.
 
 The candidate verification covers the stock Web bundle on Linux with Node `24.22.3` and Playwright Chromium. It excludes desktop, experimental script/style isolation, voice cloud services, real external accounts and production Relay. Browser fixtures cover the native viewer and business Origin boundaries separately from full sharing workflows.
 

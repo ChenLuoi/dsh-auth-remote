@@ -13,10 +13,43 @@ import {
   assertConnectionCompatibility,
   assertWebServerCompatibility,
   connectionProtocol,
+  hasDeviceHubBundle,
   SUPPORTED_DSH_RANGE,
 } from '../../src/adapters/dsh/compatibility.js'
 
 const require = createRequire(import.meta.url)
+
+test('fresh device registration requires the WebApp-declared same-version Hub package', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'auth-remote-hub-identity-'))
+  const anchor = join(directory, 'package.json')
+  const version = '0.3.0-rc.4'
+  const web = '@deepseek-ai/dsh-web-app'
+  const hub = '@deepseek-ai/dsh-device-hub'
+  async function manifest(name: string, release: string, dependencies?: Record<string, string>) {
+    const path = join(directory, 'node_modules', name)
+    await mkdir(path, { recursive: true })
+    await writeFile(
+      join(path, 'package.json'),
+      JSON.stringify({ name, version: release, dependencies }),
+    )
+  }
+  try {
+    await manifest(hub, version)
+    await manifest(web, version)
+    assert.equal(hasDeviceHubBundle(anchor, version), false)
+    await manifest(web, version, { [hub]: '0.3.0-rc.1' })
+    assert.equal(hasDeviceHubBundle(anchor, version), false)
+    await manifest(web, version, { [hub]: version })
+    await manifest(hub, '0.3.0-rc.1')
+    assert.equal(hasDeviceHubBundle(anchor, version), false)
+    await manifest(hub, version)
+    assert.equal(hasDeviceHubBundle(anchor, version), true)
+    assert.equal(hasDeviceHubBundle(anchor, '0.2.2-rc.5'), false)
+    assert.equal(hasDeviceHubBundle(undefined, version), false)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
 
 test('declared compatible DSH releases match the exact runtime targets', () => {
   const manifest = require('../../package.json')
@@ -39,6 +72,15 @@ test('DSH loader peer range and runtime gate admit upgrades, including prereleas
     assert(typeof range === 'string')
     assert(semver.subset(range, SUPPORTED_DSH_RANGE, loaderSemver))
     assert(semver.subset(SUPPORTED_DSH_RANGE, range, loaderSemver))
+    for (const version of [
+      '0.3.0-alpha.1',
+      '0.3.0-rc.1',
+      '0.3.0-rc.2',
+      '0.3.0-rc.3',
+      '0.3.0-rc.4',
+    ]) {
+      assert.equal(semver.satisfies(version, range), true, version)
+    }
   }
   // DSH preflight explicitly includes prereleases. These future examples test
   // version admission only, not the compatibility of unreleased host APIs.
@@ -80,15 +122,17 @@ test('DSH loader peer range and runtime gate admit upgrades, including prereleas
 })
 
 test('forward version admission still rejects missing native authentication capabilities', () => {
-  const methods = ['authenticatedUrl', 'authorizeIndex', 'requestRejection']
-  for (const missing of methods) {
-    const connection = Object.fromEntries(
-      methods.filter((method) => method !== missing).map((method) => [method, () => {}]),
-    ) as unknown as HostConnectionHandle
-    assert.throws(() => assertConnectionCompatibility(connection), {
-      message: `auth-remote: Connection lacks ${missing}`,
-    })
-  }
+  const assertConnection = (input: unknown) =>
+    assertConnectionCompatibility(input as HostConnectionHandle)
+  assert.throws(() => assertConnection({}), /lacks the authentication provider registry/u)
+  assert.throws(
+    () => assertConnection({ authentication: { register() {} } }),
+    /lacks the authentication provider registry/u,
+  )
+  assert.throws(
+    () => assertConnection({ authentication: { register() {}, authenticate() {} } }),
+    /lacks createPeer/u,
+  )
 })
 
 test('retirement classification is independent of the protocol and the actual SDK identity', () => {
@@ -102,14 +146,13 @@ test('retirement classification is independent of the protocol and the actual SD
     assert.equal(connectionProtocol(version), 'provider')
   }
   const available = {
-    authenticatedUrl() {},
-    authorizeIndex() {},
-    requestRejection() {},
+    authentication: { register() {}, authenticate() {} },
+    createPeer() {},
   } as unknown as HostConnectionHandle
-  assert.equal(assertConnectionCompatibility(available), '0.2.2-rc.5')
+  assert.equal(assertConnectionCompatibility(available), '0.3.0-rc.4')
   assert.throws(
     () => assertConnectionCompatibility(available, undefined, '0.2.2-rc.4'),
-    /Connection 0\.2\.2-rc\.5 and WebServer 0\.2\.2-rc\.4/u,
+    /Connection 0\.3\.0-rc\.4 and WebServer 0\.2\.2-rc\.4/u,
   )
 })
 

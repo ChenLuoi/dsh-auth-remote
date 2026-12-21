@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { access, lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
@@ -5,29 +6,54 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const project = resolve(fileURLToPath(new URL('..', import.meta.url)))
-export const testedDshVersions = [
-  '0.2.1-rc.1',
-  '0.2.1-rc.2',
-  '0.2.1-rc.3',
-  '0.2.1-rc.4',
-  '0.2.1-rc.5',
-  '0.2.2-alpha.3',
-  '0.2.2-rc.1',
-  '0.2.2-rc.2',
-  '0.2.2-rc.3',
-  '0.2.2-rc.4',
-  '0.2.2-rc.5',
-  '0.2.3-alpha.2',
-  '0.2.3-alpha.3',
-]
-export const providerTestVersions = ['0.2.3-alpha.2', '0.2.3-alpha.3']
+
+/** Input is an explicitly reviewed list of published versions and proven coverage relations. */
+export function selectDshVerificationReleases(releases) {
+  const selected = new Set()
+  const alphas = new Set()
+  const seen = new Set()
+  for (const { version, retired = false, coveredAlphas = [] } of releases) {
+    const release =
+      /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(alpha|rc)\.(?:0|[1-9]\d*))?$/u.exec(
+        version,
+      )
+    assert(release && !seen.has(version), `Invalid or duplicate DSH release: ${version}`)
+    seen.add(version)
+    const channel = release[1]
+    if (channel === 'alpha') {
+      assert.equal(coveredAlphas.length, 0, 'An Alpha cannot replace other Alpha targets')
+      alphas.add(version)
+    } else {
+      for (const alpha of coveredAlphas) {
+        assert(alphas.has(alpha), `No earlier published Alpha for coverage claim: ${alpha}`)
+        selected.delete(alpha)
+      }
+    }
+    if (!retired) selected.add(version)
+  }
+  return [...selected]
+}
+
+export const providerTestVersions = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
+export const privateAccountTestVersions = ['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
+export const testedDshVersions = selectDshVerificationReleases(
+  [
+    '0.2.1-rc.5',
+    '0.2.2-rc.1',
+    '0.2.2-rc.2',
+    '0.2.2-rc.3',
+    '0.2.2-rc.4',
+    '0.2.2-rc.5',
+    ...providerTestVersions,
+  ].map((version) => ({ version })),
+)
 export const nativeAuthDisableRows = [
   '- id: webserver',
   '  disabled: true',
   '- id: authentication-token',
   '  disabled: true',
 ]
-export const dshVersion = process.env.DSH_TEST_VERSION || '0.2.2-rc.5'
+export const dshVersion = process.env.DSH_TEST_VERSION || '0.3.0-rc.4'
 if (!testedDshVersions.includes(dshVersion)) {
   throw new Error(`DSH_TEST_VERSION must be one of: ${testedDshVersions.join(', ')}`)
 }
@@ -36,6 +62,26 @@ export const testDsh = join(testRuntime, 'node_modules/.bin/dsh')
 export const packageManifest = JSON.parse(await readFile(join(project, 'package.json'), 'utf8'))
 export const packageName = packageManifest.name
 export const archive = join(project, 'artifacts', `${packageName}-${packageManifest.version}.tgz`)
+
+export function previousDshVersion(version) {
+  return testedDshVersions[testedDshVersions.indexOf(version) - 1]
+}
+
+export function assertRuntimeTarget(version, role, primary) {
+  assert(testedDshVersions.includes(version), `Unknown runtime target: ${version}`)
+  assert(testedDshVersions.includes(primary), `Unknown primary runtime target: ${primary}`)
+  assert(
+    ['primary', 'smoke', 'private-account', 'previous-host'].includes(role),
+    `Unknown runtime role: ${role}`,
+  )
+  if (role === 'previous-host') {
+    assert.equal(version, previousDshVersion(primary), 'Wrong previous-host runtime identity')
+  } else {
+    assert.equal(version, primary, `Wrong ${role} runtime identity`)
+    if (role === 'private-account')
+      assert(privateAccountTestVersions.includes(version), 'Unexpected private-account runtime')
+  }
+}
 
 export function selectedTestDsh() {
   return process.env.DSH_TEST_BIN ? resolve(process.env.DSH_TEST_BIN) : testDsh
@@ -48,6 +94,15 @@ export function checkDshVersion(bin, version = dshVersion) {
     const actual = result.stdout.trim().split('\n', 1)[0] || `exit ${result.status}`
     throw new Error(`Expected DSH ${version} at ${bin}; received ${actual}`)
   }
+}
+
+export function checkPnpmVersion(cwd = project) {
+  const expected = packageManifest.packageManager.split('@').at(-1)
+  const result = spawnSync('pnpm', ['--version'], { cwd, encoding: 'utf8' })
+  if (result.error) throw result.error
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout.trim(), expected, `Expected pnpm ${expected} in ${cwd}`)
+  return expected
 }
 
 /** Detached verification children can outlive their leader; reap the whole group. */
@@ -83,8 +138,11 @@ export async function prepareDshRuntime(
   name,
   version = dshVersion,
   signal,
-  role = 'prepared',
+  role = 'primary',
 ) {
+  const primary =
+    process.env.DSH_ACCEPTANCE_PRIMARY_DSH ?? (role === 'previous-host' ? dshVersion : version)
+  assertRuntimeTarget(version, role, primary)
   await mkdir(directory, { recursive: true })
   const stat = await lstat(directory)
   if (!stat.isDirectory() || stat.isSymbolicLink() || (await realpath(directory)) !== directory) {
@@ -100,6 +158,7 @@ export async function prepareDshRuntime(
       name,
       private: true,
       version: '0.0.0',
+      packageManager: packageManifest.packageManager,
       dependencies: { '@deepseek-ai/dsh': version },
     }
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx' })
@@ -107,6 +166,7 @@ export async function prepareDshRuntime(
   if (manifest.dependencies?.['@deepseek-ai/dsh'] !== version) {
     throw new Error(`Runtime has the wrong DSH dependency: ${manifestPath}`)
   }
+  checkPnpmVersion(directory)
   const workspacePath = join(directory, 'pnpm-workspace.yaml')
   try {
     await access(workspacePath)
@@ -128,14 +188,29 @@ export async function prepareDshRuntime(
       { flag: 'wx' },
     )
   }
-  const lockExists = await access(join(directory, 'pnpm-lock.yaml')).then(
-    () => true,
-    () => false,
+  const lockPath = join(directory, 'pnpm-lock.yaml')
+  const lock = await readFile(lockPath, 'utf8').catch((error) => {
+    if (error?.code === 'ENOENT') return ''
+    throw error
+  })
+  const { parseAllDocuments } = await import('yaml')
+  const documents = parseAllDocuments(lock)
+  assert(
+    documents.every((doc) => doc.errors.length === 0),
+    `Invalid runtime lockfile: ${lockPath}`,
+  )
+  // The version probe can write a document that covers only pnpm itself.
+  const locked = documents.some((doc) =>
+    doc.hasIn(['importers', '.', 'dependencies', '@deepseek-ai/dsh']),
   )
   signal?.throwIfAborted()
   const install = spawn(
     'pnpm',
-    ['install', '--package-import-method=copy', ...(lockExists ? ['--frozen-lockfile'] : [])],
+    [
+      'install',
+      '--package-import-method=copy',
+      locked ? '--frozen-lockfile' : '--no-frozen-lockfile',
+    ],
     {
       cwd: directory,
       stdio: 'inherit',

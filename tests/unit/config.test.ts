@@ -310,7 +310,7 @@ test('retired runtimes fail before configuration with concrete migration guidanc
         for (const text of [
           version,
           'minimum DSH 0.2.1-alpha.3',
-          'DSH 0.2.2-rc.5',
+          'DSH 0.3.0-rc.4',
           'plugin for older DSH: 0.2.0',
         ])
           assert(error.message.includes(text))

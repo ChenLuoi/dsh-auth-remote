@@ -10,7 +10,7 @@ const qrAction = /^(?:Create QR code|生成二维码|Regenerate|重新生成)$/i
 const qrImage = /^(?:One-time login QR code|一次性登录二维码)$/iu
 const approveAction = /^(?:Approve|批准)$/iu
 
-const nativeRemote = async (page) => {
+export const nativeRemote = async (page) => {
   const menu = page.getByRole('button', { name: /^(?:Account menu|账号菜单)$/iu })
   const sidebar = page.locator('[data-sidebar-opener]:visible')
   await menu.or(sidebar).first().waitFor()
@@ -29,7 +29,7 @@ function checkAccess(page) {
   })
 }
 
-async function primaryLogin(page, password, factor) {
+export async function primaryLogin(page, password, factor) {
   await page.locator('#username').fill('owner')
   await page.locator('#password').fill(password)
   await page.locator('#login-form button[type=submit]').click()
@@ -42,7 +42,7 @@ async function primaryLogin(page, password, factor) {
   await page.waitForURL((url) => url.pathname === '/')
 }
 
-async function post(page, endpoint, value) {
+export async function post(page, endpoint, value) {
   return page.evaluate(
     async ({ endpoint, value }) => {
       const response = await fetch('/auth-remote/' + endpoint, {
@@ -64,12 +64,34 @@ function pairingReply(page, action) {
   )
 }
 
-async function switchToPairing(page) {
+export async function switchToPairing(page) {
   const started = pairingReply(page, 'request')
   await page.getByRole('button', { name: 'Use a pairing code', exact: true }).click()
   assert.equal((await started).status(), 200)
   await expect(page.locator('#login-form')).toBeHidden()
   await expect(page.locator('#auth-pair-code')).toBeVisible()
+  await expect
+    .poll(() =>
+      page
+        .locator('dsh-device-pairing > style')
+        .evaluateAll((styles) => styles.length === 1 && styles[0].sheet?.cssRules.length > 0),
+    )
+    .toBe(true)
+}
+
+export async function pairingRow(owner, applicant) {
+  const code = applicant.locator('#auth-pair-code')
+  await expect(code).toBeVisible()
+  const codeText = await code.textContent()
+  assert(codeText)
+  return owner
+    .locator('div')
+    .filter({
+      has: owner.getByText(codeText, { exact: true }),
+      hasText: /Source IP|来源 IP|来源/iu,
+    })
+    .filter({ has: owner.getByRole('button', { name: approveAction }) })
+    .last()
 }
 
 async function failPairingCancellation(page, passwordSwitch) {
@@ -116,7 +138,11 @@ export async function checkBrowserDelegation(
           res.request().method() === 'POST',
       )
     const withinBounds = async (page, days) => {
-      const value = await page.evaluate(async () => (await fetch('/auth-remote/me')).json())
+      const { status, value } = await page.evaluate(async () => {
+        const result = await fetch('/auth-remote/me')
+        return { status: result.status, value: await result.json() }
+      })
+      assert.equal(status, 200)
       assert.equal(value.expiresAt - value.createdAt, days * day)
       assert.deepEqual(await checkAccess(page), {
         status: 200,
@@ -222,21 +248,7 @@ export async function checkBrowserDelegation(
     setPhase('applicant uses native display code and receives a one-day approval')
     const applicant = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
     await switchToPairing(applicant.page)
-    const pairingRow = async (page) => {
-      const code = page.locator('#auth-pair-code')
-      await expect(code).toBeVisible()
-      const codeText = await code.textContent()
-      assert(codeText)
-      return owner
-        .locator('div')
-        .filter({
-          has: owner.getByText(codeText, { exact: true }),
-          hasText: /Source IP|来源 IP|来源/iu,
-        })
-        .filter({ has: owner.getByRole('button', { name: approveAction }) })
-        .last()
-    }
-    const row = await pairingRow(applicant.page)
+    const row = await pairingRow(owner, applicant.page)
     await expect(applicant.page.locator('#auth-pair-countdown')).toBeVisible()
     let dropped = false
     await applicant.page.route('**/pairing/status', async (route) => {
@@ -250,6 +262,8 @@ export async function checkBrowserDelegation(
       }).catch(() => undefined)
       if (!reply) return route.abort('connectionreset')
       if (reply.status === 200 && JSON.parse(reply.body).status === 'completed') {
+        const cookies = reply.headers['set-cookie']
+        assert(cookies?.length === 1 && cookies[0].startsWith('dsh_auth_remote='))
         dropped = true
         return route.abort('connectionreset')
       }
@@ -319,7 +333,7 @@ export async function checkBrowserDelegation(
 
     setPhase('native denial reports the result and allows a new application')
     await pending.page.locator('#auth-pair-request').click()
-    const denial = await pairingRow(pending.page)
+    const denial = await pairingRow(owner, pending.page)
     await denial.getByRole('button', { name: /^(?:Deny|拒绝)$/iu }).click()
     await expect(pending.page.locator('#auth-pair-panel')).toHaveAttribute('data-state', 'denied', {
       timeout: 8000,

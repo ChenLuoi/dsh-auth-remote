@@ -92,3 +92,13 @@ test('formatting inserts text parameters without interpreting markup', () => {
     /Missing i18n parameter seconds/u,
   )
 })
+
+test('device sign-out and factor confirmation format the selected name in all eight languages', () => {
+  for (const locale of Object.keys(dictionaries)) {
+    for (const key of ['deviceLogoutTitle', 'deviceLogoutVerify'] as const) {
+      const rendered = formatMessage(locale, key, { name: 'Chromium on Linux' })
+      assert.match(rendered, /Chromium on Linux/u, locale)
+      assert.doesNotMatch(rendered, /\{name\}/u, locale)
+    }
+  }
+})

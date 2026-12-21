@@ -24,6 +24,14 @@ export const en = {
   delegationOneDay: '1 day',
   delegationDays: '{days} days',
   delegationReadOnly: 'Device authorization is available to password sessions.',
+  deviceLogoutTitle: 'Sign out {name}',
+  deviceLogoutVerify: 'Verify sign-out for {name}',
+  deviceLogoutConfirm: 'Sign out device',
+  deviceLogoutPending: 'Signing out this device…',
+  deviceLogoutUnconfirmed: 'Sign-out is unconfirmed. Try again to finish signing out this device.',
+  deviceLogoutIdentificationRequired:
+    'Wait for this browser to be identified before signing out another device.',
+  deviceManagementUnregistered: 'Sign in again to register this session for device management.',
 
   accountLoginTitle: 'Sign in to DeepSeek',
   accountLoginStepOpen: 'Sign in to DeepSeek in a new tab.',

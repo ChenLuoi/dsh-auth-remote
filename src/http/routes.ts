@@ -1,8 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFileSync } from 'node:fs'
 import type { GuardedWebServer } from '../adapters/dsh/webserver.js'
+import type { AuthDeviceHub } from '../adapters/dsh/device-hub.js'
 import { PasswordValidationError } from '../auth/password.js'
 import { AuthError, AuthService } from '../auth/service.js'
+import type { SessionPeer } from './connections.js'
 import { requireRequestContext } from './request-context.js'
 import { ACCOUNT_LOGIN_BASE } from '../shared/account-login.js'
 import {
@@ -13,10 +15,16 @@ import {
   type MeResponse,
   type PublicStateResponse,
 } from '../shared/auth-contract.js'
+import {
+  DEVICE_LOGOUT_PATH,
+  isConfirmedDeviceId,
+  type DeviceLogoutCommand,
+} from '../shared/device-management.js'
 
 export type RoutePermission = 'public' | 'session' | 'logout' | null
 
 const policies: Readonly<Record<string, RoutePermission>> = {
+  [`POST ${DEVICE_LOGOUT_PATH}`]: 'session',
   [`GET ${ACCOUNT_LOGIN_BASE}/state`]: 'session',
   [`POST ${ACCOUNT_LOGIN_BASE}/start`]: 'session',
   [`POST ${ACCOUNT_LOGIN_BASE}/submit`]: 'session',
@@ -60,6 +68,21 @@ function optionalStringField(body: Record<string, unknown>, field: string): stri
   if (value === undefined) return undefined
   if (typeof value !== 'string') throw new HttpFailure(400, 'invalid_input')
   return value
+}
+
+function deviceLogoutCommand(body: Record<string, unknown>): DeviceLogoutCommand {
+  const requestId = stringField(body, 'requestId')
+  const { confirmed, deviceId } = body
+  const code = optionalStringField(body, 'code')
+  if (
+    confirmed !== true ||
+    !isConfirmedDeviceId(deviceId) ||
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(requestId) ||
+    (code !== undefined && code.length > 128) ||
+    Object.keys(body).some((key) => !['requestId', 'deviceId', 'confirmed', 'code'].includes(key))
+  )
+    throw new HttpFailure(400, 'invalid_input')
+  return { requestId, deviceId, confirmed, ...(code !== undefined ? { code } : {}) }
 }
 
 export async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -219,6 +242,7 @@ export class AuthRoutes {
     private readonly auth: AuthService,
     private readonly profileName: string,
     private readonly nativePairing = false,
+    private readonly devices?: AuthDeviceHub,
   ) {}
 
   install(server: GuardedWebServer): void {
@@ -231,16 +255,27 @@ export class AuthRoutes {
       server.register({
         kind: 'exact',
         path,
-        handler: (req, res) => this.handle(req, res, path),
+        handler: (req, res, peer) => this.handle(req, res, path, peer),
       })
   }
 
-  private async handle(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+  private async handle(
+    req: IncomingMessage,
+    res: ServerResponse,
+    path: string,
+    peer?: SessionPeer,
+  ): Promise<void> {
     const route = `${req.method ?? ''} ${path}`
     try {
       const context = requireRequestContext(req)
       const secure = context.protocol === 'https:'
       switch (route) {
+        case `POST ${DEVICE_LOGOUT_PATH}`: {
+          if (!this.devices) throw new HttpFailure(503, 'device_hub_unavailable')
+          const command = deviceLogoutCommand(await readJsonBody(req))
+          sendJson(res, 200, await this.devices.logout(command, peer))
+          return
+        }
         case `GET ${AUTH_BASE}/state`: {
           const status = this.auth.status()
           const body: PublicStateResponse = {
@@ -252,8 +287,8 @@ export class AuthRoutes {
           return
         }
         case `GET ${AUTH_BASE}/login`: {
-          // The exact alpha.2 pairing script uses the document base and adds
-          // its own static stylesheet to the custom element.
+          // The native pairing script uses the document base and mounts an
+          // exact, hash-pinned stylesheet in the custom element.
           const pairingStyle = this.nativePairing
             ? " 'sha256-PrUzr64MYTcghmDC6k0aA63yTxNcq3hn5d+e5yR1PKo='"
             : ''
@@ -363,7 +398,12 @@ export class AuthRoutes {
           const token = currentSessionToken(req)
           if (!token) throw new AuthError('unauthorized')
           const me = this.auth.me(token)
-          const body: MeResponse = { ...me, requireTotp: this.auth.policySnapshot().requireTotp }
+          const deviceManagement = this.devices?.access(peer)
+          const body: MeResponse = {
+            ...me,
+            requireTotp: this.auth.policySnapshot().requireTotp,
+            ...(deviceManagement ? { deviceManagement } : {}),
+          }
           sendJson(res, 200, body)
           return
         }
