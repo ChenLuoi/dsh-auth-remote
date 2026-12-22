@@ -128,6 +128,8 @@ B 可正常使用工作区。期限从首次领取成功起固定，`sessionHour
 
 参见[反向代理指南](docs/reverse-proxy.zh-CN.md)以及 [Nginx](examples/nginx.conf) 或 [Traefik](examples/traefik-dsh.yml) 示例。保留浏览器原始 Host、Origin、WebSocket 升级和流式响应。TLS 可在代理终止；将其精确 HTTPS 根地址设为 `publicUrl`。保持 DSH 监听私有，不要缓存认证响应。
 
+向 WebServer 查询 origin 的原生调用方（例如 MCP OAuth 客户端注册）会获得配置的 `publicUrl` origin，而不是私有监听地址。已注册公开 origin 上指向 `/mcp/oauth/callback/<64 位小写十六进制>` 的顶层回调导航，在 `Sec-Fetch-Mode: navigate`、`Sec-Fetch-Dest: document` 且 `Sec-Fetch-Site` 为 `same-site` 或 `cross-site` 时放行，但仍要求有效的 DSH 会话。Android 已安装应用的启动也可能是 `same-site` 或 `cross-site` 文档导航；已注册 origin 的 `/` 和 `/auth-remote/login` 路径接纳这种情况。其他同站或跨站 GET 导航仍被拒绝。
+
 验收目标为 Linux、Node.js 24、Chromium、原生 IPv4/IPv6 HTTP/HTTPS 和既有 Node 转发拓扑。其他平台/浏览器、真实非回环 IPv6 网卡、Nginx/Traefik 二进制及真实外部授权未由这些测试证明。精确边界见部署与开发指南；本地验证与 GitHub Actions、发布分开记录。
 
 ## 文档

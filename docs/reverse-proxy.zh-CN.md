@@ -4,6 +4,8 @@
 
 DSH Auth Remote 会先验证浏览器 authority，再将已认证流量交给 DSH。选择唯一 HTTP(S) 根地址，设置为 `publicUrl`，例如 `https://dsh.example.com/`。它配置准入和公布入口，不改变代理路由或 TLS。桥接和原生 Connection provider 均无需额外 Connection 条目或 `--trusted-host`。TLS 可以在代理终止，DSH 继续监听私有 HTTP。
 
+`publicUrl` 同时是 WebServer 向 MCP OAuth 客户端注册等原生调用方返回的 origin，因此重定向 URI 使用公开 HTTPS 入口，而不是私有监听地址。已注册 origin 上指向 `/mcp/oauth/callback/<64 位小写十六进制>` 的顶层 MCP OAuth 回调导航，在请求为 GET 文档导航且 `Sec-Fetch-Mode: navigate`、`Sec-Fetch-Dest: document` 时放行，即使 `Sec-Fetch-Site` 为 `same-site` 或 `cross-site`；正常 DSH 会话检查仍然生效。同一文档导航例外也覆盖 Android 已安装应用启动时的 `/` 和 `/auth-remote/login`，Chromium 可能将其作为 `same-site` 或 `cross-site` 顶层导航发送。其他同站或跨站 GET 导航仍被拒绝。
+
 ## 回环直连
 
 按 [profile 示例](../examples/web-profile-auth-remote.patch.yml)，DSH 绑定 `127.0.0.1:13090`。同机浏览器可以使用 `http://127.0.0.1:13090/`。字面 `localhost`、规范 `127.0.0.0/8` 和方括号 `::1` 隐式准入，实际监听须可达。IPv4-mapped IPv6 回环来源只有作为生效 `publicUrl` 时才准入，可以显式配置，也可以从监听地址派生。当前支持 DSH 的 IPv6 HTTP/HTTPS 监听见[原生传输配置](deployment.zh-CN.md#原生-https-与-ipv6)。认证 bundle 禁用原生 `webserver`，受保护远程入口还必须在 profile 独立禁用。
