@@ -12,7 +12,7 @@ DeepSeek Harness（DSH）的单用户远程登录插件，提供密码、TOTP、
 
 ## DSH 兼容性
 
-当前本地候选使用 `0.4.1` 工作版本。下表前两行是 manifest 声明的十个完整验收目标，候选同包验收记录随冻结归档和对应 producer 保存。已发布 npm `0.4.1` 的十三版证据见[发布记录](docs/support-history.zh-CN.md#plugin-0.4.1)。开发默认与计划迁移目标为 `0.3.0-rc.4`，最低安装兼容宿主为 `0.2.1-rc.1`。
+`0.5.0` 的源码 manifest 声明下表前两行的十个完整验收目标。每次构建的同包验收记录随冻结归档及其 producer 保存。已发布 npm `0.4.1` 的十三版证据见[发布记录](docs/support-history.zh-CN.md#plugin-0.4.1)。开发默认与计划迁移目标为 `0.3.0-rc.4`，最低安装兼容宿主为 `0.2.1-rc.1`。
 
 | 精确 DSH                                                                           | 候选承诺                      | 维护计划     |
 | ---------------------------------------------------------------------------------- | ----------------------------- | ------------ |
@@ -25,11 +25,11 @@ DeepSeek Harness（DSH）的单用户远程登录插件，提供密码、TOTP、
 
 ## 安装
 
-使用以下命令安装 npm `0.4.1`。
+使用受支持的 DSH 宿主安装插件 `0.5.0`。
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.4.1
+dsh plugin --profile web add dsh-auth-remote@0.5.0
 dsh plugin --profile web list
 ```
 
@@ -40,7 +40,7 @@ dsh plugin --profile web list
 ```sh
 export DSH_HOME="$(mktemp -d)"
 /path/to/exact/dsh --version
-/path/to/exact/dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.4.1.tgz
+/path/to/exact/dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.0.tgz
 ```
 
 ## 初始化账号
