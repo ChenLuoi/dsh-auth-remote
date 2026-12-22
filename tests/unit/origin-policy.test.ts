@@ -83,6 +83,205 @@ test('the native account exception only admits a loopback callback document navi
     assert.equal(evaluate(invalid), null)
 })
 
+test('the MCP OAuth callback exception only admits registered-origin document navigations', () => {
+  const policy = createOriginPolicy(['https://dsh.example.com:442'])
+  const authority = 'dsh.example.com:442'
+  const hash = '0123456789abcdef'.repeat(4)
+  const callback = {
+    target: `/mcp/oauth/callback/${hash}`,
+    extra: ['Sec-Fetch-Mode', 'navigate', 'Sec-Fetch-Dest', 'document'],
+  }
+  for (const fetchSite of ['same-site', 'cross-site', 'same-origin', 'none']) {
+    const admitted = evaluateRequestOrigin(policy, request(authority, { ...callback, fetchSite }))
+    assert.equal(admitted?.origin, 'https://dsh.example.com:442', fetchSite)
+  }
+  assert.equal(
+    evaluateRequestOrigin(policy, request(authority, callback))?.origin,
+    'https://dsh.example.com:442',
+  )
+  assert.equal(
+    evaluateRequestOrigin(
+      policy,
+      request(authority, {
+        ...callback,
+        target: `${callback.target}?code=value&state=value`,
+        fetchSite: 'cross-site',
+      }),
+    )?.origin,
+    'https://dsh.example.com:442',
+  )
+  for (const target of [
+    '/mcp/oauth/callback/',
+    `/mcp/oauth/callback/${hash.slice(1)}`,
+    `/mcp/oauth/callback/${hash.toUpperCase()}`,
+    `/mcp/oauth/callback/${hash}g`,
+    `/mcp/oauth/callback/${hash}/extra`,
+    `/x/mcp/oauth/callback/${hash}`,
+  ]) {
+    assert.equal(
+      evaluateRequestOrigin(
+        policy,
+        request(authority, { ...callback, target, fetchSite: 'cross-site' }),
+      ),
+      null,
+      target,
+    )
+  }
+  for (const invalid of [
+    request(authority, {
+      ...callback,
+      method: 'POST',
+      origin: 'https://dsh.example.com:442',
+      fetchSite: 'same-site',
+    }),
+    request(authority, {
+      ...callback,
+      method: 'POST',
+      origin: 'https://dsh.example.com:442',
+      fetchSite: 'cross-site',
+    }),
+    request(authority, {
+      ...callback,
+      upgrade: true,
+      origin: 'https://dsh.example.com:442',
+      fetchSite: 'cross-site',
+    }),
+    request(authority, {
+      ...callback,
+      fetchSite: 'cross-site',
+      extra: ['Sec-Fetch-Mode', 'cors', 'Sec-Fetch-Dest', 'document'],
+    }),
+    request(authority, {
+      ...callback,
+      fetchSite: 'cross-site',
+      extra: ['Sec-Fetch-Mode', 'navigate', 'Sec-Fetch-Dest', 'empty'],
+    }),
+    request(authority, {
+      ...callback,
+      fetchSite: 'cross-site',
+      extra: ['Sec-Fetch-Mode', 'navigate'],
+    }),
+    request(authority, {
+      ...callback,
+      fetchSite: 'cross-site',
+      extra: ['Sec-Fetch-Dest', 'document'],
+    }),
+    request(authority, {
+      ...callback,
+      fetchSite: 'cross-site',
+      extra: [...callback.extra, 'Sec-Fetch-Mode', 'navigate'],
+    }),
+    request('other.example', { ...callback, fetchSite: 'cross-site' }),
+    request('127.0.0.1:13090', { ...callback, fetchSite: 'cross-site' }),
+  ])
+    assert.equal(evaluateRequestOrigin(policy, invalid), null)
+  for (const target of ['/page', '/mcp/oauth/callback', `/mcp/oauth/callbackx/${hash}`]) {
+    for (const fetchSite of ['same-site', 'cross-site']) {
+      assert.equal(
+        evaluateRequestOrigin(
+          policy,
+          request(authority, { target, fetchSite, extra: callback.extra }),
+        ),
+        null,
+        `${target} ${fetchSite}`,
+      )
+    }
+  }
+})
+
+test('installed app launch navigation admits only the root and sign-in document paths', () => {
+  const policy = createOriginPolicy(['https://dsh.example.com:442'])
+  const authority = 'dsh.example.com:442'
+  const navigation = {
+    extra: ['Sec-Fetch-Mode', 'navigate', 'Sec-Fetch-Dest', 'document'],
+  }
+  for (const target of [
+    '/',
+    '/?source=pwa',
+    '/auth-remote/login',
+    '/auth-remote/login?return=%2F',
+  ]) {
+    for (const fetchSite of ['same-site', 'cross-site']) {
+      assert.equal(
+        evaluateRequestOrigin(policy, request(authority, { ...navigation, target, fetchSite }))
+          ?.origin,
+        'https://dsh.example.com:442',
+        `${target} ${fetchSite}`,
+      )
+    }
+  }
+  for (const target of [
+    '/page',
+    '/auth-remote/login/extra',
+    '/auth-remote/login.js',
+    '/favicon.svg',
+    '/manifest.webmanifest',
+    '/api/settings',
+  ]) {
+    for (const fetchSite of ['same-site', 'cross-site']) {
+      assert.equal(
+        evaluateRequestOrigin(policy, request(authority, { ...navigation, target, fetchSite })),
+        null,
+        `${target} ${fetchSite}`,
+      )
+    }
+  }
+  for (const invalid of [
+    request(authority, {
+      ...navigation,
+      target: '/',
+      fetchSite: 'cross-site',
+      method: 'POST',
+      origin: 'https://dsh.example.com:442',
+    }),
+    request(authority, {
+      ...navigation,
+      target: '/',
+      fetchSite: 'cross-site',
+      upgrade: true,
+      origin: 'https://dsh.example.com:442',
+    }),
+    request(authority, {
+      ...navigation,
+      target: '/',
+      fetchSite: 'cross-site',
+      extra: ['Sec-Fetch-Mode', 'cors', 'Sec-Fetch-Dest', 'document'],
+    }),
+    request(authority, {
+      ...navigation,
+      target: '/',
+      fetchSite: 'cross-site',
+      extra: ['Sec-Fetch-Mode', 'navigate', 'Sec-Fetch-Dest', 'empty'],
+    }),
+    request(authority, {
+      ...navigation,
+      target: '/',
+      fetchSite: 'cross-site',
+      extra: [...navigation.extra, 'Sec-Fetch-Mode', 'navigate'],
+    }),
+    request(authority, { target: '/', fetchSite: 'cross-site' }),
+    request(authority, { target: '/auth-remote/login', fetchSite: 'same-site' }),
+    request('other.example', { ...navigation, target: '/', fetchSite: 'cross-site' }),
+    request('127.0.0.1:13090', { ...navigation, target: '/', fetchSite: 'cross-site' }),
+    request(authority, {
+      ...navigation,
+      target: '/',
+      fetchSite: 'cross-site',
+      origin: 'https://other.example',
+    }),
+  ])
+    assert.equal(evaluateRequestOrigin(policy, invalid), null)
+  for (const target of ['/', '/auth-remote/login']) {
+    for (const fetchSite of ['same-origin', 'none']) {
+      assert.equal(
+        evaluateRequestOrigin(policy, request(authority, { target, fetchSite }))?.origin,
+        'https://dsh.example.com:442',
+        `${target} ${fetchSite}`,
+      )
+    }
+  }
+})
+
 test('malformed, duplicate and protocol ambiguous entries fail before use', () => {
   for (const value of [
     'ftp://example.com',

@@ -267,6 +267,11 @@ export class AuthRemoteWebServer extends GuardedWebServer {
     return this.resolved.publicUrl
   }
 
+  /** Native MCP OAuth callbacks must use the advertised origin behind a proxy. */
+  override getOrigin(): string {
+    return new URL(this.publicUrl).origin
+  }
+
   get storage(): AuthStateStore {
     if (!this.stateStore) throw new Error('dsh-auth-remote: storage is not initialized')
     return this.stateStore

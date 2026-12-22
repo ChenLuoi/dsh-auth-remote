@@ -18,6 +18,7 @@ import { Context, symbols } from '@deepseek-ai/cordis'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import { AuthRemoteWebServer } from '../../src/index.js'
 import type { AuthConfig, WebStartupConfig } from '../../src/config.js'
+import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { mountProviderServices } from '../helpers/provider-sdk.js'
 
 function request(port: number, host: string, path = '/auth-remote/ready', cookie?: string) {
@@ -27,6 +28,31 @@ function request(port: number, host: string, path = '/auth-remote/ready', cookie
       (res) => {
         res.resume()
         res.on('end', () => resolve(res.statusCode ?? 0))
+      },
+    )
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+function response(port: number, host: string, path: string, headers: Record<string, string> = {}) {
+  return new Promise<{
+    status: number
+    headers: Record<string, string | string[] | undefined>
+    body: string
+  }>((resolve, reject) => {
+    const req = httpRequest(
+      { hostname: '127.0.0.1', port, path, headers: { host, ...headers } },
+      (res) => {
+        const chunks: Buffer[] = []
+        res.on('data', (chunk: Buffer) => chunks.push(chunk))
+        res.on('end', () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            headers: res.headers,
+            body: Buffer.concat(chunks).toString('utf8'),
+          }),
+        )
       },
     )
     req.on('error', reject)
@@ -111,6 +137,141 @@ test('CLI public URL replaces file authority everywhere while retaining authenti
     await f.ctx.fiber.await()
     assert.equal(await request(f.server.port, 'final.example:8080'), 200)
     assert.equal(await request(f.server.port, 'final.example:8080', path, cookie), 204)
+  } finally {
+    await f.cleanup()
+  }
+})
+
+test('native origin uses publicUrl before and after the listener is finalized', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'auth-remote-entry-'))
+  const ctx = new Context()
+  ctx.provide('profileContext', { dir: profile, name: 'web' } as never)
+  ctx.provide('webStartup', { host: '127.0.0.1', port: 0 } as never)
+  try {
+    const server = new AuthRemoteWebServer(ctx, { publicUrl: 'https://public.example:442/' })
+    assert.throws(() => server.publicUrl, /listener entry is not finalized/u)
+    assert.throws(() => server.getOrigin(), /listener entry is not finalized/u)
+  } finally {
+    await ctx.fiber.dispose()
+    await rm(profile, { recursive: true, force: true })
+  }
+  const f = await fixture({ publicUrl: 'https://public.example:442/' })
+  try {
+    assert.equal(f.server.publicUrl, 'https://public.example:442/')
+    assert.equal(f.server.getOrigin(), 'https://public.example:442')
+    assert.notEqual(f.server.getOrigin(), `http://127.0.0.1:${f.server.port}`)
+  } finally {
+    await f.cleanup()
+  }
+})
+
+test('authenticated MCP OAuth callback navigation reaches a native request listener', async () => {
+  const f = await fixture({ publicUrl: 'https://public.example:442' })
+  try {
+    const password = 'mcp oauth callback password'
+    await f.server.authentication.initialize('alice', password)
+    const login = await f.server.authentication.login('alice', password)
+    assert.equal(login.kind, 'session')
+    if (login.kind !== 'session') throw new Error('Expected full session')
+    const cookie = `${AUTH_COOKIE}=${login.token}`
+    const path = `/mcp/oauth/callback/${'a'.repeat(64)}`
+    const navigation = {
+      'sec-fetch-mode': 'navigate',
+      'sec-fetch-dest': 'document',
+    }
+    let callbacks = 0
+    const remove = f.ctx.on('webserver/request', async (req, res, next) => {
+      const url = new URL(req.url ?? '/', `https://${req.headers.host}`)
+      if (url.pathname !== path) return next()
+      callbacks += 1
+      res.writeHead(200, { 'content-type': 'text/plain' }).end('native callback')
+    })
+    try {
+      for (const fetchSite of ['same-site', 'cross-site']) {
+        const answer = await response(f.server.port, 'public.example:442', path, {
+          ...navigation,
+          'sec-fetch-site': fetchSite,
+          cookie,
+        })
+        assert.equal(answer.status, 200, fetchSite)
+        assert.equal(answer.body, 'native callback')
+        const anonymous = await response(f.server.port, 'public.example:442', path, {
+          ...navigation,
+          'sec-fetch-site': fetchSite,
+        })
+        assert.equal(anonymous.status, 302, fetchSite)
+        assert.equal(
+          (
+            await response(f.server.port, 'other.example:442', path, {
+              ...navigation,
+              'sec-fetch-site': fetchSite,
+              cookie,
+            })
+          ).status,
+          403,
+          fetchSite,
+        )
+        const ordinary = await response(f.server.port, 'public.example:442', '/page', {
+          ...navigation,
+          'sec-fetch-site': fetchSite,
+          cookie,
+        })
+        assert.equal(ordinary.status, 403, fetchSite)
+        assert.equal(ordinary.body, '{"error":"invalid_origin"}')
+      }
+      assert.equal(callbacks, 2)
+    } finally {
+      remove()
+    }
+  } finally {
+    await f.cleanup()
+  }
+})
+
+test('installed app launch navigation reaches the root and sign-in paths', async () => {
+  const f = await fixture({ publicUrl: 'https://public.example:442' })
+  try {
+    const password = 'installed app launch password'
+    await f.server.authentication.initialize('alice', password)
+    const login = await f.server.authentication.login('alice', password)
+    assert.equal(login.kind, 'session')
+    if (login.kind !== 'session') throw new Error('Expected full session')
+    const cookie = `${AUTH_COOKIE}=${login.token}`
+    const navigation = {
+      'sec-fetch-mode': 'navigate',
+      'sec-fetch-dest': 'document',
+    }
+    f.server.registerFallback({
+      resource: async () => new Response('app shell', { headers: { 'content-type': 'text/html' } }),
+    })
+    for (const fetchSite of ['same-site', 'cross-site']) {
+      const root = await response(f.server.port, 'public.example:442', '/', {
+        ...navigation,
+        'sec-fetch-site': fetchSite,
+        cookie,
+      })
+      assert.equal(root.status, 200, `${fetchSite}: ${root.body}`)
+      assert.equal(root.body, 'app shell')
+      const anonymousRoot = await response(f.server.port, 'public.example:442', '/', {
+        ...navigation,
+        'sec-fetch-site': fetchSite,
+      })
+      assert.equal(anonymousRoot.status, 302, fetchSite)
+      assert.match(String(anonymousRoot.headers?.location ?? ''), /\/auth-remote\/login/u)
+      const signIn = await response(f.server.port, 'public.example:442', '/auth-remote/login', {
+        ...navigation,
+        'sec-fetch-site': fetchSite,
+      })
+      assert.equal(signIn.status, 200, `${fetchSite}: ${signIn.body}`)
+      assert.match(signIn.body, /<title>Sign in<\/title>/u)
+      const ordinary = await response(f.server.port, 'public.example:442', '/page', {
+        ...navigation,
+        'sec-fetch-site': fetchSite,
+        cookie,
+      })
+      assert.equal(ordinary.status, 403, fetchSite)
+      assert.equal(ordinary.body, '{"error":"invalid_origin"}')
+    }
   } finally {
     await f.cleanup()
   }

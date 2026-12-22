@@ -125,7 +125,7 @@ dsh web --no-open --tls-cert ./tls/dsh.crt --tls-key ./tls/dsh.key
 
 ## 来源与桥接契约
 
-准入为唯一生效公开来源加字面回环 authority；URL 根路径不支持部署前缀。请求须有唯一合法 Host，修改请求和 WebSocket 升级须有匹配 Origin；跨站或 Fetch Metadata 不匹配的业务请求被拒绝。替换后旧公开来源不再登记。`Forwarded`、`X-Forwarded-*` 不决定准入或 Cookie Secure；CLI `--trusted-host` 只配置原生 Connection，不扩大外层策略。
+准入为唯一生效公开来源加字面回环 authority；URL 根路径不支持部署前缀。请求须有唯一合法 Host，修改请求和 WebSocket 升级须有匹配 Origin；跨站或 Fetch Metadata 不匹配的业务请求被拒绝。WebServer 向 MCP OAuth 客户端注册等原生调用方返回的 origin 是 `publicUrl` origin，而不是私有监听地址。除原生回环账号回调外，已注册 origin 上指向 `/mcp/oauth/callback/<64 位小写十六进制>`、`/` 和 `/auth-remote/login` 且 `Sec-Fetch-Mode: navigate`、`Sec-Fetch-Dest: document` 的 GET 文档导航在 `Sec-Fetch-Site` 为 `same-site` 或 `cross-site` 时放行；根路径和登录页用于 Android 已安装应用的启动，正常 DSH 会话检查仍然生效，其他 GET 导航继续遵循同源或 `none` 规则。替换后旧公开来源不再登记。`Forwarded`、`X-Forwarded-*` 不决定准入或 Cookie Secure；CLI `--trusted-host` 只配置原生 Connection，不扩大外层策略。
 
 匿名 GET/HEAD 请求仅在精确匹配 `/manifest.webmanifest`、`/favicon.svg`、`/favicon-dark.svg` 时，无需会话即可交给 DSH 静态服务处理。这些 PWA 元数据与图标仍受 Host、Origin、Fetch Metadata 和就绪检查约束；这些路径的 HEAD 与 GET 一样允许缺少 Origin。登录页引用 manifest 并在 CSP 中允许加载，浏览器可在登录前读取应用信息。业务页面、API、其他资源、其他方法和 WebSocket 升级仍受鉴权保护；实际安装还取决于上游 manifest 与浏览器自身条件。
 

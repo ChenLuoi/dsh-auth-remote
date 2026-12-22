@@ -1,5 +1,13 @@
 import { isPublicPwaAsset } from './public-assets.js'
+import { AUTH_BASE } from '../shared/auth-contract.js'
 import { ACCOUNT_CALLBACK_PATH } from '../shared/account-login.js'
+
+const MCP_OAUTH_CALLBACK_PATH = /^\/mcp\/oauth\/callback\/[0-9a-f]{64}$/u
+const PWA_LAUNCH_PATHS = new Set(['/', `${AUTH_BASE}/login`])
+
+export function isPwaLaunchPath(pathname: string): boolean {
+  return PWA_LAUNCH_PATHS.has(pathname)
+}
 
 export type OriginProtocol = 'http:' | 'https:'
 
@@ -159,6 +167,13 @@ function headerValues(rawHeaders: readonly string[], name: string): string[] | n
   return values
 }
 
+function isDocumentNavigation(request: RawRequestHead): boolean {
+  return (
+    headerValues(request.rawHeaders, 'sec-fetch-mode')?.join(',') === 'navigate' &&
+    headerValues(request.rawHeaders, 'sec-fetch-dest')?.join(',') === 'document'
+  )
+}
+
 function parseTarget(target: string): { pathname: string; returnPath: string } | null {
   if (
     !target.startsWith('/') ||
@@ -222,6 +237,7 @@ export function evaluateRequestOrigin(
       !isPublicPwaAsset(method, target.pathname) &&
       !(request.nativePairingProbe && method === 'HEAD' && request.target === '/'))
   if (needsOrigin && origins.length !== 1) return null
+  const registered = policy.matchAuthority(authority.host)
   const site = fetchSites[0]?.toLowerCase()
   const nativeCallbackNavigation =
     request.nativeAccountCallback &&
@@ -230,17 +246,31 @@ export function evaluateRequestOrigin(
     target.pathname === ACCOUNT_CALLBACK_PATH &&
     isImplicitLoopback(authority) &&
     (site === 'cross-site' || site === 'same-site') &&
-    headerValues(request.rawHeaders, 'sec-fetch-mode')?.join(',') === 'navigate' &&
-    headerValues(request.rawHeaders, 'sec-fetch-dest')?.join(',') === 'document'
+    isDocumentNavigation(request)
+  const mcpOAuthCallbackNavigation =
+    !request.upgrade &&
+    method === 'GET' &&
+    MCP_OAUTH_CALLBACK_PATH.test(target.pathname) &&
+    registered !== undefined &&
+    (site === 'cross-site' || site === 'same-site') &&
+    isDocumentNavigation(request)
+  const pwaLaunchNavigation =
+    !request.upgrade &&
+    method === 'GET' &&
+    PWA_LAUNCH_PATHS.has(target.pathname) &&
+    registered !== undefined &&
+    (site === 'cross-site' || site === 'same-site') &&
+    isDocumentNavigation(request)
   if (
     site !== undefined &&
     !nativeCallbackNavigation &&
+    !mcpOAuthCallbackNavigation &&
+    !pwaLaunchNavigation &&
     (needsOrigin ? site !== 'same-origin' : !['same-origin', 'none'].includes(site))
   )
     return null
   const suppliedOrigin = origins.length === 1 ? parseOrigin(origins[0]!) : null
   if (origins.length === 1 && !suppliedOrigin) return null
-  const registered = policy.matchAuthority(authority.host)
   let origin: string
   let protocol: OriginProtocol
   if (registered) {

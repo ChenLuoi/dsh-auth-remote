@@ -6,6 +6,9 @@
 
 ## 未发布
 
+- 通过原生 WebServer origin 公布配置的 `publicUrl` origin，使反向代理后的 MCP OAuth 重定向 URI 使用公开 HTTPS 入口。在不绕过 DSH 会话检查的前提下，放行已注册 origin 上 `/mcp/oauth/callback/<64 位小写十六进制>` 且 `Sec-Fetch-Site` 为 `same-site` 或 `cross-site` 的文档导航；其他导航路径保持原有拒绝规则。
+- 在 Chromium 将 Android 已安装应用启动报告为 `same-site` 或 `cross-site` 顶层文档导航时，放行已注册 origin 的 `/` 和 `/auth-remote/login` 路径，且不绕过会话检查或其他导航限制。
+
 ## 0.5.0 - 2026-12-22
 
 - 将 DSH `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 加入候选矩阵，开发默认改为 `0.3.0-rc.4`。十个精确宿主执行完整 CLI、Chromium 和 smoke。保留九版安装兼容，按支持政策准备退役公告。

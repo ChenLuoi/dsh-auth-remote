@@ -10,7 +10,11 @@ import { AUTH_BASE, AUTH_COOKIE } from '../shared/auth-contract.js'
 import { AuthStateStore } from '../storage/store.js'
 import { AuthConnections } from './connections.js'
 import { preservePublicOrigin, stripRootToken } from './origin.js'
-import { evaluateRequestOrigin, type RequestOriginContext } from './origin-policy.js'
+import {
+  evaluateRequestOrigin,
+  isPwaLaunchPath,
+  type RequestOriginContext,
+} from './origin-policy.js'
 import { ACCOUNT_CALLBACK_PATH } from '../shared/account-login.js'
 import { isPublicPwaAsset } from './public-assets.js'
 import { setRequestContext } from './request-context.js'
@@ -26,6 +30,23 @@ function rejectHttp(res: ServerResponse, status: number, code: string): void {
 
 function rejectUpgrade(socket: Duplex, status: number, reason: string): void {
   socket.end(`HTTP/1.1 ${status} ${reason}\r\nConnection: close\r\n\r\n`)
+}
+
+/**
+ * Chromium reports an Android installed-app launch as a cross-site navigation.
+ * After the public-origin gate admits it, tell native downstream checks the
+ * same browser-initiated navigation story they see on desktop.
+ */
+function normalizePwaLaunchNavigation(req: IncomingMessage, context: RequestOriginContext): void {
+  if (
+    context.registered &&
+    req.method === 'GET' &&
+    isPwaLaunchPath(context.pathname) &&
+    String(req.headers['sec-fetch-site'] ?? '').toLowerCase() === 'cross-site' &&
+    req.headers['sec-fetch-mode'] === 'navigate' &&
+    req.headers['sec-fetch-dest'] === 'document'
+  )
+    req.headers['sec-fetch-site'] = 'none'
 }
 
 function downstreamCookie(original: string | undefined, native: string): string {
@@ -71,6 +92,7 @@ export class AuthGate implements WebGate {
     if (!raw) return rejectHttp(res, 403, 'invalid_origin')
     if (!this.ready()) return rejectHttp(res, 503, 'service_unavailable')
     setRequestContext(req, raw)
+    normalizePwaLaunchNavigation(req, raw)
     if (provider) {
       if (raw.pathname === '/connect') return rejectHttp(res, 403, 'forbidden')
       if (isPairingPost(raw.pathname) && req.method === 'POST') return next()

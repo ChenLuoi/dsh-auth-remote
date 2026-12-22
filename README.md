@@ -128,6 +128,8 @@ On DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`, the native `ac
 
 Use the [reverse proxy guide](docs/reverse-proxy.md) with the [Nginx](examples/nginx.conf) or [Traefik](examples/traefik-dsh.yml) example. Preserve the browser's Host and Origin, WebSocket upgrades, and streaming responses. TLS can terminate at the proxy; set its exact HTTPS root as `publicUrl`. Keep the DSH listener private and do not cache authentication responses.
 
+Native callers that ask the WebServer for its origin, such as MCP OAuth client registration, receive the configured `publicUrl` origin instead of the private listener address. A top-level callback navigation to `/mcp/oauth/callback/<64 lowercase hex characters>` on the registered public origin is admitted with `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`, and `Sec-Fetch-Site: same-site` or `cross-site`, but still requires a valid DSH session. Installed Android app launches can also arrive as `same-site` or `cross-site` document navigations; the registered-origin `/` and `/auth-remote/login` paths accept that case. Other same-site or cross-site GET navigations remain rejected.
+
 Acceptance targets Linux, Node.js 24, Chromium, native IPv4/IPv6 HTTP/HTTPS and the existing Node forwarding topologies. Other platforms/browsers, a real non-loopback IPv6 interface, Nginx/Traefik binaries and real external authorization are not established by these tests. See the deployment and development guides for the precise boundaries; local verification is separate from GitHub Actions and publication.
 
 ## Documentation
