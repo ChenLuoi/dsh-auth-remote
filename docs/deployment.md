@@ -2,7 +2,7 @@
 
 [简体中文](deployment.zh-CN.md)
 
-Development and migration use DSH `0.3.0-rc.4` with plugin `0.5.1`. See the [support declaration](support-history.md#local-candidate-rc4) and rehearse upgrades with an isolated profile. The [`0.5.0` publication record](support-history.md#publication-0.5.0) preserves its archive. See [README](../README.md#dsh-compatibility) for exact targets and the [support policy](support-policy.md) for maintenance.
+Development and migration use DSH `0.3.0-rc.4` with published plugin `0.5.1`. See the [verified release](support-history.md#publication-0.5.1) and rehearse upgrades with an isolated profile. See [README](../README.md#dsh-compatibility) for exact targets and the [support policy](support-policy.md) for maintenance.
 
 Production acceptance is bounded to Linux with `/proc`, Node.js 24 and Playwright Chromium. DSH `0.2.2-rc.2` and `0.2.2-rc.5` require Node `>=24.9.0`; the plugin engine stays `>=24`. The RC prerelease host is not an upstream stable release. Native IPv4/IPv6 HTTP/HTTPS and the existing Node forwarding topologies are covered by the prescribed local tests. A real non-loopback IPv6 interface, other platforms/browsers, real Nginx/Traefik, official-account authorization and production Relay/OAuth are unverified; local protocol stand-ins do not establish real-service behavior.
 

@@ -12,7 +12,7 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 
 ## DSH compatibility
 
-Published `0.5.0` passed complete verification on the ten exact DSH versions in the first two rows; the `0.5.1` source manifest retains that declaration. The development default and recommended migration host is `0.3.0-rc.4`. The `0.5.0` and `0.4.1` plugin archives have independent acceptance records; see the [`0.5.0` publication record](docs/support-history.md#publication-0.5.0). Installation compatibility starts at `0.2.1-rc.1`.
+Published `0.5.1` passed complete verification on the ten exact DSH versions in the first two rows. The development default and recommended migration host is `0.3.0-rc.4`. The `0.5.1`, `0.5.0` and `0.4.1` plugin archives have independent acceptance records; see the [`0.5.1` publication record](docs/support-history.md#publication-0.5.1). Installation compatibility starts at `0.2.1-rc.1`.
 
 | Exact DSH                                                                          | Support tier                                     | Maintenance plan                     |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
