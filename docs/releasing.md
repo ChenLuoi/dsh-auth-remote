@@ -55,7 +55,7 @@ Historical independent retirement acceptance remains with the original release e
 Keep each printed raw report JSON, adjacent `-evidence.json`, `-runtimes/` directory and sidecar-listed raw logs (smoke has three actual suffixes). Copy only this producer’s files, retaining basenames, into a new ignored `.cache/acceptance-local` directory; do not mix historical/partial/other-producer files. After all consumption, run:
 
 ```sh
-archive="$PWD/artifacts/dsh-auth-remote-0.5.0.tgz"
+archive="$PWD/artifacts/dsh-auth-remote-0.5.1.tgz"
 digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```

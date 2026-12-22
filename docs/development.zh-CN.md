@@ -2,7 +2,7 @@
 
 [English](development.md)
 
-本地 `0.5.0` 候选声明十个精确 DSH 验收目标，开发默认和计划迁移宿主为 `0.3.0-rc.4`。[已发布支持历史](support-history.zh-CN.md#publication-0.4.1)保留公开 `0.4.1` 的十三版验收身份。每个候选 producer 使用各自的固定归档，详见[支持规范](support-policy.zh-CN.md)。
+本地 `0.5.1` 候选声明十个精确 DSH 验收目标，开发默认和计划迁移宿主为 `0.3.0-rc.4`。[`0.5.0` 发布记录](support-history.zh-CN.md#publication-0.5.0)保留公开归档的十版验收身份。每个候选 producer 使用各自的固定归档，详见[支持规范](support-policy.zh-CN.md)。
 
 开发与候选套件使用 Linux（需 `/proc`）、Node.js `24.22.3`、pnpm `12.5.1` 和 Playwright Chromium。默认宿主 `0.3.0-rc.4` 要求 Node `^24.22.3 || >=26.13.1`，插件引擎维持 `>=24`。
 
@@ -18,7 +18,7 @@ pnpm pack:local
 pnpm smoke
 ```
 
-`pnpm check` 依次执行类型、格式、构建、包/部署/文档检查，以及单元、集成、CLI 和浏览器测试。`pnpm pack:local` 在静态检查后写出 `artifacts/dsh-auth-remote-0.5.0.tgz`，不会发布。`pnpm smoke` 会先再次运行 `pack:local` 重建/打包新候选，再安装到隔离DSH_HOME并短暂启动固定宿主，检查ready、匿名重定向/拒绝和在线CLI状态后停止。它不消费先前冻结摘要；固定归档应使用 `verify:packed --suite smoke`。
+`pnpm check` 依次执行类型、格式、构建、包/部署/文档检查，以及单元、集成、CLI 和浏览器测试。`pnpm pack:local` 在静态检查后写出 `artifacts/dsh-auth-remote-0.5.1.tgz`，不会发布。`pnpm smoke` 会先再次运行 `pack:local` 重建/打包新候选，再安装到隔离DSH_HOME并短暂启动固定宿主，检查ready、匿名重定向/拒绝和在线CLI状态后停止。它不消费先前冻结摘要；固定归档应使用 `verify:packed --suite smoke`。
 
 ## 使用隔离开发 profile
 
@@ -110,7 +110,7 @@ DSH_TEST_VERSION=0.3.0-rc.4 pnpm test:browser
 `pnpm verify:packed` 消费已有 tgz，不构建或打包。先用 `node scripts/packed-artifact.mjs record` 记录归档，再传入归档、该摘要、精确声明的 DSH 版本及一个或多个 suite：
 
 ```sh
-archive="artifacts/dsh-auth-remote-0.5.0.tgz"
+archive="artifacts/dsh-auth-remote-0.5.1.tgz"
 digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-rc.5 --suite cli --suite browser --suite smoke
 ```

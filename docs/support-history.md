@@ -65,14 +65,14 @@ Tag commit `00fdbf949e60c86b64b9db6aae50e7ca97f098da`, Release run `50949958051`
 
 <a id="local-candidate-rc4"></a>
 
-## 0.5.0 exact support declaration
+## Local candidate declaration
 
-The table records the published `0.5.0` declaration in both directions. The archive and producer above identify the completed acceptance. The retirement announcement remains pending.
+The source candidate uses version `0.5.1`. The table records the exact declaration in both directions. Complete acceptance is recorded with the candidate’s archive and producer. The retirement announcement remains pending.
 
-| DSH → published plugin                                                                                                                      | Plugin `0.5.0` → DSH                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`  | Ten exact targets passed complete verification **D/V**.                                      |
-| `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1` | Nine installation-compatible targets retain runtime adaptations with zero per-version tests. |
+| DSH → local candidate                                                                                                                       | Local plugin candidate `0.5.1` → DSH                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`  | Ten exact complete verification targets, candidate manifest **D**. See the frozen archive’s acceptance index for **V**. |
+| `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1` | Nine installation-compatible targets retain runtime adaptations with zero per-version tests.                            |
 
 ## Reading the evidence
 
@@ -90,7 +90,7 @@ Historical plugin rows are archived evidence, not continuously maintained per-ve
 
 Published `0.3.5` retains ten historical declarations, including the three Alphas and `0.2.2-rc.1`, without `0.2.2-rc.2`. Published `0.3.6` adds `0.2.2-rc.2` and retires maintenance of `0.2.1-alpha.3`, `0.2.1-alpha.4` and `0.2.1-alpha.5`, leaving eight hosts. The tag archive has its own complete acceptance record below. `0.3.5` is the last supporting plugin for those three Alphas. Published `0.3.4`, `0.3.3` and `0.3.2` retain nine/nine/eight historical targets. The checked original `0.2.0` archive SHA-256 is `7b4156a75398daef079435af85ff1387a26e94055e17871000e945299fc66efc`; it remains the last supporting plugin for six technical retirements. `0.2.1-rc.3`, `0.2.1-rc.4` and `0.2.1-rc.5` do not inherit its declaration.
 
-For a migration using the published npm package or verified release archive, use DSH `0.3.0-rc.4` with plugin `0.5.0`, on that upstream RC prerelease. Published `0.3.5` remains available with its ten historical declarations. Follow the [deployment guide](deployment.md): stop, back up the complete profile/authentication state/DSH data/configuration, rehearse in an independent profile, and keep the entry private with native webserver independently disabled. Roll back to the original exact host, plugin and corresponding data backup; arbitrary new data is not promised to work on an old host. Git-only `0.1.4`, unknown pairs and undeclared future hosts receive no current support recommendation; identity/API checks remain.
+For a migration using the published npm package or verified release archive, use DSH `0.3.0-rc.4` with plugin `0.5.1`, on that upstream RC prerelease. Published `0.3.5` remains available with its ten historical declarations. Follow the [deployment guide](deployment.md): stop, back up the complete profile/authentication state/DSH data/configuration, rehearse in an independent profile, and keep the entry private with native webserver independently disabled. Roll back to the original exact host, plugin and corresponding data backup; arbitrary new data is not promised to work on an old host. Git-only `0.1.4`, unknown pairs and undeclared future hosts receive no current support recommendation; identity/API checks remain.
 
 DSH `0.2.2-alpha.2` is retired in `0.3.4` under the [2026-11-05 upstream failure exception](support-policy.md#upstream-failure-exception). Its native settings callback fails with newly resolved SDKs even without this plugin. Published `0.3.3` remains obtainable (archive integrity rechecked 2026-11-05), but its historical declaration does not make that fresh dependency combination usable. The migration host recommended on 2026-11-05 was `0.2.2-alpha.3`; use the published-package pairing above if you need a distribution archive. Neither an old plugin install nor an old passing report is a repair. Historical declarations and the original SDK evidence below remain unchanged.
 
@@ -98,7 +98,7 @@ DSH `0.2.2-alpha.2` is retired in `0.3.4` under the [2026-11-05 upstream failure
 
 ## Plugin → DSH
 
-The [`0.5.0` declaration](#local-candidate-rc4) lists the current complete and installation-compatible hosts. The published versions below keep their original commitments.
+The [`0.5.1` declaration](#local-candidate-rc4) lists the current complete and installation-compatible hosts. The published versions below keep their original commitments.
 
 Every listed version has a stable `#plugin-<version>` anchor. Historical npm rows through `0.1.10` were retrievable with integrity checks at the baseline above. Their manifests and packaged English READMEs match the corresponding tags, apart from npm removing `packageManager`. None of these historical npm archives was rerun in this change.
 
@@ -133,7 +133,7 @@ The peer ceiling in `0.1.0` and `0.1.1` is `>=0.1.7-rc.1 <0.2.0-0`. From `0.1.2`
 
 ## DSH → plugin
 
-The [`0.5.0` declaration](#local-candidate-rc4) lists the exact current targets and installation tier. The rows below link each host’s historical distributions.
+The [`0.5.1` declaration](#local-candidate-rc4) lists the exact current targets and installation tier. The rows below link each host’s historical distributions.
 
 Every listed DSH version has a stable anchor. The npm column preserves historical source evidence without rerunning old positive pairs; follow plugin rows for D/R/R\*/V, with Git-only `0.1.4` separate. Availability is dated. Current states are identified per exact row; unknown future hosts inherit no exact verification.
 

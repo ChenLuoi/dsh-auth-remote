@@ -6,6 +6,8 @@
 
 ## 未发布
 
+## 0.5.1 - 2026-12-22
+
 - 通过原生 WebServer origin 公布配置的 `publicUrl` origin，使反向代理后的 MCP OAuth 重定向 URI 使用公开 HTTPS 入口。在不绕过 DSH 会话检查的前提下，放行已注册 origin 上 `/mcp/oauth/callback/<64 位小写十六进制>` 且 `Sec-Fetch-Site` 为 `same-site` 或 `cross-site` 的文档导航；其他导航路径保持原有拒绝规则。
 - 在 Chromium 将 Android 已安装应用启动报告为 `same-site` 或 `cross-site` 顶层文档导航时，放行已注册 origin 的 `/` 和 `/auth-remote/login` 路径，且不绕过会话检查或其他导航限制。
 

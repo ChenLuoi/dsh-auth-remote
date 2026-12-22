@@ -2,7 +2,7 @@
 
 [简体中文](development.zh-CN.md)
 
-The local `0.5.0` candidate declares ten exact verification targets and uses DSH `0.3.0-rc.4` for development and planned migration. The [publication record](support-history.md#publication-0.4.1) keeps the published archive’s thirteen-host evidence. Each producer verifies its own frozen archive under the [support policy](support-policy.md).
+The local `0.5.1` candidate declares ten exact verification targets and uses DSH `0.3.0-rc.4` for development and planned migration. The [`0.5.0` publication record](support-history.md#publication-0.5.0) keeps the published archive’s ten-host evidence. Each producer verifies its own frozen archive under the [support policy](support-policy.md).
 
 Development and candidate verification use Linux with `/proc`, Node.js `24.22.3`, pnpm `12.5.1` and Playwright Chromium. Default host `0.3.0-rc.4` requires Node `^24.22.3 || >=26.13.1`. The plugin engine stays `>=24`.
 
@@ -16,7 +16,7 @@ pnpm pack:local
 pnpm smoke
 ```
 
-`pnpm check` runs type checking, formatting, build, package/deployment/document checks, then unit, integration, CLI, and browser tests. `pnpm pack:local` writes `artifacts/dsh-auth-remote-0.5.0.tgz` after static checks; it does not publish. `pnpm smoke` first runs `pack:local` again to prepare a new candidate, then installs it into an isolated DSH home, briefly starts the pinned runtime, checks readiness, anonymous redirection/denial and online CLI status, then stops it. It does not consume a previously frozen digest; use `verify:packed --suite smoke` for that.
+`pnpm check` runs type checking, formatting, build, package/deployment/document checks, then unit, integration, CLI, and browser tests. `pnpm pack:local` writes `artifacts/dsh-auth-remote-0.5.1.tgz` after static checks; it does not publish. `pnpm smoke` first runs `pack:local` again to prepare a new candidate, then installs it into an isolated DSH home, briefly starts the pinned runtime, checks readiness, anonymous redirection/denial and online CLI status, then stops it. It does not consume a previously frozen digest; use `verify:packed --suite smoke` for that.
 
 ## Use the isolated development profile
 
@@ -110,7 +110,7 @@ On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `remote-delegation.sp
 `pnpm verify:packed` consumes an existing tgz without building or packing. Record the archive with `node scripts/packed-artifact.mjs record` first, then pass the archive, that digest, an exact declared DSH release and one or more suites:
 
 ```sh
-archive="artifacts/dsh-auth-remote-0.5.0.tgz"
+archive="artifacts/dsh-auth-remote-0.5.1.tgz"
 digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-rc.5 --suite cli --suite browser --suite smoke
 ```
