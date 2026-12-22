@@ -8,7 +8,7 @@ Current maintenance dates and commitments are in the [support policy](support-po
 
 ## Candidate and published scope
 
-The local `0.4.1` candidate declares complete verification for `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`. Development and planned migration use `0.3.0-rc.4`. Technical admission remains `>=0.2.1-alpha.3` including prereleases. Installation compatibility starts at `0.2.1-rc.1`. The [published acceptance record](support-history.md#publication-0.4.1) preserves the original thirteen hosts of published `0.4.1`.
+The local `0.5.0` candidate declares complete verification for `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`. Development and planned migration use `0.3.0-rc.4`. Technical admission remains `>=0.2.1-alpha.3` including prereleases. Installation compatibility starts at `0.2.1-rc.1`. The [published acceptance record](support-history.md#publication-0.4.1) preserves the original thirteen hosts of published `0.4.1`.
 
 The installation tier covers `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`. Technical admission and applicable adaptations continue. The test-tier change starts no retirement window.
 

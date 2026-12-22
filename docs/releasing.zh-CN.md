@@ -55,7 +55,7 @@ JS
 保留每次打印的原report JSON、相邻 `-evidence.json`、`-runtimes/`目录和sidecar所列原始日志（smoke含三个真实后缀）。把本producer的这些文件以原basename复制到新的忽略目录 `.cache/acceptance-local`；不要混入历史/partial/其他producer。全部消费结束后运行：
 
 ```sh
-archive="$PWD/artifacts/dsh-auth-remote-0.4.1.tgz"
+archive="$PWD/artifacts/dsh-auth-remote-0.5.0.tgz"
 digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```

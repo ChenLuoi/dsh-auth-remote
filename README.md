@@ -12,7 +12,7 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 
 ## DSH compatibility
 
-The local candidate uses working version `0.4.1`. Its manifest declares the ten complete verification targets in the first two rows. The candidate’s full acceptance record is tied to its frozen archive and producer. The [published `0.4.1` record](docs/support-history.md#plugin-0.4.1) covers its original thirteen hosts. The development default and planned migration target is `0.3.0-rc.4`. Installation compatibility starts at `0.2.1-rc.1`.
+The source manifest for `0.5.0` declares the ten complete verification targets in the first two rows. Each build’s full acceptance record is tied to its frozen archive and producer. The [published `0.4.1` record](docs/support-history.md#plugin-0.4.1) covers its original thirteen hosts. The development default and planned migration target is `0.3.0-rc.4`. Installation compatibility starts at `0.2.1-rc.1`.
 
 | Exact DSH                                                                          | Candidate commitment                             | Maintenance plan                     |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
@@ -25,11 +25,11 @@ The installation tier retains technical admission and the required adapters with
 
 ## Install
 
-Install npm version `0.4.1` with the following commands.
+Use a supported DSH host to install plugin `0.5.0`.
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.4.1
+dsh plugin --profile web add dsh-auth-remote@0.5.0
 dsh plugin --profile web list
 ```
 
@@ -40,7 +40,7 @@ To try the local candidate on DSH `0.3.0-rc.4`, verify the candidate archive aga
 ```sh
 export DSH_HOME="$(mktemp -d)"
 /path/to/exact/dsh --version
-/path/to/exact/dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.4.1.tgz
+/path/to/exact/dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.0.tgz
 ```
 
 ## Initialize the account

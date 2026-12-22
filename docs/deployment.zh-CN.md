@@ -2,7 +2,7 @@
 
 [English](deployment.md)
 
-本地候选使用 DSH `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 和经过验证的候选归档。开发默认与计划迁移目标为 `0.3.0-rc.4`。通过 npm 安装时，选择[已发布 0.4.1 的记录](support-history.zh-CN.md#publication-0.4.1)所列宿主。升级前用独立 profile 演练。精确目标见 [README](../README.zh-CN.md#dsh-兼容性)，维护政策见[支持规范](support-policy.zh-CN.md)。
+本地候选使用 DSH `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 和经过验证的候选归档。开发默认与计划迁移目标为 `0.3.0-rc.4`。安装插件 `0.5.0` 时，选择[支持声明](support-history.zh-CN.md#local-candidate-rc4)所列宿主。升级前用独立 profile 演练。精确目标见 [README](../README.zh-CN.md#dsh-兼容性)，维护政策见[支持规范](support-policy.zh-CN.md)。
 
 生产验收边界为带 `/proc` 的 Linux、Node.js 24 和 Playwright Chromium。DSH `0.2.2-rc.2` 与 `0.2.2-rc.5` 均要求 Node `>=24.9.0`；插件引擎仍为 `>=24`。RC 预发布宿主不是上游稳定版。规定的本地测试覆盖原生 IPv4/IPv6 HTTP/HTTPS 与既有 Node 转发拓扑；真实非回环 IPv6 网卡、其他平台/浏览器、真实 Nginx/Traefik、官方账号授权及生产 Relay/OAuth 未验证，本地协议替身不证明真实服务行为。
 
@@ -12,11 +12,11 @@
 
 ## 最小化安装
 
-完成下方独立 profile 演练和备份后，安装与运行使用同一预期 `web` profile。使用以下命令安装 npm `0.4.1`。离线安装时改用已验证 `0.4.1` 归档的绝对路径。
+完成下方独立 profile 演练和备份后，安装与运行使用同一预期 `web` profile。使用以下命令安装插件 `0.5.0`。离线安装时改用已验证 `0.5.0` 归档的绝对路径。
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.4.1
+dsh plugin --profile web add dsh-auth-remote@0.5.0
 dsh plugin --profile web list
 dsh web --no-open --port 13090
 ```

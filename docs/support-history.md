@@ -57,9 +57,9 @@ Tag commit `0c5511f498f460004ab9308693f1e314683593d3`, Release run `46399656497`
 
 ## Local candidate declaration
 
-The source candidate uses working version `0.4.1`. The table records the exact declaration in both directions. Complete acceptance is recorded with the candidate’s archive and producer. The formal announcement remains pending.
+The source candidate uses version `0.5.0`. The table records the exact declaration in both directions. Complete acceptance is recorded with the candidate’s archive and producer. The formal announcement remains pending.
 
-| DSH → local candidate                                                                                                                       | Local plugin candidate `0.4.1` → DSH                                                                                    |
+| DSH → local candidate                                                                                                                       | Local plugin candidate `0.5.0` → DSH                                                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`  | Ten exact complete verification targets, candidate manifest **D**. See the frozen archive’s acceptance index for **V**. |
 | `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1` | Nine installation-compatible targets retain runtime adaptations with zero per-version tests.                            |

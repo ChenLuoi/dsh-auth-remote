@@ -6,6 +6,8 @@ This file records user-visible changes to the released package. Version numbers 
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-22
+
 - Add DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` to the candidate matrix and use `0.3.0-rc.4` for development. Require complete CLI, Chromium and smoke on ten exact hosts. Keep nine installation-compatible hosts and prepare the retirement announcement under the support policy.
 - Restore browser directory selection and support asynchronous native pairing claims. Integrate the native Devices entry with second-factor confirmation and per-device session revocation.
 - Migrate v1 and v2 profile state to v3 with private rollback copies. Existing sessions keep their expiry and count. Register an existing browser by signing in again.
