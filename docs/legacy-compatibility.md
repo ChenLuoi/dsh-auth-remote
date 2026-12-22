@@ -2,13 +2,13 @@
 
 [简体中文](legacy-compatibility.zh-CN.md)
 
-Last reviewed: 2026-12-21. This inventory and its Chinese counterpart maintain the same stable IDs, version facts, implementation locations, tests and retirement conditions. Update both languages together. The matrices are lookup views; the entries define maintenance decisions. Use complete DSH version numbers instead of release-order descriptions or abbreviated version names.
+Last reviewed: 2026-12-22. This inventory and its Chinese counterpart maintain the same stable IDs, version facts, implementation locations, tests and retirement conditions. Update both languages together. The matrices are lookup views; the entries define maintenance decisions. Use complete DSH version numbers instead of release-order descriptions or abbreviated version names.
 
 Current maintenance dates and commitments are in the [support policy](support-policy.md). Historical [DSH → plugin](support-history.md#by-dsh) and [plugin → DSH](support-history.md#by-plugin) distinguish declarations, reports, planned releases and distribution.
 
 ## Candidate and published scope
 
-The local `0.5.0` candidate declares complete verification for `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`. Development and planned migration use `0.3.0-rc.4`. Technical admission remains `>=0.2.1-alpha.3` including prereleases. Installation compatibility starts at `0.2.1-rc.1`. The [published acceptance record](support-history.md#publication-0.4.1) preserves the original thirteen hosts of published `0.4.1`.
+Published `0.5.0` passed complete verification for `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`. Development and migration use `0.3.0-rc.4`. Technical admission remains `>=0.2.1-alpha.3` including prereleases. Installation compatibility starts at `0.2.1-rc.1`. The [`0.5.0` acceptance record](support-history.md#publication-0.5.0) identifies the verified archive. The [`0.4.1` record](support-history.md#publication-0.4.1) preserves its thirteen historical hosts.
 
 The installation tier covers `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`. Technical admission and applicable adaptations continue. The test-tier change starts no retirement window.
 

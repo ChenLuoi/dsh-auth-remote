@@ -12,9 +12,9 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 
 ## DSH compatibility
 
-The source manifest for `0.5.0` declares the ten complete verification targets in the first two rows. Each build’s full acceptance record is tied to its frozen archive and producer. The [published `0.4.1` record](docs/support-history.md#plugin-0.4.1) covers its original thirteen hosts. The development default and planned migration target is `0.3.0-rc.4`. Installation compatibility starts at `0.2.1-rc.1`.
+Published `0.5.0` passed complete verification on the ten exact DSH versions in the first two rows. The development default and recommended migration host is `0.3.0-rc.4`. The `0.5.0` and `0.4.1` plugin archives have independent acceptance records. See the [`0.5.0` publication record](docs/support-history.md#publication-0.5.0). Installation compatibility starts at `0.2.1-rc.1`.
 
-| Exact DSH                                                                          | Candidate commitment                             | Maintenance plan                     |
+| Exact DSH                                                                          | Support tier                                     | Maintenance plan                     |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
 | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5` | Complete verification, password and Token bridge | Retirement announcement pending      |
 | `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`                             | Complete verification, Connection provider       | Normal support targets               |
@@ -88,11 +88,11 @@ Mutating commands require interactive confirmation. If a submitted command loses
 
 Browser text supports English, Chinese, Japanese, Spanish, French, German, Russian, and Brazilian Portuguese. The embedded page follows DSH's language setting. The standalone login page uses the remembered DSH preference, then the browser language, then English; it has no language selector. CLI output is English.
 
-Among the candidate verification targets, DSH `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` show the native shield. DSH `0.2.1-rc.5` uses its default icon. The workspace directory chooser opens in the browser for all ten candidate targets.
+Among the `0.5.0` verification targets, DSH `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` show the native shield. DSH `0.2.1-rc.5` uses its default icon. The workspace directory chooser opens in the browser for all ten `0.5.0` verification targets.
 
 ## Authorize another browser
 
-The local candidate provides this flow on DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
+Plugin `0.5.0` provides this flow on DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
 
 1. To invite a device, A generates a QR code in **Settings → Remote Connection**. Keep one valid QR at a time. Cancel or replace it there. B opens the scanned invitation and enters the workspace directly. The QR expires after two minutes by default. Use a reachable non-loopback entry for QR invitations.
 2. To request access, B chooses **Use a pairing code** in the upper-right corner of the sign-in card. The request starts automatically. A checks the displayed code and request source in **Settings → Remote Connection**, then approves or rejects the individual request. The request expires after five minutes by default. The pairing view supports requesting a fresh code, cancellation and recovery after an uncertain response.
