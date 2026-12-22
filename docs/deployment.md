@@ -2,7 +2,7 @@
 
 [简体中文](deployment.zh-CN.md)
 
-Development and migration use DSH `0.3.0-rc.4` with published plugin `0.5.0`. See the [verified release](support-history.md#publication-0.5.0) and rehearse upgrades with an isolated profile. See [README](../README.md#dsh-compatibility) for exact targets and the [support policy](support-policy.md) for maintenance.
+Development and migration use DSH `0.3.0-rc.4` with plugin `0.5.1`. See the [support declaration](support-history.md#local-candidate-rc4) and rehearse upgrades with an isolated profile. The [`0.5.0` publication record](support-history.md#publication-0.5.0) preserves its archive. See [README](../README.md#dsh-compatibility) for exact targets and the [support policy](support-policy.md) for maintenance.
 
 Production acceptance is bounded to Linux with `/proc`, Node.js 24 and Playwright Chromium. DSH `0.2.2-rc.2` and `0.2.2-rc.5` require Node `>=24.9.0`; the plugin engine stays `>=24`. The RC prerelease host is not an upstream stable release. Native IPv4/IPv6 HTTP/HTTPS and the existing Node forwarding topologies are covered by the prescribed local tests. A real non-loopback IPv6 interface, other platforms/browsers, real Nginx/Traefik, official-account authorization and production Relay/OAuth are unverified; local protocol stand-ins do not establish real-service behavior.
 
@@ -12,11 +12,11 @@ Upstream DSH `0.2.2-rc.5` defaults web Search to Automatic. Official DeepSeek an
 
 ## Minimal installation
 
-After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the following commands to install plugin `0.5.0`. For an offline installation, substitute the absolute path to your verified `0.5.0` archive.
+After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the following commands to install plugin `0.5.1`. For an offline installation, substitute the absolute path to your verified `0.5.1` archive.
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.5.0
+dsh plugin --profile web add dsh-auth-remote@0.5.1
 dsh plugin --profile web list
 dsh web --no-open --port 13090
 ```

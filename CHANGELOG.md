@@ -6,6 +6,8 @@ This file records user-visible changes to the released package. Version numbers 
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-22
+
 - Advertise the configured `publicUrl` origin through the native WebServer origin so MCP OAuth redirect URIs use the public HTTPS entry behind a reverse proxy. Admit the registered-origin `/mcp/oauth/callback/<64 lowercase hex>` document navigation with `Sec-Fetch-Site: same-site` or `cross-site` without bypassing the DSH session check; other navigation paths remain restricted.
 - Admit installed Android app launch navigations to the registered-origin `/` and `/auth-remote/login` paths when Chromium reports them as `same-site` or `cross-site` top-level document navigations, without bypassing the session gate or other navigation restrictions.
 
