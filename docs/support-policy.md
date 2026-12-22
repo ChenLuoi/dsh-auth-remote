@@ -2,7 +2,7 @@
 
 [简体中文](support-policy.zh-CN.md)
 
-Last updated 2026-12-22. This policy distinguishes exact support declarations, acceptance and technical admission. Published npm `0.4.0` supports twelve exact hosts. Published npm `0.4.1` adds DSH `0.2.3-alpha.3` as its thirteenth target. Published npm `0.5.0` has ten complete verification targets and nine installation-compatible hosts; the `0.5.1` candidate retains that declaration. See the [`0.5.0` publication record](support-history.md#publication-0.5.0).
+Last updated 2026-12-22. This policy distinguishes exact support declarations, acceptance and technical admission. Published npm `0.4.0` supports twelve exact hosts. Published npm `0.4.1` adds DSH `0.2.3-alpha.3` as its thirteenth target. Published npm `0.5.0` has ten complete verification targets and nine installation-compatible hosts; published npm `0.5.1` retains that declaration. See the [`0.5.1` publication record](support-history.md#publication-0.5.1).
 
 DSH `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4` require Node `^24.22.3 || >=26.13.1`. Release verification uses Node `24.22.3`. The npm startup failure on DSH `0.2.3-alpha.1` is an upstream issue with no positive support or retirement entry.
 

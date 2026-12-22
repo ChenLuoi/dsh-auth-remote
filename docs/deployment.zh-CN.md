@@ -2,7 +2,7 @@
 
 [English](deployment.md)
 
-开发与迁移采用 DSH `0.3.0-rc.4` 和插件 `0.5.1`。请核对[支持声明](support-history.zh-CN.md#local-candidate-rc4)，并在升级前用独立 profile 演练。[`0.5.0` 发布记录](support-history.zh-CN.md#publication-0.5.0)保留其归档。精确目标见 [README](../README.zh-CN.md#dsh-兼容性)，维护政策见[支持规范](support-policy.zh-CN.md)。
+开发与迁移采用 DSH `0.3.0-rc.4` 和已发布的插件 `0.5.1`。请核对[发布验收记录](support-history.zh-CN.md#publication-0.5.1)，并在升级前用独立 profile 演练。精确目标见 [README](../README.zh-CN.md#dsh-兼容性)，维护政策见[支持规范](support-policy.zh-CN.md)。
 
 生产验收边界为带 `/proc` 的 Linux、Node.js 24 和 Playwright Chromium。DSH `0.2.2-rc.2` 与 `0.2.2-rc.5` 均要求 Node `>=24.9.0`；插件引擎仍为 `>=24`。RC 预发布宿主不是上游稳定版。规定的本地测试覆盖原生 IPv4/IPv6 HTTP/HTTPS 与既有 Node 转发拓扑；真实非回环 IPv6 网卡、其他平台/浏览器、真实 Nginx/Traefik、官方账号授权及生产 Relay/OAuth 未验证，本地协议替身不证明真实服务行为。
 
