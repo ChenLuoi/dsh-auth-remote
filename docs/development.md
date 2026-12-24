@@ -2,9 +2,9 @@
 
 [简体中文](development.zh-CN.md)
 
-The local `0.5.1` candidate declares ten exact verification targets and uses DSH `0.3.0-rc.4` for development and planned migration. The [`0.5.0` publication record](support-history.md#publication-0.5.0) keeps the published archive’s ten-host evidence. Each producer verifies its own frozen archive under the [support policy](support-policy.md).
+The planned `0.5.2` candidate declares twelve exact hosts and uses upstream Alpha `0.4.0-alpha.1` for development and planned migration. The [`0.5.1` publication record](support-history.md#publication-0.5.1) retains the published ten-host evidence.
 
-Development and candidate verification use Linux with `/proc`, Node.js `24.22.3`, pnpm `12.5.1` and Playwright Chromium. Default host `0.3.0-rc.4` requires Node `^24.22.3 || >=26.13.1`. The plugin engine stays `>=24`.
+Development and candidate verification use Linux with `/proc`, Node.js `24.22.3`, pnpm `12.5.1` and Playwright Chromium. Default host `0.4.0-alpha.1` requires Node `^24.22.3 || >=26.13.1`. The plugin engine stays `>=24`.
 
 ## Set up and check a checkout
 
@@ -31,7 +31,7 @@ The scripts manage only `.dev/runtime-<version>` and `.dev/dsh-home` under this 
 For direct inspection, use the same isolated home explicitly:
 
 ```sh
-DSH_HOME="$PWD/.dev/dsh-home" "$PWD/.dev/runtime-0.3.0-rc.4/node_modules/.bin/dsh" plugin --profile web exec dsh-auth-remote status --json
+DSH_HOME="$PWD/.dev/dsh-home" "$PWD/.dev/runtime-0.4.0-alpha.1/node_modules/.bin/dsh" plugin --profile web exec dsh-auth-remote status --json
 ```
 
 The development home contains test account data. Keep it private and do not commit or copy it into a deployment profile.
@@ -40,7 +40,7 @@ The development home contains test account data. Keep it private and do not comm
 
 `pnpm test:unit` covers the auth state machine, TOTP, backup codes, origin policy, translations, storage durability and lock recovery. `pnpm test:integration` exercises real HTTP/WebSocket sockets, native readiness, cookies, origin decisions and revocation. `pnpm test:cli` builds the real archive and tests interactive and noninteractive commands against isolated profiles and Unix sockets. `pnpm test:browser` boots the selected DSH version with temporary profiles and verifies the login and Security & sign-in UI, native settings, workspace, upload/preview, SSE, WebSocket and an HTTPS forwarding chain.
 
-Browser network traffic uses a Node HTTP/HTTPS forwarder. The dedicated self-signed certificate and key under `tests/fixtures/tls/` are test fixtures only; they are never packaged or deployment credentials. Chat uses a local model stub. No real third-party authorization or paid model request is exercised. The default browser is Playwright Chromium; `DSH_TEST_BROWSER` can select a local browser executable, and `DSH_TEST_BIN` can select another binary only if it reports the exact selected version (default `0.3.0-rc.4`).
+Browser network traffic uses a Node HTTP/HTTPS forwarder. The dedicated self-signed certificate and key under `tests/fixtures/tls/` are test fixtures only; they are never packaged or deployment credentials. Chat uses a local model stub. No real third-party authorization or paid model request is exercised. The default browser is Playwright Chromium; `DSH_TEST_BROWSER` can select a local browser executable, and `DSH_TEST_BIN` can select another binary only if it reports the exact selected version (default `0.4.0-alpha.1`).
 
 Shared Host environments are allowlisted without real model credentials/endpoints; browser launch removes ambient proxy variables. Before first key entry, `localModelEndpoint` points native llm-deepseek baseURL at a local HTTP stub, without preseeded keys or disabled onboarding. UI cases require zero model calls; proxy chat allows only local chat and native session-title POSTs. Counts are checked at fixture close and unexpected requests fail.
 
@@ -64,7 +64,7 @@ Current support is in [README](../README.md#dsh-compatibility) and the [support 
 
 ## Cross-version verification
 
-`DSH_TEST_VERSION` accepts `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4` and defaults to `0.3.0-rc.4`. `DSH_TEST_BIN` must report the exact selected version. Ordinary and full plans each require complete CLI, browser and smoke coverage of the ten hosts. Core Host and Client type checks use the exact `0.4.0-alpha.1` development SDK. The account integration exercises the official Connection, Remote, Gateway and account services with a local Platform substitute. Tests of the Token bridge and its native HTTP behavior run in a separate process against `0.2.2-rc.5` from `tests/sdk/token`. Every host consumes one client build with React and DSH modules externalized. All ten must check the real Loader, model runtime context/`DSH_WEB_URL` and IPv4/IPv6 HTTP/HTTPS security boundaries; missing transport fails instead of skipping.
+`DSH_TEST_VERSION` accepts `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1` and defaults to `0.4.0-alpha.1`. `DSH_TEST_BIN` must report the exact selected version. Ordinary and full plans each require complete CLI, browser and smoke coverage of the twelve hosts. Core Host and Client type checks use the exact `0.4.0-alpha.1` development SDK. The account integration exercises the official Connection, Remote, Gateway and account services with a local Platform substitute. Tests of the Token bridge and its native HTTP behavior run in a separate process against `0.2.2-rc.5` from `tests/sdk/token`. Every host consumes one client build with React and DSH modules externalized. All ten must check the real Loader, model runtime context/`DSH_WEB_URL` and IPv4/IPv6 HTTP/HTTPS security boundaries; missing transport fails instead of skipping.
 
 ```sh
 DSH_TEST_VERSION=0.2.1-rc.5 pnpm test:cli
@@ -130,19 +130,19 @@ Consumption is serial within a checkout, enforced by a consumer lock. Each suite
 
 ## Historical retirement verification
 
-Independent technical refusal belongs to the `0.3.1` release record. Three maintenance retirement suites belong to the `0.3.6` release record. The current workflow runs only the ten complete targets. Startup rejection on those hosts continues to verify Loader and plugin admission and the absence of TCP, HTTP, readiness and WebSocket listeners. See the [support history](support-history.md).
+Independent technical refusal belongs to the `0.3.1` release record. Three maintenance retirement suites belong to the `0.3.6` release record. The current workflow runs only the twelve complete targets. Startup rejection on those hosts continues to verify Loader and plugin admission and the absence of TCP, HTTP, readiness and WebSocket listeners. See the [support history](support-history.md).
 
 ## Producer and unpackaged acceptance index
 
 After core checks, run `node scripts/pack.mjs` once, then `node scripts/packed-artifact.mjs record` to write adjacent `SHA256SUMS` and unique `producer.json`, binding HEAD/full diff/untracked bytes and modes, archive and Node/pnpm identity. Even identical tgz bytes receive distinct producer identity. Consumer report schemas remain; `report-*-evidence.json` links the raw report/logs and every `report-*-runtimes/` receipt. Actual preparation within the acceptance context records CLI/lock/DSH→WebApp→eight SDK packages and complete-tree nlink=1 checks, including smoke, previous-host and private-account runtimes.
 
-Using each printed report path, copy this producer’s original JSON, adjacent sidecar, receipt directory and every sidecar-listed raw log into a new ignored unpackaged directory, retaining basenames. Smoke has three actual log suffixes: dev-prepare.mjs, dev-install.mjs, smoke.mjs; do not copy an absent synthetic smoke log. Do not mix historical producers or partial results. After consumption, use `packed-artifact.mjs index ARCHIVE SHA256 REPORT_ROOT OUTPUT`; see the [release guide](releasing.md) for the command. The index requires 30 complete CLI, browser and smoke keys, original digests and the required runtime roles. Missing, duplicated, mixed-producer, wrong-copy and partial evidence fail.
+Using each printed report path, copy this producer’s original JSON, adjacent sidecar, receipt directory and every sidecar-listed raw log into a new ignored unpackaged directory, retaining basenames. Smoke has three actual log suffixes: dev-prepare.mjs, dev-install.mjs, smoke.mjs; do not copy an absent synthetic smoke log. Do not mix historical producers or partial results. After consumption, use `packed-artifact.mjs index ARCHIVE SHA256 REPORT_ROOT OUTPUT`; see the [release guide](releasing.md) for the command. The index requires 36 complete CLI, browser and smoke keys, original digests and the required runtime roles. Missing, duplicated, mixed-producer, wrong-copy and partial evidence fail.
 
 ## Ordinary and full CI plans
 
 `scripts/ci-plan.mjs` selects ordinary verification only when every changed path is one of `CHANGELOG.md`, `CHANGELOG.zh-CN.md`, `CONTRIBUTING.md`, `CONTRIBUTING.zh-CN.md`, `LICENSE` or `tests/unit/i18n.test.ts`. Any other path selects full verification, including source, shared tests/helpers, package/lock/build scripts, workflows, README, support policies and compatibility inventories. Renames/copies, unknown statuses, empty or incomplete differences and an unexpected/dirty checkout also select full. PR comparison uses the actual event base/head and verifies merge parents; push comparison uses before/after. Missing commit evidence falls back to full.
 
-Manual dispatch, unknown events, releases and Monday 00:00 UTC verification use full. Ordinary and full both require ten complete CLI, browser and smoke targets for 30 coverage keys. Aggregation requires successful validate, cli-smoke and browser jobs.
+Manual dispatch, unknown events, releases and Monday 00:00 UTC verification use full. Ordinary and full both require twelve complete CLI, browser and smoke targets for 36 coverage keys. Aggregation requires successful validate, cli-smoke and browser jobs.
 
 Keep fixed-port cases serial per checkout. Local parallelism requires independent source/dist/artifacts/runtime/profile trees, writable node_modules copies and network namespaces; pnpm copy installation and nlink=1 checks prevent shared HMR inode changes.
 

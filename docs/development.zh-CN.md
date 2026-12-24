@@ -2,9 +2,9 @@
 
 [English](development.md)
 
-本地 `0.5.1` 候选声明十个精确 DSH 验收目标，开发默认和计划迁移宿主为 `0.3.0-rc.4`。[`0.5.0` 发布记录](support-history.zh-CN.md#publication-0.5.0)保留公开归档的十版验收身份。每个候选 producer 使用各自的固定归档，详见[支持规范](support-policy.zh-CN.md)。
+待发布 `0.5.2` 候选声明十二版精确目标，开发默认和计划迁移使用上游 Alpha `0.4.0-alpha.1`。已发布 `0.5.1` 的十版证据见[发布记录](support-history.zh-CN.md#publication-0.5.1)。
 
-开发与候选套件使用 Linux（需 `/proc`）、Node.js `24.22.3`、pnpm `12.5.1` 和 Playwright Chromium。默认宿主 `0.3.0-rc.4` 要求 Node `^24.22.3 || >=26.13.1`，插件引擎维持 `>=24`。
+开发与候选套件使用 Linux（需 `/proc`）、Node.js `24.22.3`、pnpm `12.5.1` 和 Playwright Chromium。默认宿主 `0.4.0-alpha.1` 要求 Node `^24.22.3 || >=26.13.1`，插件引擎维持 `>=24`。
 
 兼容声明或适配变更前，先阅读 [Legacy 兼容维护清单](legacy-compatibility.zh-CN.md)。共同复核运行时准入、测试目标、CI 和用户声明；适用版本退出支持集合时同次清理专属运行时代码及测试。旧插件配置按自身迁移策略退役，保留共享安全逻辑，并用完整版本号与精确版本证据同步更新中英文清单及两个维度的矩阵。
 
@@ -33,7 +33,7 @@ pnpm dev:start
 直接查看状态时显式使用同一隔离 home：
 
 ```sh
-DSH_HOME="$PWD/.dev/dsh-home" "$PWD/.dev/runtime-0.3.0-rc.4/node_modules/.bin/dsh" plugin --profile web exec dsh-auth-remote status --json
+DSH_HOME="$PWD/.dev/dsh-home" "$PWD/.dev/runtime-0.4.0-alpha.1/node_modules/.bin/dsh" plugin --profile web exec dsh-auth-remote status --json
 ```
 
 开发 home 可能含测试账号数据，须保持私有，不要提交或复制到部署 profile。
@@ -42,7 +42,7 @@ DSH_HOME="$PWD/.dev/dsh-home" "$PWD/.dev/runtime-0.3.0-rc.4/node_modules/.bin/ds
 
 `pnpm test:unit` 覆盖认证状态机、TOTP、备用码、来源策略、翻译、存储持久性和锁恢复。`pnpm test:integration` 使用真实 HTTP/WebSocket socket 验证原生就绪、Cookie、来源判定与撤销。`pnpm test:cli` 构建真实压缩包，并用隔离 profile/Unix socket 验证交互与非交互命令。`pnpm test:browser` 用临时 profile 启动所选的 DSH 版本，验证登录、安全与登录页、原生设置、工作区、上传/预览、SSE、WebSocket 和 HTTPS 转发链。
 
-浏览器网络链路使用 Node HTTP/HTTPS 转发器。`tests/fixtures/tls/` 下的专用自签证书与私钥仅为测试夹具，不进入安装包，也不是部署凭证。聊天使用本地模型替身；不执行真实第三方授权或付费模型请求。默认浏览器为 Playwright Chromium；`DSH_TEST_BROWSER` 可选择本地浏览器程序，`DSH_TEST_BIN` 仅在报告所选精确版本（默认 `0.3.0-rc.4`）时可替换 DSH 二进制。
+浏览器网络链路使用 Node HTTP/HTTPS 转发器。`tests/fixtures/tls/` 下的专用自签证书与私钥仅为测试夹具，不进入安装包，也不是部署凭证。聊天使用本地模型替身；不执行真实第三方授权或付费模型请求。默认浏览器为 Playwright Chromium；`DSH_TEST_BROWSER` 可选择本地浏览器程序，`DSH_TEST_BIN` 仅在报告所选精确版本（默认 `0.4.0-alpha.1`）时可替换 DSH 二进制。
 
 共享 Host 环境由 allowlist 构造，清除真实模型凭据/endpoint；浏览器清除 ambient 代理变量。`localModelEndpoint` 在首次输入 Key 前把原生 llm-deepseek baseURL 指向本地 HTTP 替身，不预存 Key、不关闭引导。UI 专项要求零模型调用；代理聊天只接纳本地 chat 和原生 session-title 两次 POST。计数在 fixture 关闭时检查，异常请求使测试失败。
 
@@ -64,7 +64,7 @@ DSH 测试运行时位于 `.cache/test-runtime/<version>`，与源码依赖分�
 
 ## 跨版本验证
 
-`DSH_TEST_VERSION` 只接受 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`。默认 `0.3.0-rc.4`，`DSH_TEST_BIN` 必须报告所选精确版本。普通与全量均要求十版完整 CLI、browser 和 smoke。Host 与 Client 类型检查使用精确 `0.4.0-alpha.1` 开发 SDK。账号集成连接真实 Connection、Remote、Gateway 和账号服务，请求发送至本地 Platform 替身。Token 桥接与原生 HTTP 集成通过 `tests/sdk/token` 在隔离进程使用 `0.2.2-rc.5`。所有宿主消费同一客户端构建，React 与 DSH 模块由宿主提供。十版均要求验证真实Loader、模型runtime context/`DSH_WEB_URL`与IPv4/IPv6 HTTP/HTTPS安全边界，传输不可用即失败，不跳过。
+`DSH_TEST_VERSION` 只接受 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`。默认 `0.3.0-rc.4`，`DSH_TEST_BIN` 必须报告所选精确版本。普通与全量均要求十二版完整 CLI、browser 和 smoke。Host 与 Client 类型检查使用精确 `0.4.0-alpha.1` 开发 SDK。账号集成连接真实 Connection、Remote、Gateway 和账号服务，请求发送至本地 Platform 替身。Token 桥接与原生 HTTP 集成通过 `tests/sdk/token` 在隔离进程使用 `0.2.2-rc.5`。所有宿主消费同一客户端构建，React 与 DSH 模块由宿主提供。十版均要求验证真实Loader、模型runtime context/`DSH_WEB_URL`与IPv4/IPv6 HTTP/HTTPS安全边界，传输不可用即失败，不跳过。
 
 ```sh
 DSH_TEST_VERSION=0.2.1-rc.5 pnpm test:cli
@@ -136,13 +136,13 @@ pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-r
 
 核心检查后只执行一次 `node scripts/pack.mjs`，随后 `node scripts/packed-artifact.mjs record` 生成相邻 `SHA256SUMS` 和唯一 `producer.json`，记录HEAD/完整diff/未跟踪字节与模式、归档及Node/pnpm身份。即使tgz相同，新producer仍有独立身份。消费者原报告schema保留，`report-*-evidence.json` 关联原report、原始日志和所有 `report-*-runtimes/` receipt。每次验收context中的真实prepare记录CLI/lock/DSH→WebApp→八包SDK及全树nlink=1，包括smoke、前版宿主与私有账号runtime。
 
-按打印的report路径，将本producer全部原JSON、相邻sidecar、receipt目录及sidecar列出的原始日志保留原basename复制到一个新的包外忽略目录。smoke有三个真实日志后缀：dev-prepare.mjs、dev-install.mjs、smoke.mjs；不得只复制不存在的合成smoke日志。不要混入历史producer或partial结果。消费结束以 `packed-artifact.mjs index ARCHIVE SHA256 REPORT_ROOT OUTPUT` 生成包外索引，完整示例见[发布指南](releasing.zh-CN.md)。索引核验 30 个完整 CLI、browser 和 smoke 键、原始摘要和必需 runtime 角色。缺失、重复、混 producer、错误副本或部分报告均失败。
+按打印的report路径，将本producer全部原JSON、相邻sidecar、receipt目录及sidecar列出的原始日志保留原basename复制到一个新的包外忽略目录。smoke有三个真实日志后缀：dev-prepare.mjs、dev-install.mjs、smoke.mjs；不得只复制不存在的合成smoke日志。不要混入历史producer或partial结果。消费结束以 `packed-artifact.mjs index ARCHIVE SHA256 REPORT_ROOT OUTPUT` 生成包外索引，完整示例见[发布指南](releasing.zh-CN.md)。索引核验 36 个完整 CLI、browser 和 smoke 键、原始摘要和必需 runtime 角色。缺失、重复、混 producer、错误副本或部分报告均失败。
 
 ## 普通与全量 CI 计划
 
 `scripts/ci-plan.mjs` 仅在全部变更路径均为 `CHANGELOG.md`、`CHANGELOG.zh-CN.md`、`CONTRIBUTING.md`、`CONTRIBUTING.zh-CN.md`、`LICENSE` 或 `tests/unit/i18n.test.ts` 时选择普通计划。其他任何路径均全量，包括源码、共享测试/helper、package/lock/构建脚本、工作流、README、支持规范与兼容库存。重命名/复制、未知状态、空或不完整差异、异常/有未提交变更的检出也全量。PR 比较真实事件 base/head 并核对合并父提交，push 比较 before/after；缺少提交证据回退全量。
 
-手动运行、未知事件、发布及 UTC 周一 00:00 使用 full。ordinary 与 full 都要求十版完整 CLI、browser 和 smoke，共 30 键。聚合要求 validate、cli-smoke 和 browser 的结果均为 success。
+手动运行、未知事件、发布及 UTC 周一 00:00 使用 full。ordinary 与 full 都要求十二版完整 CLI、browser 和 smoke，共 36 键。聚合要求 validate、cli-smoke 和 browser 的结果均为 success。
 
 单checkout固定端口用例串行。本地并发需独立源码/dist/制品/runtime/profile、可写node_modules副本和网络命名空间；pnpm copy安装并核对nlink=1，避免共享HMR inode变化。
 

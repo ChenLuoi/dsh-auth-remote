@@ -7,13 +7,44 @@ import {
   assertRuntimeTarget,
   dshVersion,
   prepareDshRuntime,
+  previousDshVersion,
+  privateAccountTestVersions,
+  providerTestVersions,
   testedDshVersions,
 } from '../../scripts/runtime.mjs'
 import {
   INSTALL_COMPATIBLE_DSH_RELEASES,
+  RECOMMENDED_DSH_RELEASE,
   RETIRED_DSH_RELEASES,
 } from '../../src/shared/dsh-support.js'
 import { assertInstalledCandidate } from '../helpers/installed-candidate.mjs'
+import { defaultDshTestVersion, dshTestTarget } from '../../scripts/dsh-test-targets.mjs'
+
+test('exact test targets retain separate account, Connection and workspace contracts', () => {
+  assert.equal(defaultDshTestVersion, '0.4.0-alpha.1')
+  assert.equal(defaultDshTestVersion, RECOMMENDED_DSH_RELEASE)
+  assert.deepEqual(privateAccountTestVersions, [
+    '0.2.2-rc.2',
+    '0.2.2-rc.3',
+    '0.2.2-rc.4',
+    '0.2.2-rc.5',
+  ])
+  assert.deepEqual(providerTestVersions, [
+    '0.3.0-rc.1',
+    '0.3.0-rc.2',
+    '0.3.0-rc.3',
+    '0.3.0-rc.4',
+    '0.3.0-rc.5',
+    '0.4.0-alpha.1',
+  ])
+  assert.equal(previousDshVersion('0.3.0-rc.5'), '0.3.0-rc.4')
+  assert.equal(previousDshVersion('0.4.0-alpha.1'), '0.3.0-rc.5')
+  assert.equal(dshTestTarget('0.2.1-rc.5').liveshare, null)
+  assert.equal(dshTestTarget('0.2.2-rc.1').account, 'split')
+  assert.equal(dshTestTarget('0.3.0-rc.5').directory, 'factory')
+  assert.equal(dshTestTarget('0.4.0-alpha.1').directory, 'factory-editor')
+  assert.throws(() => dshTestTarget('0.4.0-alpha.2'), /Unknown DSH test target/u)
+})
 
 test('no runtime is prepared for installation-only, retired or unknown hosts', async () => {
   const root = await mkdtemp(join(tmpdir(), 'runtime-exclusions-'))

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
+import { dshTestTarget } from './dsh-test-targets.mjs'
 
 export const inject = ['webServer', 'connection', 'profileContext']
 
@@ -10,7 +11,7 @@ export function apply(ctx) {
   const { version } = runtime('@deepseek-ai/dsh-experimental-liveshare/package.json')
   const paths = [
     '/api/liveshare.ownerLoginStart',
-    ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4'].includes(version)
+    dshTestTarget(version).liveshare === 'status'
       ? '/api/liveshare.ownerLoginStatus'
       : '/api/liveshare.ownerLoginRedeem',
   ]

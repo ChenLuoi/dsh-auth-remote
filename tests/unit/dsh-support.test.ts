@@ -211,6 +211,8 @@ test('full, installation-compatible and unknown hosts have independent commitmen
     '0.3.0-rc.2',
     '0.3.0-rc.3',
     '0.3.0-rc.4',
+    '0.3.0-rc.5',
+    '0.4.0-alpha.1',
   ]) {
     const status = classifyDshSupport(version, declared)
     assert.equal(status.state, 'supported')
@@ -269,7 +271,7 @@ test('the announcement starts the Shanghai window and never automatically retire
       const status = classifyDshSupport(version!, declared, undefined, plan)
       assert.equal(status.state, expected)
       const warning = dshSupportWarning(status)!
-      for (const fact of ['2026-12-19', '2027-01-02', 'Asia/Shanghai', '0.3.0-rc.4'])
+      for (const fact of ['2026-12-19', '2027-01-02', 'Asia/Shanghai', '0.4.0-alpha.1'])
         assert(warning.includes(fact), fact)
     }
     assert.equal(classifyDshSupport('0.3.0-rc.4', declared, undefined, plan).state, 'supported')
@@ -291,7 +293,13 @@ test('only the eleven exact Token hosts select the legacy bridge', () => {
     '0.2.2-rc.5',
   ])
     assert.equal(connectionProtocol(version), 'token', version)
-  for (const version of ['0.2.1-rc.6', '0.2.2-alpha.4', '0.2.3-alpha.1', '0.3.0-rc.5', '1.0.0']) {
+  for (const version of [
+    '0.2.1-rc.6',
+    '0.2.2-alpha.4',
+    '0.2.3-alpha.1',
+    '0.4.0-alpha.2',
+    '1.0.0',
+  ]) {
     assert.equal(connectionProtocol(version), 'provider', version)
     assert.equal(classifyDshSupport(version, declared).state, 'unverified', version)
   }
@@ -304,6 +312,8 @@ test('only the eleven exact Token hosts select the legacy bridge', () => {
     '0.3.0-rc.2',
     '0.3.0-rc.3',
     '0.3.0-rc.4',
+    '0.3.0-rc.5',
+    '0.4.0-alpha.1',
   ])
     assert.equal(connectionProtocol(version), 'provider', version)
   for (const version of [undefined, '', 'invalid', '0.2.1-alpha.2'])

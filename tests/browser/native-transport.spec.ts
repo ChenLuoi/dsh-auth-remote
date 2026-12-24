@@ -26,7 +26,12 @@ import {
   nativeStream,
   type NativeRequestOptions,
 } from '../helpers/native-http.js'
-import { packedAdmin, packedCommand, packedProfile } from '../helpers/packed-runtime.js'
+import {
+  copyDshTargetFixture,
+  packedAdmin,
+  packedCommand,
+  packedProfile,
+} from '../helpers/packed-runtime.js'
 import { clickThroughDshPrompts, dsh, launchBrowser, openDshSettings } from '../helpers/runtime.js'
 import { startForwarder, type Forwarder } from '../helpers/proxy.js'
 
@@ -107,11 +112,7 @@ if (hasNativeResourceAndMux)
             ['Password: ', password],
             ['Enter password again: ', password],
           ])
-          const fixture = join(f.profile, 'business-origin-observer.mjs')
-          await copyFile(
-            new URL('../fixtures/business-origin-observer.mjs', import.meta.url),
-            fixture,
-          )
+          const fixture = await copyDshTargetFixture('business-origin-observer.mjs', f.profile)
           const patch = join(f.profile, 'cordis.patch.yml')
           await appendFile(
             patch,

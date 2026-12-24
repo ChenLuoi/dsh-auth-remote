@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-本地候选完整目标为 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`。开发默认及计划迁移宿主为 `0.3.0-rc.4`。公开 `0.4.1` 的十三版验收身份见[发布记录](../docs/support-history.zh-CN.md#publication-0.4.1)。
+本地候选完整目标为 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`。开发默认及计划迁移宿主为上游 Alpha `0.4.0-alpha.1`。公开 `0.4.1` 的十三版验收身份见[发布记录](../docs/support-history.zh-CN.md#publication-0.4.1)。
 
 使用带 `/proc` 的Linux、Node.js `24.22.3`、pnpm 12.5.1和Playwright Chromium：
 
@@ -19,11 +19,11 @@ pnpm check
 | CLI    | `pnpm test:cli`         | 真实归档/profile执行、私有终端输入、固定英语、profile访问前拒绝--lang、稳定JSON、Unix socket、离线锁及不确定结果 |
 | 浏览器 | `pnpm test:browser`     | 精确原生DSH、匿名/登录/安全/设置/工作区/聊天/上传/预览、SSE/WebSocket、TLS/代理与生命周期                        |
 
-开发CLI/browser包装命令会重建/重打包，最终循环必须使用[固定归档运行器](../docs/development.zh-CN.md#消费固定归档)。`DSH_TEST_VERSION` 只接受上述十版；`DSH_TEST_BIN` 必须报告所选精确版本。`DSH_TEST_BROWSER` 可指定程序，否则使用受管理Chromium。测试runtime位于 `.cache/test-runtime/<version>`，profile临时创建；普通开发/smoke使用 `.dev`，固定归档smoke独占新建且带标记的短 `.cache/v-*`、独立runtime/home和 `--port 0`。不得使用真实账号目录。
+开发CLI/browser包装命令会重建/重打包，最终循环必须使用[固定归档运行器](../docs/development.zh-CN.md#消费固定归档)。`DSH_TEST_VERSION` 只接受上述十二版；`DSH_TEST_BIN` 必须报告所选精确版本。`DSH_TEST_BROWSER` 可指定程序，否则使用受管理Chromium。测试runtime位于 `.cache/test-runtime/<version>`，profile临时创建；普通开发/smoke使用 `.dev`，固定归档smoke独占新建且带标记的短 `.cache/v-*`、独立runtime/home和 `--port 0`。不得使用真实账号目录。
 
 runtime采用pnpm copy安装，HMR/故障编辑前核对普通文件nlink=1。`isolatedDshEnv` 仅允许指定Host环境变量，移除真实凭据/端点；浏览器移除环境代理。首次输入测试key前将原生模型baseURL指向本地替身，不预置key、不关闭onboarding。UI用例模型调用为零；代理聊天只允许预期本地聊天/标题POST，fixture关闭时校验意外请求。[TLS夹具指南](fixtures/tls/README.md)说明专用证书、SAN、信任和浏览器pin；私钥/profile/task/截图/证据不入npm。真实IPv4/IPv6 HTTP/HTTPS及Node转发不可用就失败，不静默跳过。
 
-`integration/account-login.test.ts` 使用锁定的真实 `@deepseek-ai/dsh-deepseek-account@0.3.0-rc.4` 和本地Platform，检查PKCE/redirect相等、state/URL/会话归属、一次回调、取消/到期/重试。浏览器使用逐版真实安装provider；观测明确选择旧platform包或合并account包，仅在不存在effectiveConfig访问器的旧宿主回退config，旧宿主保持自己的实际SDK链。
+`integration/account-login.test.ts` 使用锁定的真实 `@deepseek-ai/dsh-deepseek-account@0.4.0-alpha.1` 和本地Platform，检查PKCE/redirect相等、state/URL/会话归属、一次回调、取消/到期/重试。浏览器使用逐版真实安装provider；观测明确选择旧platform包或合并account包，仅在不存在effectiveConfig访问器的旧宿主回退config，旧宿主保持自己的实际SDK链。
 
 十个完整目标要求手动登录和设置：说明优先、失败loopback导航后粘贴确认、弹窗阻止、初始/延迟偏好读取、镜像失败/暂缺、已接纳设置及进行中授权。检查八语实际访问集合、明暗/窄屏、安全概览/弹窗、键盘/焦点、TOTP/备用码复制和退出/撤销后偏好，截图遮蔽秘密。原生语言目录不改；旧locale缓存继续忽略/保留，已发布0.2.0技术拒绝夹具保留历史中文CLI契约。
 
@@ -43,7 +43,7 @@ runtime采用pnpm copy安装，HMR/故障编辑前核对普通文件nlink=1。`i
 
 LiveShare 是默认关闭的可选插件。本地 business Origin 夹具使用真实 Connection Fetch，在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5` 使用 Start 和 Redeem，在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 使用 Start 和 Status。核对原生准入与已验证 Origin、Token 路径 Start 和 Redeem 后恢复头部，以及 provider 路径 Status 保留头部。浏览器覆盖 HTTP、HTTPS、转发、HMR、匿名和撤销拒绝。生产 Relay/OAuth、真实访客模型调用和文件写入在覆盖范围外。
 
-ordinary 与 full 均执行十版 CLI、完整 browser 和 smoke，共 30 键。安装兼容和历史退役宿主无逐版测试。
+ordinary 与 full 均执行十二版 CLI、完整 browser 和 smoke，共 36 键。安装兼容和历史退役宿主无逐版测试。
 
 历史维护退役专项见 `0.3.6` 发布记录。
 

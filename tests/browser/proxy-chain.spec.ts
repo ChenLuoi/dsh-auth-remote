@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import {
   createServer as createHttpServer,
   request as httpRequest,
@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { chromium, expect } from '@playwright/test'
 import { dshVersion, nativeAuthDisableRows, providerTestVersions } from '../../scripts/runtime.mjs'
+import { copyDshTargetFixture } from '../helpers/packed-runtime.js'
 import { startForwarder, type Forwarder } from '../helpers/proxy.js'
 import {
   archive,
@@ -164,8 +165,7 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
       join(fixtureDir, 'package.json'),
       JSON.stringify({ name: 'auth-remote-strict-fixture', version: '0.0.0', type: 'module' }),
     )
-    const fixture = join(fixtureDir, 'index.mjs')
-    await copyFile(new URL('../fixtures/strict-origin-fixture.mjs', import.meta.url), fixture)
+    const fixture = await copyDshTargetFixture('strict-origin-fixture.mjs', fixtureDir)
     await writeFile(
       join(profile, 'cordis.patch.yml'),
       [

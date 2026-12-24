@@ -210,7 +210,8 @@ test('verification socket binds from a checkout as long as the default CI path',
   try {
     await mkdir(join(checkout, 'scripts'), { recursive: true })
     await copyFile('package.json', join(checkout, 'package.json'))
-    await copyFile('scripts/runtime.mjs', join(checkout, 'scripts/runtime.mjs'))
+    for (const file of ['runtime.mjs', 'dsh-test-targets.mjs'])
+      await copyFile(join('scripts', file), join(checkout, 'scripts', file))
     const env = { ...process.env }
     delete env.NODE_TEST_CONTEXT
     const result = spawnSync(
@@ -356,7 +357,14 @@ test('complete browser coverage permits only exact zero-registration exceptions 
 test('complete browser coverage rejects missing mandatory cases even when every file has other tests', () => {
   const additional = ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
   const merged = ['0.2.2-rc.2', ...additional]
-  const providerTargets = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
+  const providerTargets = [
+    '0.3.0-rc.1',
+    '0.3.0-rc.2',
+    '0.3.0-rc.3',
+    '0.3.0-rc.4',
+    '0.3.0-rc.5',
+    '0.4.0-alpha.1',
+  ]
   const transport = ['0.2.2-rc.1', ...merged, ...providerTargets]
   const hostRelease =
     'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings'

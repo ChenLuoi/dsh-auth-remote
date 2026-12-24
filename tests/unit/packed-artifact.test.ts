@@ -296,8 +296,8 @@ for (const plan of ['ordinary', 'full'])
       originals.set(f.producerPath, await readFile(f.producerPath))
       const index = await run()
       assert.equal(index.status, 'passed')
-      assert.equal(index.coverage.length, 30)
-      assert.equal(index.reports.length, 10)
+      assert.equal(index.coverage.length, 36)
+      assert.equal(index.reports.length, 12)
       const cli = spawnSync(
         process.execPath,
         ['scripts/packed-artifact.mjs', 'index', f.archive, f.digest, f.reports, f.output],
@@ -444,7 +444,12 @@ test('a validated archive is checked before preparing a runtime and unsafe cache
       'types/index.d.ts',
     ])
       await writeFile(join(packageRoot, 'dist', file), 'fixture')
-    for (const file of ['runtime.mjs', 'packed-artifact.mjs', 'verify-packed.mjs'])
+    for (const file of [
+      'runtime.mjs',
+      'dsh-test-targets.mjs',
+      'packed-artifact.mjs',
+      'verify-packed.mjs',
+    ])
       await copyFile(join('scripts', file), join(checkout, 'scripts', file))
     const archiveName = `${packageManifest.name}-${packageManifest.version}.tgz`
     const archive = join(root, archiveName)

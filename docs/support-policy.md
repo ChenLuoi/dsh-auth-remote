@@ -25,14 +25,14 @@ Diagnostics belong in startup logs, before protected service is offered: legacy 
 
 ## Candidate commitments and planned retirement
 
-| Commitment                                         | Exact DSH versions                                                                 |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Complete verification with planned retirement      | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5` |
-| Complete verification with normal support          | `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`                             |
-| Installation compatibility with planned retirement | `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`            |
-| Installation compatibility                         | `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`                 |
+| Commitment                                         | Exact DSH versions                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Complete verification with planned retirement      | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`    |
+| Complete verification with normal support          | `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1` |
+| Installation compatibility with planned retirement | `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`               |
+| Installation compatibility                         | `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`                    |
 
-The development default and planned migration host is `0.3.0-rc.4` with a verified matching plugin. The planned announcement addresses migration to newer authentication and device management interfaces. The formal announcement establishes day D in Asia/Shanghai. Eligibility begins at 00:00 local time 14 calendar days later. For an announcement on 2026-12-19, that gives 2027-01-02. The window has yet to start. After the announcement, the six complete targets become Legacy and retain release-blocking verification. The five installation-tier targets keep their installation commitment with zero per-version checks. Candidate acceptance and actual retirement each require their own verification. The next plugin update after eligibility handles actual retirement in a separate release task, with its own approval and evidence records.
+The development default and planned migration host for the next candidate is upstream Alpha `0.4.0-alpha.1` with a verified matching plugin. The planned announcement addresses migration to newer authentication and device management interfaces. The formal announcement establishes day D in Asia/Shanghai. Eligibility begins at 00:00 local time 14 calendar days later. For an announcement on 2026-12-19, that gives 2027-01-02. The window has yet to start. After the announcement, the six complete targets become Legacy and retain release-blocking verification. The five installation-tier targets keep their installation commitment with zero per-version checks. Candidate acceptance and actual retirement each require their own verification. The next plugin update after eligibility handles actual retirement in a separate release task, with its own approval and evidence records.
 
 The announcement preparation records the affected exact versions, matching migration archive, rollback procedure, day D and the resulting earliest eligibility date. Set D when the formal announcement is issued. Rehearse profile migration and preserve the matching backout archive and data first. See the [deployment guide](deployment.md#backup-recovery-and-changes).
 
@@ -130,7 +130,7 @@ An installed plugin must not retire versions by calendar timer. A scheduled CI r
 
 ## Verification and delivery rules
 
-Every pull request and main-branch check retains static, unit, integration and all-supported-release CLI/install smoke. The ordinary plan is permitted only for the explicit low-risk whitelist; source, shared behavior, dependencies, support documents, build/package/consumer mechanisms, unknown paths and uncertain diffs require full verification. Weekly verification at Monday 00:00 UTC (08:00 Asia/Shanghai), manual runs and releases use the full exact-version matrix. The candidate requires ten complete CLI, browser and smoke targets, yielding 30 positive coverage keys. Published `0.4.1` retains its original thirteen-host acceptance. Independent retirement checks remain part of their approved historical releases.
+Every pull request and main-branch check retains static, unit, integration and all-supported-release CLI/install smoke. The ordinary plan is permitted only for the explicit low-risk whitelist; source, shared behavior, dependencies, support documents, build/package/consumer mechanisms, unknown paths and uncertain diffs require full verification. Weekly verification at Monday 00:00 UTC (08:00 Asia/Shanghai), manual runs and releases use the full exact-version matrix. The candidate requires twelve complete CLI, browser and smoke targets, yielding 36 positive coverage keys. Published `0.4.1` retains its original thirteen-host acceptance. Independent retirement checks remain part of their approved historical releases.
 
 The candidate verification covers the stock Web bundle on Linux with Node `24.22.3` and Playwright Chromium. It excludes desktop, experimental script/style isolation, voice cloud services, real external accounts and production Relay. Browser fixtures cover the native viewer and business Origin boundaries separately from full sharing workflows.
 

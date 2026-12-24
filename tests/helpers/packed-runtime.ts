@@ -7,6 +7,18 @@ import { join } from 'node:path'
 import { isolatedDshEnv, nativeAuthDisableRows } from '../../scripts/runtime.mjs'
 import { archive, dsh, localModelEndpoint, packageName } from './runtime.js'
 
+export async function copyDshTargetFixture(name: string, profile: string): Promise<string> {
+  const fixture = join(profile, name)
+  await Promise.all([
+    copyFile(new URL(`../fixtures/${name}`, import.meta.url), fixture),
+    copyFile(
+      new URL('../../scripts/dsh-test-targets.mjs', import.meta.url),
+      join(profile, 'dsh-test-targets.mjs'),
+    ),
+  ])
+  return fixture
+}
+
 export function packedCommand(
   home: string,
   args: string[],
@@ -116,8 +128,7 @@ export async function packedProfile(
       ...Object.entries(config).map(([key, value]) => `    ${key}: ${JSON.stringify(value)}`),
     ]
     if (strictFixture) {
-      const fixture = join(profile, 'strict-origin-fixture.mjs')
-      await copyFile(new URL('../fixtures/strict-origin-fixture.mjs', import.meta.url), fixture)
+      const fixture = await copyDshTargetFixture('strict-origin-fixture.mjs', profile)
       lines.push(
         '- insert:',
         '    - id: strict-origin-fixture',

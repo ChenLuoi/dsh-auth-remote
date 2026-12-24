@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { access, lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { defaultDshTestVersion, dshTestTarget, dshTestTargets } from './dsh-test-targets.mjs'
 
 export const project = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
@@ -34,18 +35,12 @@ export function selectDshVerificationReleases(releases) {
   return [...selected]
 }
 
-export const providerTestVersions = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
-export const privateAccountTestVersions = ['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
-export const testedDshVersions = selectDshVerificationReleases(
-  [
-    '0.2.1-rc.5',
-    '0.2.2-rc.1',
-    '0.2.2-rc.2',
-    '0.2.2-rc.3',
-    '0.2.2-rc.4',
-    '0.2.2-rc.5',
-    ...providerTestVersions,
-  ].map((version) => ({ version })),
+export const testedDshVersions = selectDshVerificationReleases(dshTestTargets)
+export const providerTestVersions = testedDshVersions.filter(
+  (version) => dshTestTarget(version).connection === 'provider',
+)
+export const privateAccountTestVersions = testedDshVersions.filter(
+  (version) => dshTestTarget(version).account === 'private',
 )
 export const nativeAuthDisableRows = [
   '- id: webserver',
@@ -53,7 +48,7 @@ export const nativeAuthDisableRows = [
   '- id: authentication-token',
   '  disabled: true',
 ]
-export const dshVersion = process.env.DSH_TEST_VERSION || '0.3.0-rc.4'
+export const dshVersion = process.env.DSH_TEST_VERSION || defaultDshTestVersion
 if (!testedDshVersions.includes(dshVersion)) {
   throw new Error(`DSH_TEST_VERSION must be one of: ${testedDshVersions.join(', ')}`)
 }

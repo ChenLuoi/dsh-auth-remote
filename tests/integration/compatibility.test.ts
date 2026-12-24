@@ -78,6 +78,7 @@ test('DSH loader peer range and runtime gate admit upgrades, including prereleas
       '0.3.0-rc.2',
       '0.3.0-rc.3',
       '0.3.0-rc.4',
+      '0.3.0-rc.5',
       '0.4.0-alpha.1',
     ]) {
       assert.equal(semver.satisfies(version, range), true, version)

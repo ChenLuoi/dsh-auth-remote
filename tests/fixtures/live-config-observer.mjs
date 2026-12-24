@@ -2,6 +2,7 @@
 import { statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { dshTestTarget } from './dsh-test-targets.mjs'
 
 export const inject = ['webServer', 'loader', 'profileContext']
 
@@ -9,18 +10,10 @@ export function apply(ctx) {
   const runtime = createRequire(ctx.profileContext.installAnchor)
   const webApp = createRequire(runtime.resolve('@deepseek-ai/dsh-web-app/package.json'))
   const version = webApp('@deepseek-ai/dsh-web-app/package.json').version
-  const accountPackage = [
-    '0.2.2-rc.2',
-    '0.2.2-rc.3',
-    '0.2.2-rc.4',
-    '0.2.2-rc.5',
-    '0.3.0-rc.1',
-    '0.3.0-rc.2',
-    '0.3.0-rc.3',
-    '0.3.0-rc.4',
-  ].includes(version)
-    ? 'dsh-deepseek-account'
-    : 'dsh-deepseek-account-platform'
+  const accountPackage =
+    dshTestTarget(version).account === 'split'
+      ? 'dsh-deepseek-account-platform'
+      : 'dsh-deepseek-account'
   const packages = Object.fromEntries(
     ['dsh-web-app', 'dsh-host-webserver', 'dsh-client-connection', accountPackage].map((name) => [
       name,
