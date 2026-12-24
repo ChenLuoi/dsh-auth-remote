@@ -78,6 +78,7 @@ test('DSH loader peer range and runtime gate admit upgrades, including prereleas
       '0.3.0-rc.2',
       '0.3.0-rc.3',
       '0.3.0-rc.4',
+      '0.4.0-alpha.1',
     ]) {
       assert.equal(semver.satisfies(version, range), true, version)
     }
@@ -149,10 +150,10 @@ test('retirement classification is independent of the protocol and the actual SD
     authentication: { register() {}, authenticate() {} },
     createPeer() {},
   } as unknown as HostConnectionHandle
-  assert.equal(assertConnectionCompatibility(available), '0.3.0-rc.4')
+  assert.equal(assertConnectionCompatibility(available), '0.4.0-alpha.1')
   assert.throws(
     () => assertConnectionCompatibility(available, undefined, '0.2.2-rc.4'),
-    /Connection 0\.3\.0-rc\.4 and WebServer 0\.2\.2-rc\.4/u,
+    /Connection 0\.4\.0-alpha\.1 and WebServer 0\.2\.2-rc\.4/u,
   )
 })
 

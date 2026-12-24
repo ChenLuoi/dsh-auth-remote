@@ -25,18 +25,34 @@ test('declared WebServers and SDK peer boundaries match ordinary SemVer', () => 
   for (const [name, admitted, rejected] of [
     [
       'dsh-host-webserver',
-      ['0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-beta.1', '0.3.0-alpha.1', '0.3.0-rc.4', '1.0.0'],
-      ['0.2.3-alpha.1', '0.4.0-alpha.1'],
+      [
+        '0.2.3-alpha.2',
+        '0.2.3-alpha.3',
+        '0.2.3-beta.1',
+        '0.3.0-alpha.1',
+        '0.3.0-rc.4',
+        '0.4.0-alpha.1',
+        '0.4.0-beta.1',
+        '1.0.0',
+      ],
+      ['0.2.3-alpha.1', '0.4.0-alpha.0', '0.4.1-alpha.1'],
     ],
     [
       'cordis',
-      ['4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-beta.1', '4.9.0'],
-      ['4.3.0-alpha.1', '5.0.0'],
+      ['4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-beta.1', '4.2.2-alpha.3', '4.2.2-beta.1', '4.9.0'],
+      ['4.2.2-alpha.2', '4.3.0-alpha.1', '5.0.0'],
     ],
     [
       'schemastery',
-      ['3.20.0-alpha.1', '3.20.0-alpha.2', '3.20.0-beta.1', '3.21.0'],
-      ['3.21.0-alpha.1', '4.0.0'],
+      [
+        '3.20.0-alpha.1',
+        '3.20.0-alpha.2',
+        '3.20.0-beta.1',
+        '3.20.2-alpha.3',
+        '3.20.2-beta.1',
+        '3.21.0',
+      ],
+      ['3.20.2-alpha.2', '3.21.0-alpha.1', '4.0.0'],
     ],
   ] as const) {
     const range = peer[`@deepseek-ai/${name}`]

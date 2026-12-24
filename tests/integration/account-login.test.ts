@@ -21,7 +21,7 @@ import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 
 const require = createRequire(import.meta.url)
-const accountVersion = '0.3.0-rc.4'
+const accountVersion = '0.4.0-alpha.1'
 assert.equal(require('@deepseek-ai/dsh-deepseek-account/package.json').version, accountVersion)
 const origin = 'https://manual.example'
 
@@ -161,7 +161,7 @@ async function fixture() {
   }
 }
 
-test('manual callback completes the actual 0.3.0-rc.4 provider with the original PKCE and redirect URI', async () => {
+test('manual callback completes the actual 0.4.0-alpha.1 provider with the original PKCE and redirect URI', async () => {
   const f = await fixture()
   try {
     assert.equal((await f.call('/auth-remote/account/state', undefined, '')).status, 401)

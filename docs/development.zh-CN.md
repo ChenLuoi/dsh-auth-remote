@@ -64,7 +64,7 @@ DSH 测试运行时位于 `.cache/test-runtime/<version>`，与源码依赖分�
 
 ## 跨版本验证
 
-`DSH_TEST_VERSION` 只接受 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`。默认 `0.3.0-rc.4`，`DSH_TEST_BIN` 必须报告所选精确版本。普通与全量均要求十版完整 CLI、browser 和 smoke。Host 与 Client 类型检查使用精确 `0.3.0-rc.4` 开发 SDK。账号集成连接真实 Connection、Remote、Gateway 和账号服务，请求发送至本地 Platform 替身。Token 桥接与原生 HTTP 集成通过 `tests/sdk/token` 在隔离进程使用 `0.2.2-rc.5`。所有宿主消费同一客户端构建，React 与 DSH 模块由宿主提供。十版均要求验证真实Loader、模型runtime context/`DSH_WEB_URL`与IPv4/IPv6 HTTP/HTTPS安全边界，传输不可用即失败，不跳过。
+`DSH_TEST_VERSION` 只接受 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`。默认 `0.3.0-rc.4`，`DSH_TEST_BIN` 必须报告所选精确版本。普通与全量均要求十版完整 CLI、browser 和 smoke。Host 与 Client 类型检查使用精确 `0.4.0-alpha.1` 开发 SDK。账号集成连接真实 Connection、Remote、Gateway 和账号服务，请求发送至本地 Platform 替身。Token 桥接与原生 HTTP 集成通过 `tests/sdk/token` 在隔离进程使用 `0.2.2-rc.5`。所有宿主消费同一客户端构建，React 与 DSH 模块由宿主提供。十版均要求验证真实Loader、模型runtime context/`DSH_WEB_URL`与IPv4/IPv6 HTTP/HTTPS安全边界，传输不可用即失败，不跳过。
 
 ```sh
 DSH_TEST_VERSION=0.2.1-rc.5 pnpm test:cli
@@ -75,7 +75,7 @@ DSH_TEST_VERSION=0.3.0-rc.4 pnpm test:browser
 
 浏览器测试把浅色／深色、桌面／窄屏截图保存在 `.cache/ui-review/<version>`，供人工检查。安全页的 CSS 在插件生效时注入、销毁时移除，所有选择器只作用于插件页面，并直接引用宿主 `--dsw-*` 主题变量。独立登录页使用 dsh 0.2.0-rc.1 的主题变量子集并跟随系统配色，不读取登录前不可用的宿主设置。
 
-官方账号集成使用锁定的 DSH `0.3.0-rc.4` 原生账号提供者及本地 Platform 替身，核对原始 redirect URI、PKCE、state、URL 和会话限制、重复、取消、过期及重试。浏览器覆盖步骤说明、回环导航失败后回填、拦截弹窗、语言及明暗布局。真实官方账号授权在本地测试范围外。
+官方账号集成使用锁定的 DSH `0.4.0-alpha.1` 原生账号提供者及本地 Platform 替身，核对原始 redirect URI、PKCE、state、URL 和会话限制、重复、取消、过期及重试。浏览器覆盖步骤说明、回环导航失败后回填、拦截弹窗、语言及明暗布局。真实官方账号授权在本地测试范围外。
 
 账号核心测试从锁定的开发依赖加载精确版本提供者，无需预先存在 CLI 运行时缓存。隔离 Token SDK 使用 `0.2.2-rc.5`，验证临时回调缺失会在提交前返回 `503 account_unavailable`，普通认证仍可用。浏览器测试使用隔离 DSH profile 中实际安装的提供者。
 
@@ -156,7 +156,7 @@ pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-r
 
 已发布 `0.3.7` 通过最终标签归档验收及公开分发核验。八版 `0.3.6` 声明保留其历史证据。已发布 `0.3.5` 保留原十版声明，新增 `0.2.2-rc.2` 支持不追溯旧包。`0.4.0` 在 Linux 上使用 Node.js `24.22.3` 和 Chromium 验收同一份最终归档。真实代理产品、外部授权、非回环IPv6网卡和其他平台/浏览器仍未验证。
 
-开发依赖为 DSH `0.3.0-rc.4`、Cordis `4.2.1`、Schemastery `3.20.1`、React `19.3.1` 和 React 类型 `19.3.2`。Token SDK 使用 `0.2.2-rc.5`、Cordis `4.1.0` 和 Schemastery `3.19.0`。该版 DSH 分发包使用 Loader 和 Include `1.1.0`。各 runtime receipt 记录实装宿主实际加载的依赖。保留 `autoInstallPeers: false`，发布时间例外只列经核验且安装器要求的精确版本。配置观测读取 canonical `entry.fiber.ctx.fiber` 的 `effectiveConfig`，只有不存在访问器的旧宿主才回退 `config`；未激活、缺值或非 `.get()` 引用报错。生产构造参数继续保留原生 Volatile。
+开发依赖为 DSH `0.4.0-alpha.1`、Cordis `4.2.2-alpha.3`、Schemastery `3.20.2-alpha.3`、React `19.3.1` 和 React 类型 `19.3.2`。Token SDK 使用 `0.2.2-rc.5`、Cordis `4.1.0` 和 Schemastery `3.19.0`。该版 DSH 分发包使用 Loader 和 Include `1.1.0`。各 runtime receipt 记录实装宿主实际加载的依赖。保留 `autoInstallPeers: false`，发布时间例外只列经核验且安装器要求的精确版本。配置观测读取 canonical `entry.fiber.ctx.fiber` 的 `effectiveConfig`，只有不存在访问器的旧宿主才回退 `config`；未激活、缺值或非 `.get()` 引用报错。生产构造参数继续保留原生 Volatile。
 
 `settings-icon.spec.ts` 在十版均运行。在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 核对原生盾牌、尺寸、currentColor、选中、主题、窄屏及贡献撤回和重建。DSH `0.2.1-rc.5` 使用宿主默认图标。完整浏览器报告核对必需用例名及实际注册，仅 `0.2.1-rc.5` 的 `host-release.spec.ts`、`liveshare.spec.ts` 零注册。
 
