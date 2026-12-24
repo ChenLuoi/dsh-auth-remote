@@ -130,12 +130,12 @@ export class GuardedWebServer extends WebServer {
             await next()
           })
         },
-        true,
+        { prepend: true },
       )
       ctx.on(
         'webserver/upgrade',
         (req, socket, head, _peer, next) => this.gate.upgrade(req, socket, head, next),
-        true,
+        { prepend: true },
       )
     }
     this.originPolicy = config.originPolicy

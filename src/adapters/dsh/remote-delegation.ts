@@ -173,7 +173,9 @@ export class RemoteDelegation {
     try {
       this.installHooks()
       this.undo.push(
-        ctx.on('webserver/request', (req, res, next) => this.exchange(req, res, next), true),
+        ctx.on('webserver/request', (req, res, next) => this.exchange(req, res, next), {
+          prepend: true,
+        }),
       )
       this.undo.push(store.subscribe((_previous, current) => this.sweep(current)))
       this.undo.push(

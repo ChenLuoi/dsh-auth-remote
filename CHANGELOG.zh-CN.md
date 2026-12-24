@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 修复 DSH `0.4.0-alpha.1` 的原生扫码兑换顺序，在原生处理器之前建立受保护的兑换上下文。
+
 ## 0.5.1 - 2026-12-22
 
 - 通过原生 WebServer origin 公布配置的 `publicUrl` origin，使反向代理后的 MCP OAuth 重定向 URI 使用公开 HTTPS 入口。在不绕过 DSH 会话检查的前提下，放行已注册 origin 上 `/mcp/oauth/callback/<64 位小写十六进制>` 且 `Sec-Fetch-Site` 为 `same-site` 或 `cross-site` 的文档导航；其他导航路径保持原有拒绝规则。
