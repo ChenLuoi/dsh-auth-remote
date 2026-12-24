@@ -1,6 +1,7 @@
 packages:
   - .
   - tests/sdk/token
+  - tests/sdk/rc5
 
 # Host services come from the running DSH, never an automatically installed peer copy.
 autoInstallPeers: false

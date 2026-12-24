@@ -156,7 +156,7 @@ pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-r
 
 已发布 `0.3.7` 通过最终标签归档验收及公开分发核验。八版 `0.3.6` 声明保留其历史证据。已发布 `0.3.5` 保留原十版声明，新增 `0.2.2-rc.2` 支持不追溯旧包。`0.4.0` 在 Linux 上使用 Node.js `24.22.3` 和 Chromium 验收同一份最终归档。真实代理产品、外部授权、非回环IPv6网卡和其他平台/浏览器仍未验证。
 
-开发依赖为 DSH `0.4.0-alpha.1`、Cordis `4.2.2-alpha.3`、Schemastery `3.20.2-alpha.3`、React `19.3.1` 和 React 类型 `19.3.2`。Token SDK 使用 `0.2.2-rc.5`、Cordis `4.1.0` 和 Schemastery `3.19.0`。该版 DSH 分发包使用 Loader 和 Include `1.1.0`。各 runtime receipt 记录实装宿主实际加载的依赖。保留 `autoInstallPeers: false`，发布时间例外只列经核验且安装器要求的精确版本。配置观测读取 canonical `entry.fiber.ctx.fiber` 的 `effectiveConfig`，只有不存在访问器的旧宿主才回退 `config`；未激活、缺值或非 `.get()` 引用报错。生产构造参数继续保留原生 Volatile。
+开发依赖为 DSH `0.4.0-alpha.1`、Cordis `4.2.2-alpha.3`、Schemastery `3.20.2-alpha.3`、React `19.3.1` 和 React 类型 `19.3.2`。`pnpm typecheck:rc5` 在临时检出副本对 `0.3.0-rc.5` 独立验证 Host 与 Client 类型，使用 Cordis `4.2.1` 和 Schemastery `3.20.1`。`check:static` 运行两套 SDK 检查。Token SDK 使用 `0.2.2-rc.5`、Cordis `4.1.0` 和 Schemastery `3.19.0`。该版 DSH 分发包使用 Loader 和 Include `1.1.0`。各 runtime receipt 记录实装宿主实际加载的依赖。保留 `autoInstallPeers: false`，发布时间例外只列经核验且安装器要求的精确版本。配置观测读取 canonical `entry.fiber.ctx.fiber` 的 `effectiveConfig`，只有不存在访问器的旧宿主才回退 `config`；未激活、缺值或非 `.get()` 引用报错。生产构造参数继续保留原生 Volatile。
 
 `settings-icon.spec.ts` 在十版均运行。在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 核对原生盾牌、尺寸、currentColor、选中、主题、窄屏及贡献撤回和重建。DSH `0.2.1-rc.5` 使用宿主默认图标。完整浏览器报告核对必需用例名及实际注册，仅 `0.2.1-rc.5` 的 `host-release.spec.ts`、`liveshare.spec.ts` 零注册。
 
