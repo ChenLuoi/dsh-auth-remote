@@ -7,6 +7,7 @@ This file records user-visible changes to the released package. Version numbers 
 ## Unreleased
 
 - Restore native QR redemption on DSH `0.4.0-alpha.1` by establishing the protected exchange context before the native handler.
+- Connect the official browser directory picker to the workspace editor in DSH `0.4.0-alpha.1`.
 
 ## 0.5.1 - 2026-12-22
 

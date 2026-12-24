@@ -8,6 +8,7 @@ const workspaceFlows = [
   'conversation.hero.workspace.directoryFlow',
   'sidebar.workspaces.directoryFlow',
   'workspace.picker.directoryFlow',
+  'workspace.dialogs.directoryFlow',
 ] as const
 
 interface DirectoryFlowOwnerProps {

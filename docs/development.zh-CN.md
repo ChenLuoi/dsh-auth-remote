@@ -46,7 +46,7 @@ DSH_HOME="$PWD/.dev/dsh-home" "$PWD/.dev/runtime-0.3.0-rc.4/node_modules/.bin/ds
 
 共享 Host 环境由 allowlist 构造，清除真实模型凭据/endpoint；浏览器清除 ambient 代理变量。`localModelEndpoint` 在首次输入 Key 前把原生 llm-deepseek baseURL 指向本地 HTTP 替身，不预存 Key、不关闭引导。UI 专项要求零模型调用；代理聊天只接纳本地 chat 和原生 session-title 两次 POST。计数在 fixture 关闭时检查，异常请求使测试失败。
 
-profile 使用官方 browse 后端，每层目录最多列出 1,000 项，具备桌面条件的回环启动也采用此方式。`workspace directory` 浏览器用例通过 DSH 的工作区控件验证该后端。使用常驻 Factory 的宿主由适配层在 owner 页面连接三个目录流程。旧组合与新组合的精确适用版本见 [DSH-DIRECTORY-001](legacy-compatibility.zh-CN.md#dsh-directory-001)。
+profile 使用官方 browse 后端，每层目录最多列出 1,000 项，具备桌面条件的回环启动也采用此方式。`workspace directory` 浏览器用例通过 DSH 的工作区控件验证该后端。使用常驻 Factory 的宿主由适配层在 owner 页面连接三个目录流程。旧组合与新组合的精确适用版本见 [DSH-DIRECTORY-001](legacy-compatibility.zh-CN.md#dsh-directory-001)。 候选宿主 `0.4.0-alpha.1` 还声明工作区编辑的第四个入口，共用同一个浏览器 Factory。
 
 原生配对适配层保留 Host 的轮询契约，会话持久化完成后才交付。`remote authorization` 和 `delegated sessions` 浏览器用例通过 provider 宿主上的真实扫码和配对控件验证。同步契约由独立集成仿真检查。精确版本和证据见 [DSH-PAIRING-001](legacy-compatibility.zh-CN.md#dsh-pairing-001)。
 
