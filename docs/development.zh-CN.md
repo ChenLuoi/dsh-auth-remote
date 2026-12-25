@@ -160,6 +160,6 @@ pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-r
 
 `settings-icon.spec.ts` 在十版均运行。在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 核对原生盾牌、尺寸、currentColor、选中、主题、窄屏及贡献撤回和重建。DSH `0.2.1-rc.5` 使用宿主默认图标。完整浏览器报告核对必需用例名及实际注册，仅 `0.2.1-rc.5` 的 `host-release.spec.ts`、`liveshare.spec.ts` 零注册。
 
-LiveShare 是默认关闭的实验性可选插件，`listedByDefault: false`。本地测试覆盖原生访客准入和 business Origin。生产 Relay 和 OAuth、真实访客模型操作和文件写入在覆盖范围之外。精确历史和安装兼容适用性见 DSH-LIVESHARE-001。
+LiveShare 是默认关闭的实验性可选插件，`listedByDefault: false`。本地测试覆盖原生访客准入和 business Origin。在 `0.4.0-alpha.1`，实装 viewer 和 owner gateway 通过本地 Relay 替身向隔离 profile 分块上传文件和图片。生产 Relay、OAuth 和访客模型流量未纳入测试。精确历史和安装兼容适用性见 DSH-LIVESHARE-001。
 
 源码、旧原型、阶段专项、完整候选、PR/master/tag producer及发布后字节核验分别记录，不互相继承。私有接口依赖、准确适用版本及退役条件见双向库存 `DSH-ACCOUNT-SLOT-001`、`DSH-RESOURCE-001`、`DSH-LIVESHARE-001`。

@@ -189,6 +189,10 @@ export function requiredBrowserTestNames(version) {
     )
   if (dshTestTarget(version).directory === 'factory-editor')
     names.push('native workspace editor preserves multiple folders and owner admission')
+  if (version === '0.4.0-alpha.1')
+    names.push(
+      'liveshare: native viewer uploads files and images through session-scoped relay chunks',
+    )
   if (nativeDelegation)
     names.push('public account sign-in uses the accepted preference and native permission lifetime')
   if (suites['host-release'].versions.includes(version)) names.push(hostReleaseTestName(version))

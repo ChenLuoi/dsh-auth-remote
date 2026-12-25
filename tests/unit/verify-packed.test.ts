@@ -398,6 +398,12 @@ test('complete browser coverage rejects missing mandatory cases even when every 
     )
     assert.equal(
       names.includes(
+        'liveshare: native viewer uploads files and images through session-scoped relay chunks',
+      ),
+      version === '0.4.0-alpha.1',
+    )
+    assert.equal(
+      names.includes(
         'legacy remote login keeps password access and hides native device authorization',
       ),
       !provider,
