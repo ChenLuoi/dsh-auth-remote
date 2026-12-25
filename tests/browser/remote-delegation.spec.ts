@@ -467,12 +467,20 @@ if (nativeDelegation) {
   )
 }
 
-test(
-  nativeDelegation
-    ? 'native remote authorization issues sessions through real QR and pairing in separate browsers'
-    : 'legacy remote login keeps password access and hides native device authorization',
-  { timeout: 120_000 },
-  async () => {
+const authorizationFlows = nativeDelegation
+  ? ([
+      ['qr', 'native QR authorization issues a session in a separate browser'],
+      ['pairing', 'native pairing authorization issues a session in a separate browser'],
+    ] as const)
+  : ([
+      [
+        'password',
+        'legacy remote login keeps password access and hides native device authorization',
+      ],
+    ] as const)
+
+for (const [method, title] of authorizationFlows)
+  test(title, { timeout: 120_000 }, async () => {
     const reservation = createServer().listen(0, '127.0.0.1')
     await once(reservation, 'listening')
     const bound = reservation.address()
@@ -546,9 +554,15 @@ test(
             name,
           )
         }
-        await checkBrowserDelegation(base, admin, password, (step: string) => {
-          phase = step
-        })
+        await checkBrowserDelegation(
+          base,
+          admin,
+          password,
+          (step: string) => {
+            phase = step
+          },
+          method,
+        )
       } else {
         phase = 'legacy password login and Settings'
         await requestAdmin(admin, { version: 1, command: 'init', username: 'owner', password })
@@ -586,5 +600,4 @@ test(
         await f.cleanup()
       }
     }
-  },
-)
+  })

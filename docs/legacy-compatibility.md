@@ -390,6 +390,8 @@ Native Remote pairing claim. Type `dsh-runtime`. The synchronous contract applie
 
 `tests/integration/remote-delegation.test.ts` simulates both return contracts and covers concurrent approval, step-up, failed persistence and retry. `tests/browser/remote-delegation.spec.ts` and the shared browser fixture exercise native controls, QR, pairing, retry after a lost reply and styles on the complete provider targets. Installation-compatible hosts retain static contract or historical evidence. Keep each path until its supported intersection is empty or exact-version native delivery evidence covers session association, persistence and cancellation.
 
+Complete browser reports require independent QR and pairing cases on `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`. Each uses a fresh profile and browsers. QR asserts 204, the sole plugin cookie and refusal after replay, cancellation or expiry. Pairing asserts approval, a lost-reply retry and completion. Deadline, proxy and device lifecycle cases remain independently required.
+
 ## DSH-DEVICE-HUB-001
 
 Native device registration and directory. Type `dsh-runtime`, applicable to `0.3.0-alpha.1`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`. Their official WebApp packages declare a matching Hub dependency. Upstream `dsh-v0.3.0-rc.4` documents `bindLogin`, recognition events, presence and the directory resource in `packages/host/device-hub/README.md`. Published `0.3.0-alpha.1` declares the same registration methods. This candidate retains static evidence for that installation-compatible host.

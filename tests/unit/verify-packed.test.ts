@@ -378,12 +378,11 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       ),
       provider,
     )
-    assert.equal(
-      names.includes(
-        'native remote authorization issues sessions through real QR and pairing in separate browsers',
-      ),
-      provider,
-    )
+    for (const title of [
+      'native QR authorization issues a session in a separate browser',
+      'native pairing authorization issues a session in a separate browser',
+    ])
+      assert.equal(names.includes(title), provider, title)
     assert.equal(
       names.includes(
         'legacy remote login keeps password access and hides native device authorization',

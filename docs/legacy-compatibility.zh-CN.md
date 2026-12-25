@@ -390,6 +390,8 @@ Connection 协议选路与请求门禁。类型 `dsh-runtime`。`0.4.0` 引入 p
 
 `tests/integration/remote-delegation.test.ts` 模拟两种返回契约，复核并发批准、步进验证、落盘失败和重试。`tests/browser/remote-delegation.spec.ts` 和共享浏览器夹具验证四个完整 provider RC 的原生界面、扫码、配对、丢包重试及样式。安装兼容档保留静态契约或历史证据。同步和异步处理都须保留至各自支持交集为空或精确版本的原生交付接口覆盖会话关联、持久化和取消契约。
 
+在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`，完整浏览器报告分别要求扫码和配对用例，各使用独立 profile 和浏览器。扫码核对 204、唯一插件 Cookie 及重复、取消和过期拒绝。配对核对批准、丢包重试和完成。期限、代理和设备生命周期专项继续独立登记。
+
 ## DSH-DEVICE-HUB-001
 
 原生设备登记与目录。类型 `dsh-runtime`，适用 `0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`。这些官方 WebApp 包声明同版 Hub。上游 `dsh-v0.3.0-rc.4` 的 `packages/host/device-hub/README.zh.md` 说明 `bindLogin`、识别事件、原生存在状态与设备资源。公开 `0.3.0-alpha.1` Hub 的类型提供相同登记入口，本轮保留静态证据。

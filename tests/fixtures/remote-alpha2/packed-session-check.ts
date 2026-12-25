@@ -31,6 +31,7 @@ import {
   pairingRow,
   post as browserPost,
   primaryLogin,
+  redeemQrTicket,
   switchToPairing,
 } from './browser-delegation-check.mjs'
 
@@ -102,13 +103,7 @@ export async function checkPackedSessions(throughProxy: boolean): Promise<void> 
     await new Promise((resolve) => setTimeout(resolve, pollMs + 25))
     return post('/pairing/status', request)
   }
-  const qr = (ticket: { url: string }) =>
-    nativeHttp(address, '/?login=qr', {
-      ...external,
-      method: 'POST',
-      headers: { 'content-type': 'text/plain' },
-      body: new URL(ticket.url).hash.slice(1),
-    })
+  const qr = (ticket: { url: string }) => redeemQrTicket(address, ticket, external)
   const waitStatus = (path: string, cookie: string, expected: number) =>
     expect.poll(async () => (await get(path, cookie)).status, { timeout: 8000 }).toBe(expected)
   const checkDuration = async (cookie: string, days: number) => {

@@ -106,11 +106,21 @@ async function failPairingCancellation(page, passwordSwitch) {
   }
 }
 
+export function redeemQrTicket(address, ticket, external) {
+  return nativeHttp(address, '/?login=qr', {
+    ...external,
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: new URL(ticket.url).hash.slice(1),
+  })
+}
+
 export async function checkBrowserDelegation(
   base,
   adminPath,
   password,
   setPhase,
+  method,
   loopback = false,
 ) {
   const host = new URL(base).hostname
@@ -203,48 +213,110 @@ export async function checkBrowserDelegation(
     })
     await copy.click()
     assert.equal(new URL(await owner.evaluate(() => window.copiedRemoteAddress)).href, base + '/')
-    const trigger = owner.getByRole('button', { name: qrAction })
-    await expect(trigger).toBeVisible()
-    await trigger.press('Enter')
-    let dialog = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
-    await expect(dialog).toBeVisible()
-    await expect(duration(dialog)).toHaveValue('3')
-    await expect(dialog.locator('option')).toHaveCount(3)
-    await owner.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await trigger.click()
-    dialog = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
-    await duration(dialog).selectOption('7')
-    await factor(dialog).fill('wrong-code')
-    let authorization = response(owner)
-    await dialog.locator('button[type=submit]').click()
-    assert.equal((await authorization).status(), 401)
-    await expect(dialog.getByRole('alert')).not.toBeEmpty()
-    await factor(dialog).fill(backups[1])
-    authorization = response(owner)
-    await dialog.locator('button[type=submit]').click()
-    const issued = await authorization
-    assert.equal(issued.status(), 200)
-    const qr = (await issued.json()).result
-    await expect(dialog).toBeHidden()
-    await expect(owner.getByRole('img', { name: qrImage })).toBeVisible()
-    await expect(owner.getByRole('timer')).toBeVisible()
+    if (method === 'qr') {
+      const refuseQr = async (ticket) => {
+        const publicUrl = new URL(base)
+        const reply = await redeemQrTicket(`http://127.0.0.1:${publicUrl.port}`, ticket, {
+          host: publicUrl.host,
+          origin: publicUrl.origin,
+        })
+        assert.equal(reply.status, 410)
+        assert.equal(reply.headers['set-cookie'], undefined)
+      }
 
-    setPhase('a second browser performs the native QR exchange and enters the workspace')
-    const scanner = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
-    assert(await scanner.page.goto(qr.url, { waitUntil: 'commit' }).catch(() => null))
-    // The QR entry cleans the URL before exchanging the invitation and opening the workspace.
-    await nativeRemote(scanner.page)
-    await expect(scanner.page).toHaveURL(base + '/')
-    await withinBounds(scanner.page, 7)
-    await expect(
-      scanner.page.getByText(
-        /Device authorization is available to password sessions|设备授权仅对密码登录的会话开放/iu,
-      ),
-    ).toBeVisible()
-    await expect(scanner.page.getByRole('button', { name: qrAction })).toHaveCount(0)
-    await expect(scanner.page.getByRole('button', { name: approveAction })).toHaveCount(0)
+      const trigger = owner.getByRole('button', { name: qrAction })
+      await expect(trigger).toBeVisible()
+      await trigger.press('Enter')
+      let dialog = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
+      await expect(dialog).toBeVisible()
+      await expect(duration(dialog)).toHaveValue('3')
+      await expect(dialog.locator('option')).toHaveCount(3)
+      await owner.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await trigger.click()
+      dialog = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
+      await duration(dialog).selectOption('7')
+      await factor(dialog).fill('wrong-code')
+      let authorization = response(owner)
+      await dialog.locator('button[type=submit]').click()
+      assert.equal((await authorization).status(), 401)
+      await expect(dialog.getByRole('alert')).not.toBeEmpty()
+      await factor(dialog).fill(backups[1])
+      authorization = response(owner)
+      await dialog.locator('button[type=submit]').click()
+      const issued = await authorization
+      assert.equal(issued.status(), 200)
+      const qr = (await issued.json()).result
+      await expect(dialog).toBeHidden()
+      await expect(owner.getByRole('img', { name: qrImage })).toBeVisible()
+      await expect(owner.getByRole('timer')).toBeVisible()
 
+      setPhase('a second browser performs the native QR exchange and enters the workspace')
+      const scanner = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
+      const exchange = scanner.page.waitForResponse((response) => {
+        const target = new URL(response.url())
+        return (
+          target.origin === base &&
+          target.searchParams.get('login') === 'qr' &&
+          response.request().method() === 'POST'
+        )
+      })
+      assert(await scanner.page.goto(qr.url, { waitUntil: 'commit' }).catch(() => null))
+      const redeemed = await exchange
+      assert.equal(redeemed.status(), 204)
+      const cookies = (await redeemed.headersArray()).filter(
+        ({ name }) => name.toLowerCase() === 'set-cookie',
+      )
+      assert(cookies.length === 1 && cookies[0].value.startsWith('dsh_auth_remote='))
+      await refuseQr(qr)
+      // The QR entry cleans the URL before exchanging the invitation and opening the workspace.
+      await nativeRemote(scanner.page)
+      await expect(scanner.page).toHaveURL(base + '/')
+      await withinBounds(scanner.page, 7)
+      await expect(
+        scanner.page.getByText(
+          /Device authorization is available to password sessions|设备授权仅对密码登录的会话开放/iu,
+        ),
+      ).toBeVisible()
+      await expect(scanner.page.getByRole('button', { name: qrAction })).toHaveCount(0)
+      await expect(scanner.page.getByRole('button', { name: approveAction })).toHaveCount(0)
+
+      setPhase('native QR expires and cannot be exchanged')
+      await owner.getByRole('button', { name: qrAction }).click()
+      const expiry = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
+      await expect(duration(expiry)).toHaveValue('3')
+      await factor(expiry).fill(backups[3])
+      authorization = response(owner)
+      await expiry.locator('button[type=submit]').click()
+      const expiryReply = await authorization
+      assert.equal(expiryReply.status(), 200)
+      const expiredTicket = (await expiryReply.json()).result
+      await expect(owner.getByRole('img', { name: qrImage })).toBeVisible()
+      await expect(owner.getByText(/code has expired|二维码已过期/iu)).toBeVisible({
+        timeout: 19000,
+      })
+      await refuseQr(expiredTicket)
+
+      setPhase('native QR regeneration can be cancelled without another factor')
+      await owner.getByRole('button', { name: qrAction }).click()
+      const regenerated = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
+      await factor(regenerated).fill(backups[4])
+      authorization = response(owner)
+      await regenerated.locator('button[type=submit]').click()
+      const cancelledReply = await authorization
+      assert.equal(cancelledReply.status(), 200)
+      const cancelledTicket = (await cancelledReply.json()).result
+      await expect(owner.getByRole('img', { name: qrImage })).toBeVisible()
+      const qrSection = owner.getByRole('region', {
+        name: /^(?:QR code sign-in|QR code login|二维码登录)$/iu,
+      })
+      await qrSection.getByRole('button', { name: /^(?:Cancel|取消)$/iu }).click()
+      await expect(owner.getByRole('img', { name: qrImage })).toHaveCount(0)
+      await refuseQr(cancelledTicket)
+      return
+    }
+
+    assert.equal(method, 'pairing')
     setPhase('applicant uses native display code and receives a one-day approval')
     const applicant = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
     await switchToPairing(applicant.page)
@@ -283,7 +355,7 @@ export async function checkBrowserDelegation(
     await expect(duration(approve)).toHaveValue('3')
     await duration(approve).selectOption('1')
     await factor(approve).fill(backups[2])
-    authorization = response(owner)
+    const authorization = response(owner)
     await approve.locator('button[type=submit]').click()
     assert.equal((await authorization).status(), 200)
     await applicant.page.waitForURL((url) => url.pathname === '/')
@@ -340,17 +412,9 @@ export async function checkBrowserDelegation(
     })
     await expect(pending.page.locator('#auth-pair-request')).toBeEnabled()
 
-    setPhase('native pairing and QR expire without logging in a new browser')
+    setPhase('native pairing expires without logging in a new browser')
     await pending.page.locator('#auth-pair-request').click()
     await expect(pending.page.locator('#auth-pair-code')).toBeVisible()
-    await owner.getByRole('button', { name: qrAction }).click()
-    const expiry = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
-    await expect(duration(expiry)).toHaveValue('3')
-    await factor(expiry).fill(backups[3])
-    authorization = response(owner)
-    await expiry.locator('button[type=submit]').click()
-    assert.equal((await authorization).status(), 200)
-    await expect(owner.getByRole('img', { name: qrImage })).toBeVisible()
     await expect
       .poll(
         async () => {
@@ -365,22 +429,7 @@ export async function checkBrowserDelegation(
         { timeout: 19000 },
       )
       .toBe(0)
-    await expect(owner.getByText(/code has expired|二维码已过期/iu)).toBeVisible({ timeout: 19000 })
     assert.equal((await checkAccess(pending.page)).status, 401)
-
-    setPhase('native QR regeneration can be cancelled without another factor')
-    await owner.getByRole('button', { name: qrAction }).click()
-    const regenerated = authorize(owner, /^(?:Create QR code|生成二维码)$/iu)
-    await factor(regenerated).fill(backups[4])
-    authorization = response(owner)
-    await regenerated.locator('button[type=submit]').click()
-    assert.equal((await authorization).status(), 200)
-    await expect(owner.getByRole('img', { name: qrImage })).toBeVisible()
-    const qrSection = owner.getByRole('region', {
-      name: /^(?:QR code sign-in|QR code login|二维码登录)$/iu,
-    })
-    await qrSection.getByRole('button', { name: /^(?:Cancel|取消)$/iu }).click()
-    await expect(owner.getByRole('img', { name: qrImage })).toHaveCount(0)
 
     setPhase('returning to a password page does not resume hidden pairing')
     const hidden = await open()

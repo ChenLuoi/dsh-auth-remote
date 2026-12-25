@@ -167,9 +167,12 @@ export function requiredBrowserTestNames(version) {
     'installed package and test gate boot full DSH without exposing native credentials',
     'official plugin settings persist through the guarded remote browser',
     'workspace directory opens the native browse surface and creates a session',
-    nativeDelegation
-      ? 'native remote authorization issues sessions through real QR and pairing in separate browsers'
-      : 'legacy remote login keeps password access and hides native device authorization',
+    ...(nativeDelegation
+      ? [
+          'native QR authorization issues a session in a separate browser',
+          'native pairing authorization issues a session in a separate browser',
+        ]
+      : ['legacy remote login keeps password access and hides native device authorization']),
   ]
   if (nativeDelegation)
     names.push(

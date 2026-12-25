@@ -41,6 +41,8 @@ runtime采用pnpm copy安装，HMR/故障编辑前核对普通文件nlink=1。`i
 
 在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`，`account-login.spec.ts` 验证公开账号入口权限、已保存偏好、HMR、本地 PKCE、手动回填和原生通知显示与关闭。`remote-delegation.spec.ts` 使用已安装的候选验证原生扫码、配对、Hub 登记、指定设备退出及会话撤销。
 
+扫码与配对在六个候选 provider 宿主上各自登记独立 TAP 用例，各自初始化独立 profile 并使用独立浏览器。验收器对任一用例漏注册均拒绝。
+
 LiveShare 是默认关闭的可选插件。本地 business Origin 夹具使用真实 Connection Fetch，在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5` 使用 Start 和 Redeem，在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 使用 Start 和 Status。核对原生准入与已验证 Origin、Token 路径 Start 和 Redeem 后恢复头部，以及 provider 路径 Status 保留头部。浏览器覆盖 HTTP、HTTPS、转发、HMR、匿名和撤销拒绝。生产 Relay/OAuth、真实访客模型调用和文件写入在覆盖范围外。
 
 ordinary 与 full 均执行十二版 CLI、完整 browser 和 smoke，共 36 键。安装兼容和历史退役宿主无逐版测试。
