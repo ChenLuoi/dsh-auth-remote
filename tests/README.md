@@ -43,6 +43,8 @@ On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `account-login.spec.t
 
 QR and pairing each register a separate TAP case on the six candidate provider hosts. The cases initialize separate profiles and browsers. Packed verification rejects an omitted case.
 
+`rc-navigation.spec.ts` checks the native directory picker over remote Web, desktop loopback and a TLS proxy on `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`. It also checks registration after remote HMR. The separate `0.4.0-alpha.1` editor case verifies multi-folder persistence, the new Session's main folder and workspace permissions.
+
 LiveShare is optional and disabled by default. The local business-Origin fixture exercises real Connection Fetch. It uses Start and Redeem on `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5` and Start and Status on `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`. Cases cover native admission, validated Origin, restoration after Start and Redeem on the Token path, and preservation of the Status header on the provider path. Browser runs check HTTP, HTTPS and forwarding, HMR and anonymous or revoked refusal. Retain production admission and viewer isolation. Production Relay/OAuth, real viewer model calls and file writes remain outside scope.
 
 Ordinary and full each require ten complete CLI, browser and smoke targets for 30 keys. Installation-tier and historically retired hosts receive zero candidate per-version runs.

@@ -19,6 +19,7 @@ import { startForwarder, type Forwarder } from '../helpers/proxy.js'
 import {
   archive,
   completeApiKeyPrompt,
+  directoryPickerDialog,
   dsh,
   launchBrowser,
   isolatedDshEnv,
@@ -400,7 +401,7 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
     assert.equal((await modelMutate).status(), 200)
     await settings.getByRole('button', { name: '关闭', exact: true }).click()
     await page.getByRole('button', { name: '选择工作区' }).click()
-    const directory = page.getByRole('dialog', { name: '选择工作区目录' })
+    const directory = directoryPickerDialog(page)
     await directory.getByText('workspace', { exact: true }).click()
     await directory.getByRole('button', { name: '打开' }).click()
     await directory.waitFor({ state: 'hidden' })

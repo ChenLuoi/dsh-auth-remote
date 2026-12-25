@@ -270,7 +270,7 @@ export async function checkPackedSessions(throughProxy: boolean): Promise<void> 
   }
 }
 
-async function deviceDirectory(page: Page): Promise<DeviceList | null> {
+export async function deviceDirectory(page: Page): Promise<DeviceList | null> {
   try {
     return await page.evaluate(() => {
       const address = 'dsh-resource://device-hub/devices'

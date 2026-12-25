@@ -1,22 +1,40 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { appendFile, copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { appendFile, copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { dshTestTarget, workspaceDeploymentVersions } from '../../scripts/dsh-test-targets.mjs'
 import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 import { AuthService } from '../../src/auth/service.js'
 import { AuthStateStore } from '../../src/storage/store.js'
-import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
+import { AUTH_BASE, AUTH_COOKIE } from '../../src/shared/auth-contract.js'
+import { DEVICE_LOGOUT_PATH } from '../../src/shared/device-management.js'
 import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
-import { nativeCertificate, nativeKeyPath } from '../helpers/native-http.js'
+import {
+  nativeCertificate,
+  nativeCertPath,
+  nativeHttp,
+  nativeKeyPath,
+} from '../helpers/native-http.js'
 import { startForwarder, type Forwarder } from '../helpers/proxy.js'
-import { completeApiKeyPrompt, launchBrowser, openDshSettings } from '../helpers/runtime.js'
+import {
+  clickThroughDshPrompts,
+  completeApiKeyPrompt,
+  directoryPickerDialog,
+  launchBrowser,
+  openDshSettings,
+  project,
+} from '../helpers/runtime.js'
+import { post, primaryLogin } from '../fixtures/remote-alpha2/browser-delegation-check.mjs'
+import { deviceDirectory } from '../fixtures/remote-alpha2/packed-session-check.js'
+
+const hasWorkspaceEditor = dshTestTarget(dshVersion).directory === 'factory-editor'
 
 async function workspaceDirectory(page: Page, launcher: Locator) {
-  const dialog = page.getByRole('dialog', { name: '选择工作区目录', exact: true })
+  const dialog = directoryPickerDialog(page)
   const add = page.getByText('添加工作区…', { exact: true })
   await launcher.click({ timeout: 10_000 })
   await dialog.or(add).first().waitFor({ timeout: 10_000 })
@@ -38,7 +56,7 @@ async function availablePort() {
 const directoryDeployments: Array<[deployment: 'remote' | 'desktop' | 'proxy', name: string]> = [
   ['remote', 'workspace directory opens the native browse surface and creates a session'],
 ]
-if (dshVersion === '0.3.0-rc.4')
+if (workspaceDeploymentVersions.includes(dshVersion))
   directoryDeployments.push(
     ['desktop', 'workspace directory stays in the browser on desktop loopback'],
     ['proxy', 'workspace directory stays in the browser behind a TLS proxy'],
@@ -170,7 +188,7 @@ for (const [deployment, name] of directoryDeployments)
       )
 
       if (deployment === 'desktop') await assert.rejects(stat(chooserInvoked), { code: 'ENOENT' })
-      if (dshVersion === '0.3.0-rc.4' && deployment === 'remote') {
+      if (workspaceDeploymentVersions.includes(dshVersion)) {
         const snapshot = () =>
           page.evaluate(() => {
             const ctx = (window as any).__authRemoteContext
@@ -183,11 +201,18 @@ for (const [deployment, name] of directoryDeployments)
                 'conversation.hero.workspace.directoryFlow',
                 'sidebar.workspaces.directoryFlow',
                 'workspace.picker.directoryFlow',
+                'workspace.dialogs.directoryFlow',
               ].map((name) => slots.entries(name).length),
             }
           })
-        const initial = await snapshot()
-        assert.deepEqual(initial, { applies: 1, browse: 1, unified: 1, flows: [1, 1, 1] })
+        const initial = {
+          applies: 1,
+          browse: 1,
+          unified: 1,
+          flows: [1, 1, 1, Number(hasWorkspaceEditor)],
+        }
+        await expect.poll(snapshot).toEqual(initial)
+        if (deployment !== 'remote') return
         const client = join(f.profile, 'node_modules/dsh-auth-remote/dist/client.js')
         assert.equal((await stat(client)).nlink, 1)
         const marker = `workspace directory client reload ${randomUUID()}`
@@ -208,6 +233,320 @@ for (const [deployment, name] of directoryDeployments)
       await f.cleanup()
     }
   })
+
+if (hasWorkspaceEditor)
+  test(
+    'native workspace editor preserves multiple folders and owner admission',
+    { timeout: 150_000 },
+    async () => {
+      const port = await availablePort()
+      const origin = `https://workspace-directory.test:${port}`
+      const address = `https://127.0.0.1:${port}`
+      const external = { origin, host: new URL(origin).host, servername: 'localhost' }
+      const f = await packedProfile({ publicUrl: origin, requireTotp: false })
+      let server: ReturnType<typeof packedCommand> | undefined
+      let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined
+      const original = 'workspace-main'
+      const secondary = 'workspace-secondary'
+      const missing = 'workspace-third'
+      const title = 'Renamed workspace'
+      const password = 'isolated workspace directory password'
+      const path = (name: string) => join(f.home, name)
+      const start = async () => {
+        const active = packedCommand(
+          f.home,
+          [
+            'web',
+            '--no-open',
+            '--port',
+            String(port),
+            '--tls-cert',
+            nativeCertPath,
+            '--tls-key',
+            nativeKeyPath,
+          ],
+          f.cwd,
+        )
+        server = active
+        await expect
+          .poll(
+            async () => {
+              if (active.child.exitCode !== null) throw new Error(active.output().stderr)
+              return nativeHttp(address, '/auth-remote/ready', external).then(
+                ({ status }) => status,
+                () => 0,
+              )
+            },
+            { timeout: 30_000 },
+          )
+          .toBe(200)
+      }
+      const hoverWorkspace = async (page: Page, name: string) => {
+        await page
+          .locator('[data-row-key^="workspace:"]')
+          .filter({ has: page.getByText(name, { exact: true }) })
+          .hover()
+      }
+      const openEditor = async (page: Page, name: string) => {
+        await hoverWorkspace(page, name)
+        const launcher = page.getByRole('button', { name: `工作区“${name}”的操作`, exact: true })
+        await launcher.click()
+        const edit = page.getByRole('menuitem', { name: '编辑工作区…', exact: true })
+        await expect(edit).toHaveCount(1)
+        await edit.click()
+        const dialog = page.getByRole('dialog', { name: '编辑工作区', exact: true })
+        await expect(dialog).toHaveCount(1)
+        await expect(dialog).toBeVisible()
+        await expect(dialog.getByRole('button', { name: '添加文件夹', exact: true })).toHaveCount(1)
+        return dialog
+      }
+      const chooseFolder = async (picker: Locator, name: string) => {
+        await picker.getByText(name, { exact: true }).click()
+        await picker.getByRole('button', { name: '打开', exact: true }).click()
+        await expect(picker).toBeHidden()
+      }
+      const addFolder = async (page: Page, dialog: Locator, name: string) =>
+        chooseFolder(
+          await workspaceDirectory(
+            page,
+            dialog.getByRole('button', { name: '添加文件夹', exact: true }),
+          ),
+          name,
+        )
+      const save = async (dialog: Locator) => {
+        await dialog.getByRole('button', { name: '保存', exact: true }).click()
+        await expect(dialog).toBeHidden()
+      }
+      const expectFolders = async (dialog: Locator, names: string[]) => {
+        const rows = dialog.getByRole('listitem')
+        await expect(rows).toHaveCount(names.length)
+        for (const [index, name] of names.entries())
+          await expect(rows.nth(index).getByText(name, { exact: true })).toBeVisible()
+      }
+      const newPage = async () => {
+        const context = await browser!.newContext({
+          locale: 'zh-CN',
+          viewport: { width: 1440, height: 1000 },
+          ignoreHTTPSErrors: true,
+        })
+        await context.route('**/*', (route) =>
+          new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+        )
+        const page = await context.newPage()
+        await page.addInitScript({
+          path: new URL('../fixtures/liveshare-client-observer.js', import.meta.url).pathname,
+        })
+        return page
+      }
+      try {
+        for (const name of [original, secondary, missing]) await mkdir(path(name))
+        await writeFile(join(path(original), 'retained.txt'), 'directory must survive unlinking')
+        const viewerFixture = join(f.profile, 'liveshare-viewer.mjs')
+        await copyFile(new URL('../fixtures/liveshare-viewer.mjs', import.meta.url), viewerFixture)
+        await appendFile(
+          join(f.profile, 'cordis.patch.yml'),
+          `- insert:\n    - id: liveshare-viewer-fixture\n      name: ${viewerFixture}\n      inject: [webServer, connection, profileContext]\n`,
+        )
+        const store = await AuthStateStore.open(f.profile)
+        const auth = new AuthService(store, { requireTotp: false, sessionHours: 168 })
+        try {
+          await auth.initialize('owner', password)
+        } finally {
+          auth.dispose()
+          await store.close()
+        }
+        await start()
+        browser = await launchBrowser([
+          '--no-proxy-server',
+          '--host-resolver-rules=MAP workspace-directory.test 127.0.0.1',
+        ])
+        const owner = await newPage()
+        await owner.goto(origin)
+        await primaryLogin(owner, password, undefined)
+        const hero = owner.getByRole('button', { name: '选择工作区', exact: true })
+        await clickThroughDshPrompts(owner, hero)
+        await chooseFolder(directoryPickerDialog(owner), original)
+        const conversation = owner.locator('[data-conversation-session]')
+        await expect(conversation).toHaveAttribute('data-conversation-session', /.+/u)
+        const oldSession = await conversation.getAttribute('data-conversation-session')
+        const edit = await openEditor(owner, original)
+        await expectFolders(edit, [original])
+        const cancelled = await workspaceDirectory(
+          owner,
+          edit.getByRole('button', { name: '添加文件夹', exact: true }),
+        )
+        await owner.keyboard.press('Escape')
+        await expect(cancelled).toBeHidden()
+        await expectFolders(edit, [original])
+        await addFolder(owner, edit, secondary)
+        await addFolder(owner, edit, secondary)
+        await expectFolders(edit, [original, secondary])
+        await addFolder(owner, edit, missing)
+        await expectFolders(edit, [original, secondary, missing])
+        await save(edit)
+
+        await rename(path(missing), path(`${missing}-moved`))
+        const unavailable = await openEditor(owner, original)
+        const unavailableRow = unavailable.getByRole('listitem').filter({ hasText: missing })
+        await expect(unavailableRow.getByText('不可用', { exact: true })).toBeVisible()
+        await expect(
+          unavailableRow.getByRole('button', { name: '设为主目录', exact: true }),
+        ).toBeDisabled()
+        const review = join(project, '.cache/ui-review', dshVersion)
+        await mkdir(review, { recursive: true })
+        await owner.screenshot({
+          path: join(review, 'workspace-multiple-folders.png'),
+          animations: 'disabled',
+        })
+        await unavailable
+          .getByRole('listitem')
+          .filter({ hasText: secondary })
+          .getByRole('button', { name: '设为主目录', exact: true })
+          .click()
+        await expectFolders(unavailable, [secondary, original, missing])
+        await unavailable.getByRole('textbox', { name: '工作区名称', exact: true }).fill(title)
+        await save(unavailable)
+        await hoverWorkspace(owner, title)
+        await owner.getByRole('button', { name: `在“${title}”中新建会话`, exact: true }).click()
+        await expect(conversation).not.toHaveAttribute('data-conversation-session', oldSession!)
+        await expect
+          .poll(() =>
+            owner.evaluate(() => {
+              const id = document
+                .querySelector('[data-conversation-session]')
+                ?.getAttribute('data-conversation-session')
+              return (window as any).__authRemoteContext.get('sessions').list.getSnapshot().byId[
+                id!
+              ]?.cwd
+            }),
+          )
+          .toBe(path(secondary))
+        await owner.reload()
+        const refreshed = await openEditor(owner, title)
+        await expectFolders(refreshed, [secondary, original, missing])
+        await refreshed.getByRole('button', { name: '取消', exact: true }).click()
+
+        const invitation = await post(owner, 'delegation', { requestId: randomUUID(), days: 1 })
+        assert.equal(invitation.status, 200)
+        const delegated = await newPage()
+        await delegated.goto(invitation.value.result.url)
+        await delegated.waitForURL((url) => url.origin === origin && !url.hash && !url.search)
+        await delegated.waitForFunction(() => !!(window as any).__authRemoteContext)
+        await expect
+          .poll(async () => (await deviceDirectory(delegated))?.currentDeviceId ?? null, {
+            timeout: 20_000,
+          })
+          .not.toBeNull()
+        const device = (await deviceDirectory(delegated))?.currentDeviceId
+        assert(device)
+        assert.deepEqual(
+          await delegated.evaluate(async () => {
+            const response = await fetch('/auth-remote/delegation')
+            return { status: response.status, canAuthorize: (await response.json()).canAuthorize }
+          }),
+          { status: 200, canAuthorize: false },
+        )
+        assert.equal(
+          (await post(delegated, 'delegation', { requestId: randomUUID(), days: 1 })).status,
+          401,
+        )
+        await openDshSettings(delegated)
+        await delegated
+          .getByRole('dialog', { name: '设置', exact: true })
+          .getByRole('button', { name: '关闭', exact: true })
+          .click()
+        const waitForRpc = (action: 'checkResources' | 'updateEnvironment') =>
+          delegated.waitForResponse(
+            (response) =>
+              response.url() === `${origin}/api/workspace/${action}` &&
+              response.request().method() === 'POST',
+          )
+        const read = waitForRpc('checkResources')
+        const delegatedEdit = await openEditor(delegated, title)
+        await expectFolders(delegatedEdit, [secondary, original, missing])
+        await expect(delegatedEdit.getByText('不可用', { exact: true })).toBeVisible()
+        const write = waitForRpc('updateEnvironment')
+        await delegatedEdit.getByRole('button', { name: `移除 ${original}`, exact: true }).click()
+        await save(delegatedEdit)
+        const accepted = await Promise.all([read, write])
+        for (const response of accepted) {
+          assert.equal(response.status(), 200)
+          assert.equal((await response.json()).result.ok, true)
+        }
+        assert.equal(
+          await readFile(join(path(original), 'retained.txt'), 'utf8'),
+          'directory must survive unlinking',
+        )
+        const acceptedRequests = accepted.map((response) => response.request())
+
+        const viewer = await owner.context().newPage()
+        await viewer.addInitScript({
+          path: new URL('../fixtures/liveshare-client-observer.js', import.meta.url).pathname,
+        })
+        assert.equal((await viewer.goto(origin + '/liveshare-fixture'))?.status(), 200)
+        await viewer.waitForFunction(() => !!(window as any).__authRemoteApplies)
+        assert.deepEqual(
+          await viewer.evaluate(() => {
+            const w = window as any
+            const slots = w.__authRemoteContext?.get('slots')
+            return {
+              owner: w.__DSH_REMOTE_ACCESS__?.owner,
+              ownsHost: w.__DSH_TRANSPORT__?.ownsHost === true,
+              directory: w.__DSH_DIRECTORY_PICKER_BACKEND__,
+              editorFlow: slots?.entries('workspace.dialogs.directoryFlow')?.length ?? 0,
+            }
+          }),
+          { owner: false, ownsHost: false, directory: undefined, editorFlow: 0 },
+        )
+        await expect(viewer.getByRole('button', { name: '添加文件夹', exact: true })).toHaveCount(0)
+        await viewer.close()
+
+        const revoked = (await delegated.context().cookies(origin)).find(
+          ({ name }) => name === AUTH_COOKIE,
+        )
+        assert(revoked)
+        assert.equal(
+          (
+            await post(owner, DEVICE_LOGOUT_PATH.slice(AUTH_BASE.length + 1), {
+              deviceId: device,
+              requestId: randomUUID(),
+              confirmed: true,
+            })
+          ).status,
+          200,
+        )
+        for (const request of acceptedRequests) {
+          const body = request.postDataBuffer()
+          assert(body?.length)
+          assert.equal(
+            (
+              await nativeHttp(address, new URL(request.url()).pathname, {
+                ...external,
+                method: 'POST',
+                body,
+                cookie: `${AUTH_COOKIE}=${revoked.value}`,
+              })
+            ).status,
+            401,
+          )
+        }
+        await server!.stop()
+        await start()
+        await owner.reload()
+        const restarted = await openEditor(owner, title)
+        await expectFolders(restarted, [secondary, missing])
+        await expect(
+          restarted.getByRole('textbox', { name: '工作区名称', exact: true }),
+        ).toHaveValue(title)
+        await expect(restarted.getByText('不可用', { exact: true })).toBeVisible()
+        assert.deepEqual(f.model.requests, [])
+      } finally {
+        await browser?.close()
+        await server?.stop()
+        await f.cleanup()
+      }
+    },
+  )
 
 if (
   [

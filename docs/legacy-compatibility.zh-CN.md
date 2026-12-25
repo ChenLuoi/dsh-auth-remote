@@ -380,7 +380,9 @@ Connection 协议选路与请求门禁。类型 `dsh-runtime`。`0.4.0` 引入 p
 
 `tests/browser/rc-navigation.spec.ts` 的 `workspace directory` 检查真实目录对话框和会话创建。`tests/unit/client-capability.test.ts`、`tests/browser/liveshare.spec.ts` 核对非 owner 边界。安装兼容版本沿用静态契约或历史证据，本轮无逐版运行结果。保留两套组合，直至各自支持交集为空或逐版证据证明原生组合满足浏览器选择和权限约束。
 
-常驻 Factory 随宿主声明注册。精确标签 `dsh-v0.3.0-rc.5` 仍提供三个入口，`dsh-v0.4.0-alpha.1` 在 `packages/client/ui-workspace/src/client/contract/slots.ts` 声明 `workspace.dialogs.directoryFlow`，由 `EditProjectDialog.tsx` 渲染。四个入口共用同一个浏览器 Factory，并按 slots.inject 生命周期清理。目录顺序、主目录、权限与持久化由原生工作区负责。`tests/unit/client-capability.test.ts` 核对缺槽和声明撤回后重建。候选多目录实机验收另记。
+常驻 Factory 随宿主声明注册。精确标签 `dsh-v0.3.0-rc.5` 仍提供三个入口，`dsh-v0.4.0-alpha.1` 在 `packages/client/ui-workspace/src/client/contract/slots.ts` 声明 `workspace.dialogs.directoryFlow`，由 `EditProjectDialog.tsx` 渲染。四个入口共用同一个浏览器 Factory，并按 slots.inject 生命周期清理。目录顺序、主目录、权限与持久化由原生工作区负责。`tests/unit/client-capability.test.ts` 核对缺槽和声明撤回后重建。
+
+`tests/browser/rc-navigation.spec.ts` 在 `0.3.0-rc.4`、`0.3.0-rc.5` 和 `0.4.0-alpha.1` 要求远程、桌面回环和 TLS 代理用例，在远程 HMR 前后检查原生目录槽与两个 Factory 的注册数。独立的 `0.4.0-alpha.1` 编辑用例覆盖三个目录、不可用目录、新会话主目录、密码与委托会话的编辑、重启持久化、原生 viewer 隔离及撤销后工作区请求被拒。`scripts/verify-packed.mjs` 校验相应用例名。
 
 ## DSH-PAIRING-001
 

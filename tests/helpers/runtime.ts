@@ -2,6 +2,7 @@ import { chromium, expect, type Locator, type Page } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
+import { dshTestTarget } from '../../scripts/dsh-test-targets.mjs'
 import {
   archive,
   dshVersion,
@@ -14,6 +15,12 @@ import {
 
 export { archive, isolatedDshEnv, packageName, project }
 export const dsh = selectedTestDsh()
+
+export function directoryPickerDialog(page: Page) {
+  const name =
+    dshTestTarget(dshVersion).directory === 'factory-editor' ? '选择文件夹' : '选择工作区目录'
+  return page.getByRole('dialog', { name, exact: true })
+}
 
 export function nativeWebLoginUrl(output: string): URL | undefined {
   const url = /(?:^|\n)dsh web: (https?:\/\/[^\s]+)\r?\n/u.exec(output)?.[1]

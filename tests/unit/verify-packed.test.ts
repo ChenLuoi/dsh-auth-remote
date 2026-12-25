@@ -383,6 +383,19 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       'native pairing authorization issues a session in a separate browser',
     ])
       assert.equal(names.includes(title), provider, title)
+    for (const title of [
+      'workspace directory stays in the browser on desktop loopback',
+      'workspace directory stays in the browser behind a TLS proxy',
+    ])
+      assert.equal(
+        names.includes(title),
+        ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1'].includes(version),
+        title,
+      )
+    assert.equal(
+      names.includes('native workspace editor preserves multiple folders and owner admission'),
+      version === '0.4.0-alpha.1',
+    )
     assert.equal(
       names.includes(
         'legacy remote login keeps password access and hides native device authorization',

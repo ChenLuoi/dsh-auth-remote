@@ -6,6 +6,7 @@ import { lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/
 import { basename, dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
+import { dshTestTarget, workspaceDeploymentVersions } from './dsh-test-targets.mjs'
 import {
   archive as consumerArchive,
   assertRuntimeTarget,
@@ -181,11 +182,13 @@ export function requiredBrowserTestNames(version) {
       'delegated sessions preserve native HTTPS admission and expire both transports',
       'delegated sessions preserve absolute deadlines across proxy, policy reload and restart',
     )
-  if (version === '0.3.0-rc.4')
+  if (workspaceDeploymentVersions.includes(version))
     names.push(
       'workspace directory stays in the browser on desktop loopback',
       'workspace directory stays in the browser behind a TLS proxy',
     )
+  if (dshTestTarget(version).directory === 'factory-editor')
+    names.push('native workspace editor preserves multiple folders and owner admission')
   if (nativeDelegation)
     names.push('public account sign-in uses the accepted preference and native permission lifetime')
   if (suites['host-release'].versions.includes(version)) names.push(hostReleaseTestName(version))

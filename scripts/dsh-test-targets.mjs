@@ -50,6 +50,7 @@ export const dshTestTargets = [
 ]
 
 export const defaultDshTestVersion = '0.4.0-alpha.1'
+export const workspaceDeploymentVersions = ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1']
 
 export function dshTestTarget(version) {
   const target = dshTestTargets.find((entry) => entry.version === version)
