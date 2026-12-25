@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { appendFile, copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect, type Page } from '@playwright/test'
 import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
+import { dshTestTarget } from '../../scripts/dsh-test-targets.mjs'
 import { requestAdmin } from '../../src/cli/ipc-client.js'
 import { TOTP_PERIOD_MS, totpCode } from '../../src/auth/totp.js'
 import { dictionaries, formatMessage, type Locale } from '../../src/shared/i18n.js'
@@ -525,14 +526,25 @@ test(
         const facts = join(f.profile, 'packed-peer-facts.json')
         await expect.poll(() => readFile(facts, 'utf8').then(Boolean, () => false)).toBe(true)
         const resolved = JSON.parse(await readFile(facts, 'utf8'))
+        const { sdk } = dshTestTarget(dshVersion)
         for (const [name, version] of Object.entries({
           '@deepseek-ai/dsh-client-connection': dshVersion,
           '@deepseek-ai/dsh-host-webserver': dshVersion,
-          '@deepseek-ai/cordis': '4.2.1',
-          '@deepseek-ai/schemastery': '3.20.1',
+          '@deepseek-ai/cordis': sdk.cordis,
+          '@deepseek-ai/schemastery': sdk.schemastery,
         })) {
-          assert.equal(resolved[name].version, version, name)
-          assert.equal(resolved[name].pluginPath, resolved[name].hostPath, name)
+          const manifest = resolved[name]
+          assert.equal(manifest.name, name)
+          assert.equal(manifest.version, version, name)
+          assert.equal(manifest.pluginPath, manifest.hostPath, name)
+          assert.equal(manifest.nlink, 1, name)
+          assert.equal(
+            manifest.sha256,
+            createHash('sha256')
+              .update(await readFile(manifest.hostPath))
+              .digest('hex'),
+            name,
+          )
         }
         await checkBrowserDelegation(base, admin, password, (step: string) => {
           phase = step

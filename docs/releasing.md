@@ -50,7 +50,7 @@ await checkProducerIdentity(archive, digest)
 JS
 ```
 
-Historical independent retirement acceptance remains with the original release evidence. Both current plans consume ten complete targets.
+Historical independent retirement acceptance remains with the original release evidence. Both current plans consume twelve complete targets.
 
 Keep each printed raw report JSON, adjacent `-evidence.json`, `-runtimes/` directory and sidecar-listed raw logs (smoke has three actual suffixes). Copy only this producer’s files, retaining basenames, into a new ignored `.cache/acceptance-local` directory; do not mix historical/partial/other-producer files. After all consumption, run:
 
@@ -60,11 +60,11 @@ digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```
 
-The index checks complete coverage, source/producer/archive, actual CLI/lock/eight-package SDK chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. Both candidate plans require exactly 30 coverage keys. Published npm `0.4.0` retains 36 and 37 keys respectively.
+The index checks complete coverage, source/producer/archive, actual CLI/lock/per-host SDK, account and bundled Hub chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. Both candidate plans require exactly 36 coverage keys. Published npm `0.4.0` retains 36 and 37 keys respectively.
 
 Do not build or pack inside the consumer loop. An archive content change requires a new candidate and full verification. JSON reports record the hash, exact release, suite scope, commands and actual test counts. See the [fixed-archive guide](development.md#consume-a-fixed-archive).
 
-The workflow runs tag → package → verify-packed.yml → publish. The consumer checks one producer archive and requires successful validate, cli-smoke and browser jobs for all 30 coverage keys. Reports and indexes remain outside npm.
+The workflow runs tag → package → verify-packed.yml → publish. The consumer checks one producer archive and requires successful validate, cli-smoke and browser jobs for all 36 coverage keys. Reports and indexes remain outside npm.
 
 `publish` downloads the same artifact and checks it against the producer's expected digest again. It never builds or packs. Existing npm-version byte comparison, trusted publishing and GitHub Release retry behavior remain in place. The workflow publishes the verified tgz with `npm publish ./artifacts/dsh-auth-remote-X.Y.Z.tgz --access public`; no local npm publication is needed.
 
@@ -102,4 +102,4 @@ After publication, compare the npm tgz and integrity and the GitHub tgz and SHA2
 
 Use a separate checkout for `pnpm pack:local` and the consumers. The consumer workspace stages the candidate at the usual archive path, so give it its own `artifacts/` directory. Include the working source changes and original Git baseline, and exclude credentials, task files and runtime data. Use Linux, Node `24.22.3`, pnpm `12.5.1` and Playwright Chromium.
 
-In the new checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`. Run `pnpm typecheck`, `pnpm test:unit` and `pnpm test:integration`. Then run `pnpm pack:local` once and `node scripts/packed-artifact.mjs record` in that work directory. Read the archive path and SHA-256 from the producer. Apply the serial consumer loop above to the candidate source targets and index the original reports with `DSH_VERIFY_PLAN=full`. Ten exact hosts require 30 complete coverage keys. Record the local archive path, digest and index outside npm.
+In the new checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`. Run `pnpm typecheck`, `pnpm test:unit` and `pnpm test:integration`. Then run `pnpm pack:local` once and `node scripts/packed-artifact.mjs record` in that work directory. Read the archive path and SHA-256 from the producer. Apply the serial consumer loop above to the candidate source targets and index the original reports with `DSH_VERIFY_PLAN=full`. Twelve exact hosts require 36 complete coverage keys. Record the local archive path, digest and index outside npm.

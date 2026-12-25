@@ -56,3 +56,26 @@ export function dshTestTarget(version) {
   if (!target) throw new Error(`Unknown DSH test target: ${version}`)
   return target
 }
+
+export function dshTestAccountPackage(version) {
+  return dshTestTarget(version).account === 'split'
+    ? '@deepseek-ai/dsh-deepseek-account-platform'
+    : '@deepseek-ai/dsh-deepseek-account'
+}
+
+export function expectedRuntimePackages(version) {
+  const { sdk, deviceHub } = dshTestTarget(version)
+  return {
+    '@deepseek-ai/dsh': version,
+    '@deepseek-ai/dsh-web-app': version,
+    '@deepseek-ai/dsh-base': version,
+    '@deepseek-ai/dsh-host-webserver': version,
+    '@deepseek-ai/dsh-client-connection': version,
+    '@deepseek-ai/cordis': sdk.cordis,
+    '@deepseek-ai/schemastery': sdk.schemastery,
+    '@deepseek-ai/cordis-plugin-loader': sdk.loader,
+    '@deepseek-ai/cordis-plugin-include': sdk.include,
+    [dshTestAccountPackage(version)]: version,
+    ...(deviceHub ? { '@deepseek-ai/dsh-device-hub': version } : {}),
+  }
+}

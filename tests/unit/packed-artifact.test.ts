@@ -22,6 +22,7 @@ import {
   writeAcceptanceIndex,
 } from '../../scripts/packed-artifact.mjs'
 import { packageManifest, project, testedDshVersions } from '../../scripts/runtime.mjs'
+import { expectedRuntimePackages } from '../../scripts/dsh-test-targets.mjs'
 import {
   requiredBrowserTestNames,
   sha256,
@@ -138,20 +139,11 @@ async function evidenceFixture() {
       const receiptName = `runtime-${randomUUID()}.json`
       const runtime = '/fixture/' + randomUUID()
       const packages = Object.fromEntries(
-        [
-          'dsh',
-          'dsh-web-app',
-          'dsh-host-webserver',
-          'dsh-client-connection',
-          'cordis',
-          'schemastery',
-          'cordis-plugin-loader',
-          'cordis-plugin-include',
-        ].map((name) => [
-          '@deepseek-ai/' + name,
+        Object.entries(expectedRuntimePackages(dsh)).map(([name, packageVersion]) => [
+          name,
           {
-            path: join(runtime, 'node_modules', '@deepseek-ai', name, 'package.json'),
-            version: name.startsWith('dsh') ? dsh : '4.0.5',
+            path: join(runtime, 'node_modules', name, 'package.json'),
+            version: packageVersion,
             sha256: '1'.repeat(64),
             nlink: 1,
           },
@@ -333,6 +325,31 @@ for (const plan of ['ordinary', 'full'])
         async () =>
           changeRuntime('smoke', '0.2.1-rc.5', (receipt) => {
             receipt.packages['@deepseek-ai/dsh'].path = '/outside/dist/package.json'
+          }),
+        async () =>
+          changeRuntime('smoke', '0.2.1-rc.5', (receipt) => {
+            delete receipt.packages['@deepseek-ai/dsh-deepseek-account-platform']
+          }),
+        async () =>
+          changeRuntime('smoke', '0.2.1-rc.5', (receipt) => {
+            receipt.packages['@deepseek-ai/dsh-device-hub'] = receipt.packages['@deepseek-ai/dsh']
+          }),
+        async () =>
+          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+            delete receipt.packages['@deepseek-ai/dsh-device-hub']
+          }),
+        async () =>
+          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+            receipt.packages['@deepseek-ai/dsh-deepseek-account'].path =
+              receipt.packages['@deepseek-ai/dsh-base'].path
+          }),
+        async () =>
+          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+            receipt.packages['@deepseek-ai/cordis'].version = '4.2.1'
+          }),
+        async () =>
+          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+            receipt.packages['@deepseek-ai/dsh-device-hub'].sha256 = 'invalid'
           }),
         async () =>
           rewriteReport((report) => {

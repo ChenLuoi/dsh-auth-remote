@@ -1,4 +1,5 @@
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
@@ -18,15 +19,20 @@ export function apply(ctx) {
       const manifest = `${name}/package.json`
       const plugin = realpathSync(fromPlugin.resolve(manifest))
       const host = realpathSync(fromHost.resolve(manifest))
+      const bytes = readFileSync(host)
+      const identity = JSON.parse(bytes)
       return [
         name,
         {
           pluginPath: plugin,
           hostPath: host,
-          version: JSON.parse(readFileSync(host, 'utf8')).version,
+          name: identity.name,
+          version: identity.version,
+          sha256: createHash('sha256').update(bytes).digest('hex'),
+          nlink: lstatSync(host).nlink,
         },
       ]
     }),
   )
-  writeFileSync(join(dir, 'packed-peer-facts.json'), JSON.stringify(facts))
+  writeFileSync(join(dir, 'packed-peer-facts.json'), JSON.stringify(facts), { mode: 0o600 })
 }

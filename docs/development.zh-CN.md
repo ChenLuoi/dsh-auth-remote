@@ -134,7 +134,7 @@ pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-r
 
 ## Producer与包外验收索引
 
-核心检查后只执行一次 `node scripts/pack.mjs`，随后 `node scripts/packed-artifact.mjs record` 生成相邻 `SHA256SUMS` 和唯一 `producer.json`，记录HEAD/完整diff/未跟踪字节与模式、归档及Node/pnpm身份。即使tgz相同，新producer仍有独立身份。消费者原报告schema保留，`report-*-evidence.json` 关联原report、原始日志和所有 `report-*-runtimes/` receipt。每次验收context中的真实prepare记录CLI/lock/DSH→WebApp→八包SDK及全树nlink=1，包括smoke、前版宿主与私有账号runtime。
+核心检查后只执行一次 `node scripts/pack.mjs`，随后 `node scripts/packed-artifact.mjs record` 生成相邻 `SHA256SUMS` 和唯一 `producer.json`，记录HEAD/完整diff/未跟踪字节与模式、归档及Node/pnpm身份。即使tgz相同，新producer仍有独立身份。消费者原报告schema保留，`report-*-evidence.json` 关联原report、原始日志和所有 `report-*-runtimes/` receipt。每次验收context中的真实prepare记录CLI/lock/DSH→WebApp→精确 SDK、账号及随附 Hub及全树nlink=1，包括smoke、前版宿主与私有账号runtime。
 
 按打印的report路径，将本producer全部原JSON、相邻sidecar、receipt目录及sidecar列出的原始日志保留原basename复制到一个新的包外忽略目录。smoke有三个真实日志后缀：dev-prepare.mjs、dev-install.mjs、smoke.mjs；不得只复制不存在的合成smoke日志。不要混入历史producer或partial结果。消费结束以 `packed-artifact.mjs index ARCHIVE SHA256 REPORT_ROOT OUTPUT` 生成包外索引，完整示例见[发布指南](releasing.zh-CN.md)。索引核验 36 个完整 CLI、browser 和 smoke 键、原始摘要和必需 runtime 角色。缺失、重复、混 producer、错误副本或部分报告均失败。
 

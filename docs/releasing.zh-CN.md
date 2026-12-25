@@ -60,11 +60,11 @@ digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```
 
-索引核验完整矩阵、源码/producer/归档、实际CLI/lock/八包SDK链、全树copy、必需smoke/前版/两个账号私有runtime和所有原始报告/日志摘要。缺失、错摘要、混producer、partial或未知报告均拒绝并写failed状态。每个本地/PR/master/tag producer分别生成索引，旧producer成功不认证新producer。 候选 ordinary 与 full 各要求 30 个完整覆盖键。已发布 npm `0.4.0` 分别保留 36 和 37 个键。
+索引核验完整矩阵、源码/producer/归档、实际CLI/lock/按宿主核对的 SDK、账号及随附 Hub 包链、全树copy、必需smoke/前版/两个账号私有runtime和所有原始报告/日志摘要。缺失、错摘要、混producer、partial或未知报告均拒绝并写failed状态。每个本地/PR/master/tag producer分别生成索引，旧producer成功不认证新producer。 候选 ordinary 与 full 各要求 36 个完整覆盖键。已发布 npm `0.4.0` 分别保留 36 和 37 个键。
 
 消费循环中不得构建或打包。归档内容变化须产生新候选并重新全量验证。JSON 报告记录摘要、精确版本、suite 范围、命令和真实用例数，见[固定归档指南](development.zh-CN.md#消费固定归档)。
 
-工作流按 tag → package → verify-packed.yml → publish 执行。验证并聚合 validate、cli-smoke、browser 的成功结果，十版共 30 个验收键。发布使用同一归档，报告和索引保留在包外。
+工作流按 tag → package → verify-packed.yml → publish 执行。验证并聚合 validate、cli-smoke、browser 的成功结果，十二版共 36 个验收键。发布使用同一归档，报告和索引保留在包外。
 
 `publish` 下载同一制品，再次与 producer 预期摘要核对，不构建或打包。保留 npm 同版本字节比较、可信发布及 GitHub Release 重试行为。工作流用 `npm publish ./artifacts/dsh-auth-remote-X.Y.Z.tgz --access public` 发布已验证 tgz，无需在本地手动发布。
 
