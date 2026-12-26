@@ -64,7 +64,7 @@ DSH 测试运行时位于 `.cache/test-runtime/<version>`，与源码依赖分�
 
 ## 跨版本验证
 
-`DSH_TEST_VERSION` 只接受 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`。默认 `0.3.0-rc.4`，`DSH_TEST_BIN` 必须报告所选精确版本。普通与全量均要求十二版完整 CLI、browser 和 smoke。Host 与 Client 类型检查使用精确 `0.4.0-alpha.1` 开发 SDK。账号集成连接真实 Connection、Remote、Gateway 和账号服务，请求发送至本地 Platform 替身。Token 桥接与原生 HTTP 集成通过 `tests/sdk/token` 在隔离进程使用 `0.2.2-rc.5`。所有宿主消费同一客户端构建，React 与 DSH 模块由宿主提供。十版均要求验证真实Loader、模型runtime context/`DSH_WEB_URL`与IPv4/IPv6 HTTP/HTTPS安全边界，传输不可用即失败，不跳过。
+`DSH_TEST_VERSION` 只接受 `0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`。默认 `0.4.0-alpha.1`，`DSH_TEST_BIN` 必须报告所选精确版本。普通与全量均要求十二版完整 CLI、browser 和 smoke。Host 与 Client 类型检查使用精确 `0.4.0-alpha.1` 开发 SDK。独立的 `pnpm typecheck:rc5` 使用精确 `0.3.0-rc.5` SDK 检查两个入口。账号集成连接真实 Connection、Remote、Gateway 和账号服务，请求发送至本地 Platform 替身。Token 桥接与原生 HTTP 集成通过 `tests/sdk/token` 在隔离进程使用 `0.2.2-rc.5`。所有宿主消费同一客户端构建，React 与 DSH 模块由宿主提供。十二版均要求验证真实Loader、模型runtime context/`DSH_WEB_URL`与IPv4/IPv6 HTTP/HTTPS安全边界，传输不可用即失败，不跳过。
 
 ```sh
 DSH_TEST_VERSION=0.2.1-rc.5 pnpm test:cli
@@ -79,31 +79,31 @@ DSH_TEST_VERSION=0.3.0-rc.4 pnpm test:browser
 
 账号核心测试从锁定的开发依赖加载精确版本提供者，无需预先存在 CLI 运行时缓存。隔离 Token SDK 使用 `0.2.2-rc.5`，验证临时回调缺失会在提交前返回 `503 account_unavailable`，普通认证仍可用。浏览器测试使用隔离 DSH profile 中实际安装的提供者。
 
-十版均验证手动登录和已接纳配置。`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5` 的两个私有运行时验证客户端和组件 HMR 下原生子槽归属和通知，以及销毁、后继写入和取消。无子槽的旧入口继续走公开注册。见 DSH-ACCOUNT-001、DSH-ACCOUNT-SLOT-001。
+十二版均验证手动登录和已接纳配置。`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5` 的两个私有运行时验证客户端和组件 HMR 下原生子槽归属和通知，以及销毁、后继写入和取消。无子槽的旧入口继续走公开注册。见 DSH-ACCOUNT-001、DSH-ACCOUNT-SLOT-001。
 
-在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`，本地消费者通过 `account/watch` 调用 `accountSignIn.open()`。用例核对已保存偏好、权限撤回和恢复、插件重载、本地 Platform PKCE、手动回填和原生通知的显示与关闭。
+在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`，本地消费者通过 `account/watch` 调用 `accountSignIn.open()`。用例核对已保存偏好、权限撤回和恢复、插件重载、本地 Platform PKCE、手动回填和原生通知的显示与关闭。
 
 `live-config.spec.ts` 仅观察真实 Loader 的配置引用/fiber、认证/存储实例、锁、监听器及 SSE/WebSocket 连续性，核对实际依赖链并重启验证 profile override；不伪造服务。安全弹窗回归覆盖取消/错误、焦点/键盘、默认及强制 TOTP、一次性备用码复制与会话撤销后跳转保持。任务文档、测试凭证、profile、截图及生成目录不得进入 npm 包。
 
-十版的 `account-login.spec.ts` 验证真实配置和模块 HMR，检查监听重建、独立 Settings 写入排队、真实嵌套拒绝及替换后手动登录。`startup-compatibility.spec.ts` 在独立禁用原生 webserver 的 profile 中，仅修改隔离插件副本以验证 Loader 和插件拒绝。两条路径均自然退出，TCP、HTTP、readiness、WebSocket 均不监听。见 DSH-HMR-001。
+十二版的 `account-login.spec.ts` 验证真实配置和模块 HMR，检查监听重建、独立 Settings 写入排队、真实嵌套拒绝及替换后手动登录。`startup-compatibility.spec.ts` 在独立禁用原生 webserver 的 profile 中，仅修改隔离插件副本以验证 Loader 和插件拒绝。两条路径均自然退出，TCP、HTTP、readiness、WebSocket 均不监听。见 DSH-HMR-001。
 
 账号配置绑定通过原生 describe 镜像的 `ensure()` API 恢复首次读取失败；已有镜像中的命名空间恢复使用明确注入的 `remote.settings` 传输，并将已接纳值回填到同一镜像。偏好加载期间点击登录会等待共享读取，再按最新接纳的 true/false 值选择入口；加载中不等同于关闭。浏览器回归覆盖首次读取失败、命名空间暂缺，以及两种路由选择的延迟读取。
 
-在 `0.2.1-rc.5`、`0.2.2-rc.1` 验证 Search/Fetch 三域表单的设置和凭据、拒绝保存、刷新与重启，以及撤销后拒绝。十版的 `rc-navigation.spec.ts` 检查全局、会话、右侧栏 More、原生设置、模型选择和撤销。用例创建带空完成 turn 的真实会话，查看市场与 Creator 入口。本地模型及外部请求计数为零。
+在 `0.2.1-rc.5`、`0.2.2-rc.1` 验证 Search/Fetch 三域表单的设置和凭据、拒绝保存、刷新与重启，以及撤销后拒绝。十二版的 `rc-navigation.spec.ts` 检查全局、会话、右侧栏 More、原生设置、模型选择和撤销。用例创建带空完成 turn 的真实会话，查看市场与 Creator 入口。本地模型及外部请求计数为零。
 
-在 `0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 验证独立的 Search 与 Fetch 计费。在 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 验证 Search 默认自动选择、显式选择、清除覆盖和重启持久化。这些版本的 Fetch 默认 `http`。覆盖凭据保存、替换、移除，以及匿名和撤销拒绝。模型、Search、Fetch 和外部调用为零。
+在 `0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 验证独立的 Search 与 Fetch 计费。在 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 验证 Search 默认自动选择、显式选择、清除覆盖和重启持久化。这些版本的 Fetch 默认 `http`。覆盖凭据保存、替换、移除，以及匿名和撤销拒绝。模型、Search、Fetch 和外部调用为零。
 
 启动维护诊断读取已安装插件声明和显式生命周期记录，同一进程/版本/状态只提示一次，配置/模块HMR不重置。三个Alpha按原2026-10-28/14日/2026-11-11窗口在已发布0.3.6维护退役，最后支持插件0.3.5；retiredOn=2026-11-13是准备日。正向不再保留Alpha独占的legacy模块HMR分支，通用告警去重/日期单元保留，真实告警及源码 HMR 边界归 `0.3.6` 的维护退役专项。六个技术退役宿主的0.3.1/最后0.2.0记录不变。日期从不自动停止服务，必要API/身份/安全失败仍拒绝。
 
-`browser/host-release.spec.ts` 从完整矩阵取九个相邻对，在同一临时 profile 和端口上切换并恢复。`0.2.1-rc.5` 无前驱。
+`browser/host-release.spec.ts` 从完整矩阵取十一个相邻对，在同一临时 profile 和端口上切换并恢复。`0.2.1-rc.5` 无前驱。
 
-五组 Token 往返在切到前驱时核对原生提示，回切显式刷新。三组 provider 往返双向核对原生提示。Connection 切换双向显式刷新。九组均核对密码会话和已保存设置。
+五组 Token 往返在切到前驱时核对原生提示，回切显式刷新。五组 provider 往返双向核对原生提示。Connection 切换双向显式刷新。十一组均核对密码会话和已保存设置。
 
 - Token 组合为 `0.2.1-rc.5` ↔ `0.2.2-rc.1`、`0.2.2-rc.1` ↔ `0.2.2-rc.2`、`0.2.2-rc.2` ↔ `0.2.2-rc.3`、`0.2.2-rc.3` ↔ `0.2.2-rc.4`、`0.2.2-rc.4` ↔ `0.2.2-rc.5`。
 - Connection 切换为 `0.2.2-rc.5` ↔ `0.3.0-rc.1`。Token 端拒绝委派会话且不计数。回切后仅有效会话按原期限恢复，已到期或撤销的会话继续拒绝。
-- provider 组合为 `0.3.0-rc.1` ↔ `0.3.0-rc.2`、`0.3.0-rc.2` ↔ `0.3.0-rc.3`、`0.3.0-rc.3` ↔ `0.3.0-rc.4`。
+- provider 组合为 `0.3.0-rc.1` ↔ `0.3.0-rc.2`、`0.3.0-rc.2` ↔ `0.3.0-rc.3`、`0.3.0-rc.3` ↔ `0.3.0-rc.4`、`0.3.0-rc.4` ↔ `0.3.0-rc.5`、`0.3.0-rc.5` ↔ `0.4.0-alpha.1`。
 
-在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`，`remote-delegation.spec.ts` 检查原生扫码、配对、设备目录、Hub 撤回和恢复，以及原生 HTTPS 和 HTTPS 转发下按设备撤销。六个精确 Token 目标验证密码登录。`dsh-bootstrap.spec.ts` 核对拒绝裸宿主原生签发的凭据。
+在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`，`remote-delegation.spec.ts` 检查原生扫码、配对、设备目录、Hub 撤回和恢复，以及原生 HTTPS 和 HTTPS 转发下按设备撤销。六个精确 Token 目标验证密码登录。`dsh-bootstrap.spec.ts` 核对拒绝裸宿主原生签发的凭据。
 
 ## 消费固定归档
 
@@ -117,20 +117,20 @@ pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-r
 
 运行器验证包名/版本及所选宿主声明，将相同字节放到固定制品路径，仅恢复归档中的 dist，因此 CLI 执行与安装比较都使用这份 dist。不安全 tar 条目、摘要变化、未知选择、零真实用例及 skipped/cancelled/todo 用例均失败。Node 对无匹配用例文件产生的通过占位项不计作真实测试。`--test-name-pattern` 可筛选单个 `cli` 或 `browser` suite，报告明确标记为局部，并包含文件、筛选表达式与实际命令。固定专项不能覆盖其筛选/数量要求，每个必需文件均须注册测试。
 
-| Suite          | 选择范围                                                                                                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cli`          | 全部 CLI 测试文件                                                                                                                              |
-| `browser`      | 全部浏览器测试文件                                                                                                                             |
-| `smoke`        | 在新建且带标记的 home 中安装并短暂启动归档                                                                                                     |
-| `theme`        | 精确登录/安全主题与窄屏用例（1 个真实测试）                                                                                                    |
-| `account`      | `0.2.1-rc.5` 的 startup-compatibility、account-login 和 live-config                                                                            |
-| `host-release` | `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`，一个真实往返用例 |
+| Suite          | 选择范围                                                                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cli`          | 全部 CLI 测试文件                                                                                                                                                             |
+| `browser`      | 全部浏览器测试文件                                                                                                                                                            |
+| `smoke`        | 在新建且带标记的 home 中安装并短暂启动归档                                                                                                                                    |
+| `theme`        | 精确登录/安全主题与窄屏用例（1 个真实测试）                                                                                                                                   |
+| `account`      | `0.2.1-rc.5` 的 startup-compatibility、account-login 和 live-config                                                                                                           |
+| `host-release` | `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`，一个真实往返用例 |
 
 同一 checkout 的消费以锁保证串行。每个 suite 结束均重新校验输入归档、固定消费归档及恢复的 dist。JSON 报告和测试日志保留在 `.cache/verify-packed/`。smoke 直接在 `.cache/v-*` 新建带内部标记的短目录，确保默认 GitHub 检出路径下的管理 socket 不超过 Linux 路径上限；使用独立 runtime/home，以 `--port 0` 启动，仅读取该子进程公布的实际回环地址，并在相同 profile 检查在线 CLI 状态。既有 `.dev/dsh-home` 和 13090 上的服务保持独立，只清理本次新建的验证根目录。`DSH_VERIFY_ROOT` 是内部入口，拒绝无标记、符号链接及外部路径；普通开发命令保留原有 profile 和端口。
 
 ## 历史退役验证
 
-独立技术拒绝验证保留在 `0.3.1` 发布记录，三个维护退役专项保留在 `0.3.6` 发布记录。当前工作流只运行十个完整目标。当前宿主的启动拒绝继续验证真实 Loader 和插件准入，以及 TCP、HTTP、readiness 和 WebSocket 无监听。详见[双向支持历史](support-history.zh-CN.md)。
+独立技术拒绝验证保留在 `0.3.1` 发布记录，三个维护退役专项保留在 `0.3.6` 发布记录。当前工作流只运行十二个完整目标。当前宿主的启动拒绝继续验证真实 Loader 和插件准入，以及 TCP、HTTP、readiness 和 WebSocket 无监听。详见[双向支持历史](support-history.zh-CN.md)。
 
 ## Producer与包外验收索引
 
@@ -146,19 +146,19 @@ pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-r
 
 单checkout固定端口用例串行。本地并发需独立源码/dist/制品/runtime/profile、可写node_modules副本和网络命名空间；pnpm copy安装并核对nlink=1，避免共享HMR inode变化。
 
-在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`，`native-transport.spec.ts` 检查真实资源与 fallback ETag 的 GET、HEAD、304，匿名与撤销拒绝、缓存、四个 mux 用例和原生 HTTPS、HTTPS 转发，以及真实到期和撤销。原生 Gateway 与 ws 负责传输。provider 使用原生会话 Peer，Token 保留旧的实例资源包装。
+在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`，`native-transport.spec.ts` 检查真实资源与 fallback ETag 的 GET、HEAD、304，匿名与撤销拒绝、缓存、四个 mux 用例和原生 HTTPS、HTTPS 转发，以及真实到期和撤销。原生 Gateway 与 ws 负责传输。provider 使用原生会话 Peer，Token 保留旧的实例资源包装。
 
 新版 `account-login.spec.ts` 的 source HMR 故障用例在导入失败时保留原实例，再于真实替换实例完成初始化后抛错，验证旧/失败资源清理和原生自动回滚。检查真实 provider fiber、监听器、状态锁 nonce、mux 关闭、认证持久性、恢复后的首次 Settings 保存和最终锁再获取。副本入口使用统一 file URL 与显式原生监听 root；公开日志 exporter 只观测 warn，不替换 HMR。
 
 浏览器语言测试覆盖插件八语、登录回退/记忆、原生已接纳偏好与乐观选择、延迟/不可用/失败读取和保存、存储失败，以及退出/撤销后保留；不改变 DSH 原生语言目录。CLI 在不同环境语言下须固定英语，各种 `--lang` 在 profile 访问前拒绝；退役夹具对已发布 `0.2.0` 保留历史中文合同。
 
-`liveshare.spec.ts` 在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 验证原生 viewer carrier/index 和管理员隔离。原生 business Origin 用例在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5` 使用 Start 和 Redeem，在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 使用 Start 和 Status。真实 Connection Fetch 夹具核对 HTTP、HTTPS、转发、来源准入和配置 HMR。Token 在 Start 和 Redeem 后恢复原 Origin，provider 的 Status 保留已验证头部。
+`liveshare.spec.ts` 在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 验证原生 viewer carrier/index 和管理员隔离。原生 business Origin 用例在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5` 使用 Start 和 Redeem，在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 使用 Start 和 Status。真实 Connection Fetch 夹具核对 HTTP、HTTPS、转发、来源准入和配置 HMR。Token 在 Start 和 Redeem 后恢复原 Origin，provider 的 Status 保留已验证头部。
 
 已发布 `0.3.7` 通过最终标签归档验收及公开分发核验。八版 `0.3.6` 声明保留其历史证据。已发布 `0.3.5` 保留原十版声明，新增 `0.2.2-rc.2` 支持不追溯旧包。`0.4.0` 在 Linux 上使用 Node.js `24.22.3` 和 Chromium 验收同一份最终归档。真实代理产品、外部授权、非回环IPv6网卡和其他平台/浏览器仍未验证。
 
 开发依赖为 DSH `0.4.0-alpha.1`、Cordis `4.2.2-alpha.3`、Schemastery `3.20.2-alpha.3`、React `19.3.1` 和 React 类型 `19.3.2`。`pnpm typecheck:rc5` 在临时检出副本对 `0.3.0-rc.5` 独立验证 Host 与 Client 类型，使用 Cordis `4.2.1` 和 Schemastery `3.20.1`。`check:static` 运行两套 SDK 检查。Token SDK 使用 `0.2.2-rc.5`、Cordis `4.1.0` 和 Schemastery `3.19.0`。该版 DSH 分发包使用 Loader 和 Include `1.1.0`。各 runtime receipt 记录实装宿主实际加载的依赖。保留 `autoInstallPeers: false`，发布时间例外只列经核验且安装器要求的精确版本。配置观测读取 canonical `entry.fiber.ctx.fiber` 的 `effectiveConfig`，只有不存在访问器的旧宿主才回退 `config`；未激活、缺值或非 `.get()` 引用报错。生产构造参数继续保留原生 Volatile。
 
-`settings-icon.spec.ts` 在十版均运行。在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 核对原生盾牌、尺寸、currentColor、选中、主题、窄屏及贡献撤回和重建。DSH `0.2.1-rc.5` 使用宿主默认图标。完整浏览器报告核对必需用例名及实际注册，仅 `0.2.1-rc.5` 的 `host-release.spec.ts`、`liveshare.spec.ts` 零注册。
+`settings-icon.spec.ts` 在十二版均运行。在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 核对原生盾牌、尺寸、currentColor、选中、主题、窄屏及贡献撤回和重建。DSH `0.2.1-rc.5` 使用宿主默认图标。完整浏览器报告核对必需用例名及实际注册，仅 `0.2.1-rc.5` 的 `host-release.spec.ts`、`liveshare.spec.ts` 零注册。
 
 LiveShare 是默认关闭的实验性可选插件，`listedByDefault: false`。本地测试覆盖原生访客准入和 business Origin。在 `0.4.0-alpha.1`，实装 viewer 和 owner gateway 通过本地 Relay 替身向隔离 profile 分块上传文件和图片。生产 Relay、OAuth 和访客模型流量未纳入测试。精确历史和安装兼容适用性见 DSH-LIVESHARE-001。
 

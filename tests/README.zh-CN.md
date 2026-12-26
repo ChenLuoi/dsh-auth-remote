@@ -27,23 +27,23 @@ provider 宿主的原生引导等待预览确认与凭据保存的响应，然�
 
 `integration/account-login.test.ts` 使用锁定的真实 `@deepseek-ai/dsh-deepseek-account@0.4.0-alpha.1` 和本地Platform，检查PKCE/redirect相等、state/URL/会话归属、一次回调、取消/到期/重试。浏览器使用逐版真实安装provider；观测明确选择旧platform包或合并account包，仅在不存在effectiveConfig访问器的旧宿主回退config，旧宿主保持自己的实际SDK链。
 
-十个完整目标要求手动登录和设置：说明优先、失败loopback导航后粘贴确认、弹窗阻止、初始/延迟偏好读取、镜像失败/暂缺、已接纳设置及进行中授权。检查八语实际访问集合、明暗/窄屏、安全概览/弹窗、键盘/焦点、TOTP/备用码复制和退出/撤销后偏好，截图遮蔽秘密。原生语言目录不改；旧locale缓存继续忽略/保留，已发布0.2.0技术拒绝夹具保留历史中文CLI契约。
+十二个完整目标要求手动登录和设置：说明优先、失败loopback导航后粘贴确认、弹窗阻止、初始/延迟偏好读取、镜像失败/暂缺、已接纳设置及进行中授权。检查八语实际访问集合、明暗/窄屏、安全概览/弹窗、键盘/焦点、TOTP/备用码复制和退出/撤销后偏好，截图遮蔽秘密。原生语言目录不改；旧locale缓存继续忽略/保留，已发布0.2.0技术拒绝夹具保留历史中文CLI契约。
 
 两个必注册的 `0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5` 账号用例各准备独立私有原生runtime，保留entry/children/inject/options/disposer归属，执行真实客户端/原生组件源码HMR、true/false、卸载/重装、第三方后写、停用wrapper委托、挂起describe和活动授权取消。本地通知list/content/events覆盖语言和生命周期，外网/模型请求及page errors为零。跨产品通知本地化映射未完全验证；私有观测点和证据边界见[库存](../docs/legacy-compatibility.zh-CN.md) `DSH-ACCOUNT-SLOT-001`。
 
 `live-config.spec.ts` 观测真实Loader引用/fiber、auth/store/锁/监听器和SSE/WebSocket连续性，执行true→false→true→false及重启。`account-login.spec.ts` 以普通sessionHours变更执行真实配置HMR，检查独立Settings排队和真正嵌套拒绝；源码HMR故障先在导入失败时保留原实例，再于替换实例初始化后抛错，核验清理/回滚、锁nonce、mux关闭及恢复保存。canonical file URL、显式watch root及被动公开日志不替代原生HMR服务。
 
-十个完整目标的 `startup-compatibility.spec.ts` 都只破坏安装插件副本：不兼容engines触发Loader skip且不导入；自身准入范围故障触发导入后拒绝。profile独立禁用原生webserver，进程自然非零退出，TCP/HTTP/readiness/WebSocket均拒绝，上游包身份/依赖图/候选字节不改。 九组相邻往返核对原密码会话与设置。`0.2.2-rc.5` 和 `0.3.0-rc.1` 双向显式刷新，验证 Connection 切换时的委派会话。Token 对切前驱时使用原生提示，provider 对双向使用原生提示。`0.2.1-rc.5` 无前驱和 LiveShare 用例。精确组合见[跨版本验证](../docs/development.zh-CN.md#跨版本验证)。
+十二个完整目标的 `startup-compatibility.spec.ts` 都只破坏安装插件副本：不兼容engines触发Loader skip且不导入；自身准入范围故障触发导入后拒绝。profile独立禁用原生webserver，进程自然非零退出，TCP/HTTP/readiness/WebSocket均拒绝，上游包身份/依赖图/候选字节不改。 十一组相邻往返核对原密码会话与设置。`0.2.2-rc.5` 和 `0.3.0-rc.1` 双向显式刷新，验证 Connection 切换时的委派会话。Token 对切前驱时使用原生提示，provider 对双向使用原生提示。`0.2.1-rc.5` 无前驱和 LiveShare 用例。精确组合见[跨版本验证](../docs/development.zh-CN.md#跨版本验证)。
 
 `0.4.0-alpha.1` 的 `tests/browser/startup-compatibility.spec.ts` 以四个独立用例验证原生 `.credentials.yaml` 的格式错误、不支持的版本、权限过宽及路径激活失败。真实 Loader 须诊断必需的 credentials 服务，启动期间拒绝受保护业务，自然退出后不监听。恢复原生文件后复用旧插件会话并核对重新登录。既有插件 Loader 拒绝和 `auth-state.json` 损坏用例保留。
 
-在 `0.2.1-rc.5` 和 `0.2.2-rc.1` 验证三域旧表单，在 `0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 验证独立计费，在 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 验证搜索提供方自动选择、清除覆盖和重启。覆盖拒绝保存、凭据替换与移除、持久化、匿名与撤销拒绝。十版均通过本地替身核对全局、会话、侧栏 More 及原生模型控件，模型、Search、Fetch 和外网请求计数为零。
+在 `0.2.1-rc.5` 和 `0.2.2-rc.1` 验证三域旧表单，在 `0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 验证独立计费，在 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 验证搜索提供方自动选择、清除覆盖和重启。覆盖拒绝保存、凭据替换与移除、持久化、匿名与撤销拒绝。十二版均通过本地替身核对全局、会话、侧栏 More 及原生模型控件，模型、Search、Fetch 和外网请求计数为零。
 
-在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 实测原生 viewer/index/carrier、资源、fallback ETag 及 HTTPS 与代理 Mux 的到期和撤销。传输由原生 Gateway 与 ws 负责。这些精确版本核对原生盾牌的生命周期。`0.2.1-rc.5` 使用宿主默认图标。访客客户端仅获得访客能力。
+在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 实测原生 viewer/index/carrier、资源、fallback ETag 及 HTTPS 与代理 Mux 的到期和撤销。传输由原生 Gateway 与 ws 负责。这些精确版本核对原生盾牌的生命周期。`0.2.1-rc.5` 使用宿主默认图标。访客客户端仅获得访客能力。
 
 候选以 `remote-delegation.spec.ts` 验证完整目标的登录路径。已发布版本的原型证据保留在各自发布记录。
 
-在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`，`account-login.spec.ts` 验证公开账号入口权限、已保存偏好、HMR、本地 PKCE、手动回填和原生通知显示与关闭。`remote-delegation.spec.ts` 使用已安装的候选验证原生扫码、配对、Hub 登记、指定设备退出及会话撤销。
+在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`，`account-login.spec.ts` 验证公开账号入口权限、已保存偏好、HMR、本地 PKCE、手动回填和原生通知显示与关闭。`remote-delegation.spec.ts` 使用已安装的候选验证原生扫码、配对、Hub 登记、指定设备退出及会话撤销。
 
 扫码与配对在六个候选 provider 宿主上各自登记独立 TAP 用例，各自初始化独立 profile 并使用独立浏览器。验收器对任一用例漏注册均拒绝。
 
@@ -59,6 +59,6 @@ ordinary 与 full 均执行十二版 CLI、完整 browser 和 smoke，共 36 键
 
 历史维护退役专项见 `0.3.6` 发布记录。
 
-每个producer记录源码/归档身份；消费者sidecar保留旧report schema，将原始JSON/TAP/日志关联真实CLI、lock、八包SDK链及私有copy receipt。索引按套件要求primary、独立smoke、精确前版及两个private-account runtime；遗漏receipt和引用、摘要/报告不符、混producer、partial均失败。完整套件必注册名还拒绝缺失账号/通知/Search/Origin/viewer/资源/mux/HMR/图标真实用例，逐版显式空文件例外不计作实际用例。CI严格检查成功/预期skip，包外上传原始证据和producer索引；最终发布消费同一归档，循环禁止build/pack。
+每个producer记录源码/归档身份；消费者sidecar保留旧report schema，将原始JSON/TAP/日志关联真实CLI、lock、SDK 链（八个 Core 包及 Base、Account，provider 宿主包含 Hub）及私有copy receipt。索引按套件要求primary、独立smoke、精确前版及两个private-account runtime；遗漏receipt和引用、摘要/报告不符、混producer、partial均失败。完整套件必注册名还拒绝缺失账号/通知/Search/Origin/viewer/资源/mux/HMR/图标真实用例，逐版显式空文件例外不计作实际用例。CI严格检查成功/预期skip，包外上传原始证据和producer索引；最终发布消费同一归档，循环禁止build/pack。
 
 测试边界为 Linux、Node.js `24.22.3`、Chromium、原生回环IPv4/IPv6 HTTP/HTTPS及既有Node转发。其他平台/浏览器/Node大版本、真实非回环IPv6网卡、Nginx/Traefik二进制、真实外部授权、付费provider及跨产品通知本地化未验证。完整备份、独立profile及匹配宿主/插件/配置/完整数据的回退见[部署指南](../docs/deployment.zh-CN.md)。
