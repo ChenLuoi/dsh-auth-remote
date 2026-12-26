@@ -55,6 +55,8 @@ LiveShare 是默认关闭的可选插件。本地 business Origin 夹具使用�
 
 ordinary 与 full 均执行十二版 CLI、完整 browser 和 smoke，共 36 键。安装兼容和历史退役宿主无逐版测试。
 
+独立插件升级工具接受 `--from-archive`、`--archive` 和 `--sha256`。每条路径从全新 profile 上的 `0.5.1` 官方包与 DSH `0.3.0-rc.4` 开始，再通过目标 DSH 的原生 `dsh plugin add` 安装冻结的 `0.5.2`。目标依次是 `0.3.0-rc.4`、`0.3.0-rc.5` 和 `0.4.0-alpha.1`。工具核验候选 producer，独立报告写入 `.cache/plugin-upgrade/`。
+
 历史维护退役专项见 `0.3.6` 发布记录。
 
 每个producer记录源码/归档身份；消费者sidecar保留旧report schema，将原始JSON/TAP/日志关联真实CLI、lock、八包SDK链及私有copy receipt。索引按套件要求primary、独立smoke、精确前版及两个private-account runtime；遗漏receipt和引用、摘要/报告不符、混producer、partial均失败。完整套件必注册名还拒绝缺失账号/通知/Search/Origin/viewer/资源/mux/HMR/图标真实用例，逐版显式空文件例外不计作实际用例。CI严格检查成功/预期skip，包外上传原始证据和producer索引；最终发布消费同一归档，循环禁止build/pack。

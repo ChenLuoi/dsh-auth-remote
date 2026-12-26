@@ -55,6 +55,8 @@ The required `0.4.0-alpha.1` upload case sends files and images through the inst
 
 Ordinary and full each require ten complete CLI, browser and smoke targets for 30 keys. Installation-tier and historically retired hosts receive zero candidate per-version runs.
 
+The plugin upgrade runner accepts `--from-archive`, `--archive` and `--sha256`. It starts each path with the official plugin `0.5.1` on DSH `0.3.0-rc.4` in a fresh profile, then installs the frozen `0.5.2` using the native `dsh plugin add` command on `0.3.0-rc.4`, `0.3.0-rc.5` or `0.4.0-alpha.1`. Use the documented CLI against the candidate producer and read its separate report under `.cache/plugin-upgrade/`.
+
 Historical maintenance retirement acceptance belongs to the `0.3.6` release record.
 
 Every producer records source/archive identity. Consumer evidence sidecars preserve the old report schemas and link raw JSON/TAP/logs to actual CLI, lock, eight-package SDK chain and private-copy receipts. The index requires primary, independent smoke, exact previous-host and both private-account runtimes where applicable; omitted receipts/references, hashes, reports, mixed producers and partial suites fail. Full required-name checks also reject missing real account/notification/Search/Origin/viewer/resource/mux/HMR/icon cases; explicit per-version empty-file exceptions never count as real cases. CI checks strict success of validate, cli-smoke and browser and uploads original evidence plus a producer index outside npm. Final release verification is one archive with no build/pack inside consumption.
