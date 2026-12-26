@@ -33,6 +33,8 @@ runtime采用pnpm copy安装，HMR/故障编辑前核对普通文件nlink=1。`i
 
 十个完整目标的 `startup-compatibility.spec.ts` 都只破坏安装插件副本：不兼容engines触发Loader skip且不导入；自身准入范围故障触发导入后拒绝。profile独立禁用原生webserver，进程自然非零退出，TCP/HTTP/readiness/WebSocket均拒绝，上游包身份/依赖图/候选字节不改。 九组相邻往返核对原密码会话与设置。`0.2.2-rc.5` 和 `0.3.0-rc.1` 双向显式刷新，验证 Connection 切换时的委派会话。Token 对切前驱时使用原生提示，provider 对双向使用原生提示。`0.2.1-rc.5` 无前驱和 LiveShare 用例。精确组合见[跨版本验证](../docs/development.zh-CN.md#跨版本验证)。
 
+`0.4.0-alpha.1` 的 `tests/browser/startup-compatibility.spec.ts` 以四个独立用例验证原生 `.credentials.yaml` 的格式错误、不支持的版本、权限过宽及路径激活失败。真实 Loader 须诊断必需的 credentials 服务，启动期间拒绝受保护业务，自然退出后不监听。恢复原生文件后复用旧插件会话并核对重新登录。既有插件 Loader 拒绝和 `auth-state.json` 损坏用例保留。
+
 在 `0.2.1-rc.5` 和 `0.2.2-rc.1` 验证三域旧表单，在 `0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 验证独立计费，在 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 验证搜索提供方自动选择、清除覆盖和重启。覆盖拒绝保存、凭据替换与移除、持久化、匿名与撤销拒绝。十版均通过本地替身核对全局、会话、侧栏 More 及原生模型控件，模型、Search、Fetch 和外网请求计数为零。
 
 在 `0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 实测原生 viewer/index/carrier、资源、fallback ETag 及 HTTPS 与代理 Mux 的到期和撤销。传输由原生 Gateway 与 ws 负责。这些精确版本核对原生盾牌的生命周期。`0.2.1-rc.5` 使用宿主默认图标。访客客户端仅获得访客能力。

@@ -1,17 +1,30 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { appendFile, copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import {
+  appendFile,
+  chmod,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
+import { expect } from '@playwright/test'
 import { checkDshVersion, dshVersion, isolatedDshEnv } from '../../scripts/runtime.mjs'
+import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { archive, dsh } from '../helpers/runtime.js'
-import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
+import { packedAdmin, packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { assertNoListener } from '../helpers/host-refusal.mjs'
-import { nativeHttp } from '../helpers/native-http.js'
+import { nativeHttp, nativeRpc } from '../helpers/native-http.js'
 
 const port = 13130
 
@@ -101,6 +114,167 @@ for (const fault of ['loader-requirement', 'runtime-admission'] as const)
       await f.cleanup()
     }
   })
+
+if (dshVersion === '0.4.0-alpha.1') {
+  const validCredentials = 'version: 1\nrefs: {}\n'
+  const faults = [
+    {
+      name: 'malformed YAML',
+      text: 'version: 1\nrefs: [\n',
+      mode: 0o600,
+      diagnostic: /invalid document/u,
+    },
+    {
+      name: 'unsupported document version',
+      text: 'version: 99\nrefs: {}\n',
+      mode: 0o600,
+      diagnostic: /declares version 99; this build reads version 1/u,
+    },
+    {
+      name: 'non-private file permissions',
+      mode: 0o644,
+      diagnostic: /readable beyond its owner \(mode 644\)/u,
+    },
+    { name: 'credential path activation failure', text: null, mode: 0o700, diagnostic: /EISDIR/u },
+  ]
+  for (const fault of faults)
+    test(
+      `native credentials fail closed and recover after ${fault.name}`,
+      { timeout: 60_000 },
+      async () => {
+        const port = await vacantPort()
+        const target = `http://127.0.0.1:${port}`
+        const f = await packedProfile({ requireTotp: false })
+        const args = ['web', '--no-open', '--port', String(port)]
+        const credentials = join(f.home, '.credentials.yaml')
+        const state = join(f.profile, 'auth-remote/auth-state.json')
+        const password = 'isolated credentials recovery password'
+        let command: ReturnType<typeof packedCommand> | undefined
+        const start = async () => {
+          const active = packedCommand(f.home, args, f.cwd)
+          command = active
+          await expect
+            .poll(
+              async () => {
+                if (active.child.exitCode !== null) throw new Error(active.output().stderr)
+                return nativeHttp(target, '/auth-remote/ready').then(
+                  ({ status, body }) => status === 200 && JSON.parse(body).ready === true,
+                  () => false,
+                )
+              },
+              { timeout: 15_000 },
+            )
+            .toBe(true)
+          return active
+        }
+        const login = async () => {
+          const response = await nativeHttp(target, '/auth-remote/login', {
+            method: 'POST',
+            body: JSON.stringify({ username: 'owner', password }),
+          })
+          assert.equal(response.status, 200)
+          const cookies = response.headers['set-cookie']
+          assert.equal(cookies?.length, 1)
+          const cookie = cookies![0]!.split(';', 1)[0]!
+          assert(cookie.startsWith(`${AUTH_COOKIE}=`))
+          return cookie
+        }
+        const business = (cookie?: string) => nativeRpc(target, 'settings/describe', {}, { cookie })
+        const assertBusiness = async (cookie: string) => {
+          const response = await business(cookie)
+          assert.equal(response.status, 200)
+          assert.equal(JSON.parse(response.body).result.ok, true)
+        }
+        try {
+          await writeFile(credentials, validCredentials, { mode: 0o600 })
+          await packedAdmin(f.home, 'init', [
+            ['Username: ', 'owner'],
+            ['Password: ', password],
+            ['Enter password again: ', password],
+          ])
+          const baseline = await start()
+          const existing = await login()
+          await assertBusiness(existing)
+          await baseline.stop()
+          await assertNoListener(port)
+          const saved = await readFile(state)
+          const savedCredentials = await readFile(credentials)
+
+          if (fault.text === null) {
+            await rm(credentials)
+            await mkdir(credentials, { mode: fault.mode })
+          } else {
+            if (fault.text !== undefined) await writeFile(credentials, fault.text)
+            await chmod(credentials, fault.mode)
+          }
+          assert.equal((await stat(credentials)).mode & 0o777, fault.mode)
+          const failed = packedCommand(f.home, args, f.cwd)
+          command = failed
+          const deadline = Date.now() + 15_000
+          do {
+            for (const cookie of [undefined, existing]) {
+              const status = await business(cookie).then(
+                ({ status }) => status,
+                (error: NodeJS.ErrnoException) => {
+                  assert(['ECONNREFUSED', 'ECONNRESET'].includes(error.code ?? ''), error.message)
+                  return null
+                },
+              )
+              assert(
+                status === null || status >= 400,
+                'native business responded during credentials failure',
+              )
+            }
+            await delay(40)
+          } while (
+            failed.child.exitCode === null &&
+            failed.child.signalCode === null &&
+            Date.now() < deadline
+          )
+          assert(
+            failed.child.exitCode !== null && failed.child.exitCode !== 0,
+            'the Loader must exit on native credentials failure',
+          )
+          const result = await failed.done
+          assert.match(result.stderr, /credentials \(required\)/u)
+          assert.match(result.stderr, /@deepseek-ai\/dsh-credentials-local/u)
+          assert.match(result.stderr, fault.diagnostic)
+          assert(
+            !/[?&]token=|public access at/u.test(result.stdout + result.stderr),
+            'failed startup announced native access',
+          )
+          await assertNoListener(port)
+          assert(
+            (await readFile(state)).equals(saved),
+            'native credential failure rewrote plugin authentication',
+          )
+
+          if (fault.text === null) await rm(credentials, { recursive: true })
+          await writeFile(credentials, savedCredentials, { mode: 0o600 })
+          await chmod(credentials, 0o600)
+          const restarted = await start()
+          await assertBusiness(existing)
+          assert.equal((await business()).status, 401)
+          await assertBusiness(await login())
+          assert(
+            (await readFile(credentials)).equals(savedCredentials),
+            'restored native credentials changed',
+          )
+          assert.equal((await stat(credentials)).mode & 0o777, 0o600)
+          assert(
+            !/[?&]token=/u.test(restarted.output().combined),
+            'recovered startup announced a native token',
+          )
+        } finally {
+          try {
+            await command?.stop()
+          } finally {
+            await f.cleanup()
+          }
+        }
+      },
+    )
+}
 
 function get(
   path: string,

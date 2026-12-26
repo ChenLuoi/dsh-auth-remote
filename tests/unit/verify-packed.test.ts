@@ -402,6 +402,13 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       ),
       version === '0.4.0-alpha.1',
     )
+    for (const title of [
+      'native credentials fail closed and recover after malformed YAML',
+      'native credentials fail closed and recover after unsupported document version',
+      'native credentials fail closed and recover after non-private file permissions',
+      'native credentials fail closed and recover after credential path activation failure',
+    ])
+      assert.equal(names.includes(title), version === '0.4.0-alpha.1', title)
     assert.equal(
       names.includes(
         'legacy remote login keeps password access and hides native device authorization',

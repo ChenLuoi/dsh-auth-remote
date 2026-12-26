@@ -192,6 +192,10 @@ export function requiredBrowserTestNames(version) {
   if (version === '0.4.0-alpha.1')
     names.push(
       'liveshare: native viewer uploads files and images through session-scoped relay chunks',
+      'native credentials fail closed and recover after malformed YAML',
+      'native credentials fail closed and recover after unsupported document version',
+      'native credentials fail closed and recover after non-private file permissions',
+      'native credentials fail closed and recover after credential path activation failure',
     )
   if (nativeDelegation)
     names.push('public account sign-in uses the accepted preference and native permission lifetime')
