@@ -30,6 +30,15 @@ dsh plugin --profile web exec dsh-auth-remote init
 
 Open the printed root `http://127.0.0.1:13090/`. Anonymous navigation redirects to sign-in; anonymous business APIs are denied. The bundle suppresses native token URLs and automatic browser opening. Keep development and test homes separate from this account profile.
 
+For the `0.5.2` rehearsal on `0.4.0-alpha.1`, install the verified candidate archive in an isolated DSH_HOME. Run the readiness and initialization commands above with the same DSH_HOME and host.
+
+```sh
+export DSH_HOME="$(mktemp -d)"
+dsh --version
+dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.2.tgz
+dsh web --no-open --port 13090
+```
+
 ## Complete public-entry configuration
 
 For an HTTPS proxy entry, merge the following rows into `~/.dsh/profiles/web/cordis.patch.yml`, keeping unrelated model and plugin rows. The reusable [profile example](../examples/web-profile-auth-remote.patch.yml) has the same configuration:

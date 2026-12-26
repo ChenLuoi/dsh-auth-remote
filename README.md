@@ -42,7 +42,7 @@ To try the local candidate on DSH `0.4.0-alpha.1`, verify the candidate archive 
 ```sh
 export DSH_HOME="$(mktemp -d)"
 /path/to/exact/dsh --version
-/path/to/exact/dsh plugin --profile web add /absolute/path/to/locally-verified-candidate.tgz
+/path/to/exact/dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.2.tgz
 ```
 
 ## Initialize the account

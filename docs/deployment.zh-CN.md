@@ -30,6 +30,15 @@ dsh plugin --profile web exec dsh-auth-remote init
 
 打开打印的 `http://127.0.0.1:13090/` 根地址。匿名导航跳转登录页，匿名业务 API 被拒绝。bundle 关闭原生 token URL 输出和自动打开浏览器；开发、测试 home 与账号 profile 分开。
 
+使用 `0.4.0-alpha.1` 演练 `0.5.2` 时，在独立 DSH_HOME 内安装已校验的候选归档。使用相同的 DSH_HOME 和宿主执行上述 readiness 与初始化命令。
+
+```sh
+export DSH_HOME="$(mktemp -d)"
+dsh --version
+dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.2.tgz
+dsh web --no-open --port 13090
+```
+
 ## 公开入口完整配置
 
 HTTPS 代理入口可把以下条目合并到 `~/.dsh/profiles/web/cordis.patch.yml`，保留无关模型和插件条目。可复用的 [profile 示例](../examples/web-profile-auth-remote.patch.yml)使用相同配置：

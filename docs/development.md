@@ -16,7 +16,7 @@ pnpm pack:local
 pnpm smoke
 ```
 
-`pnpm check` runs type checking, formatting, build, package/deployment/document checks, then unit, integration, CLI, and browser tests. `pnpm pack:local` writes `artifacts/dsh-auth-remote-0.5.1.tgz` after static checks; it does not publish. `pnpm smoke` first runs `pack:local` again to prepare a new candidate, then installs it into an isolated DSH home, briefly starts the pinned runtime, checks readiness, anonymous redirection/denial and online CLI status, then stops it. It does not consume a previously frozen digest; use `verify:packed --suite smoke` for that.
+`pnpm check` runs type checking, formatting, build, package/deployment/document checks, then unit, integration, CLI, and browser tests. `pnpm pack:local` writes `artifacts/dsh-auth-remote-0.5.2.tgz` after static checks; it does not publish. `pnpm smoke` first runs `pack:local` again to prepare a new candidate, then installs it into an isolated DSH home, briefly starts the pinned runtime, checks readiness, anonymous redirection/denial and online CLI status, then stops it. It does not consume a previously frozen digest; use `verify:packed --suite smoke` for that.
 
 ## Use the isolated development profile
 
@@ -110,7 +110,7 @@ On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-
 `pnpm verify:packed` consumes an existing tgz without building or packing. Record the archive with `node scripts/packed-artifact.mjs record` first, then pass the archive, that digest, an exact declared DSH release and one or more suites:
 
 ```sh
-archive="artifacts/dsh-auth-remote-0.5.1.tgz"
+archive="artifacts/dsh-auth-remote-0.5.2.tgz"
 digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 pnpm verify:packed --archive "$archive" --sha256 "$digest" --dsh-version 0.2.2-rc.5 --suite cli --suite browser --suite smoke
 ```

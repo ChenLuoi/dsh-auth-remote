@@ -6,8 +6,12 @@ This file records user-visible changes to the released package. Version numbers 
 
 ## Unreleased
 
+## 0.5.2 - 2026-12-26
+
 - Restore native QR redemption on DSH `0.4.0-alpha.1` by establishing the protected exchange context before the native handler.
-- Connect the official browser directory picker to the workspace editor in DSH `0.4.0-alpha.1`.
+- Connect the official browser directory picker to the workspace editor, the fourth native directory flow in DSH `0.4.0-alpha.1`.
+- Add DSH `0.3.0-rc.5` and `0.4.0-alpha.1` for twelve exact CLI, Chromium and smoke targets. Keep nine installation-compatible hosts and use upstream Alpha for development and planned migration.
+- Back up the full DSH home before the first Alpha start. Workspace and schedule storage move to v3, and Session logs can contain `environment/change`. Rollback requires the previous host, plugin, configuration and matching backup.
 
 ## 0.5.1 - 2026-12-22
 
