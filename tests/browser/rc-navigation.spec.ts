@@ -22,7 +22,7 @@ import {
 import { startForwarder, type Forwarder } from '../helpers/proxy.js'
 import {
   clickThroughDshPrompts,
-  completeApiKeyPrompt,
+  completeDshOnboarding,
   directoryPickerDialog,
   launchBrowser,
   openDshSettings,
@@ -628,11 +628,7 @@ if (
           await page.evaluate(() => (window as any).__DSH_BOOT__?.release?.version),
           dshVersion,
         )
-        const notice = page.getByRole('dialog', { name: /^(?:内测声明|预览版说明)$/u })
-        await notice.waitFor()
-        await notice.getByRole('button', { name: '继续', exact: true }).click()
-        await notice.waitFor({ state: 'hidden' })
-        assert.equal(await completeApiKeyPrompt(page, 5000), true)
+        assert.equal(await completeDshOnboarding(page), true)
 
         await openDshSettings(page)
         const settings = page.getByRole('dialog', { name: '设置', exact: true })

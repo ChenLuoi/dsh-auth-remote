@@ -19,7 +19,7 @@ import { totpCode } from '../../src/auth/totp.js'
 import {
   archive,
   clickThroughDshPrompts,
-  completeApiKeyPrompt,
+  completeDshOnboarding,
   directoryPickerDialog,
   dsh,
   launchBrowser,
@@ -1785,12 +1785,7 @@ test('official plugin settings persist through the guarded remote browser', asyn
     await f.page.getByRole('button', { name: '继续' }).click()
     await f.page.getByRole('button', { name: '跳过，进入 DSH' }).click()
     await f.page.waitForSelector('[class*="frame"]')
-    const notice = f.page.getByRole('dialog', { name: /^(?:内测声明|预览版说明)$/u })
-    await notice.waitFor()
-    await notice.getByRole('button', { name: '继续' }).click()
-    await notice.waitFor({ state: 'hidden' })
-    await completeApiKeyPrompt(f.page, 5000)
-    await f.page.waitForSelector('[class*="frame"]')
+    await completeDshOnboarding(f.page)
     await clickThroughDshPrompts(f.page, f.page.getByRole('button', { name: '选择工作区' }))
     const directory = directoryPickerDialog(f.page)
     const addWorkspace = f.page.getByText('添加工作区…', { exact: true })

@@ -23,6 +23,8 @@ pnpm check
 
 runtime采用pnpm copy安装，HMR/故障编辑前核对普通文件nlink=1。`isolatedDshEnv` 仅允许指定Host环境变量，移除真实凭据/端点；浏览器移除环境代理。首次输入测试key前将原生模型baseURL指向本地替身，不预置key、不关闭onboarding。UI用例模型调用为零；代理聊天只允许预期本地聊天/标题POST，fixture关闭时校验意外请求。[TLS夹具指南](fixtures/tls/README.md)说明专用证书、SAN、信任和浏览器pin；私钥/profile/task/截图/证据不入npm。真实IPv4/IPv6 HTTP/HTTPS及Node转发不可用就失败，不静默跳过。
 
+provider 宿主的原生引导等待预览确认与凭据保存的响应，然后进入下一个界面。失败诊断记录端点、HTTP 状态及可见步骤。代理用例分别核对实际聊天、标题请求，并在本地模型响应后检查生成的标题。
+
 `integration/account-login.test.ts` 使用锁定的真实 `@deepseek-ai/dsh-deepseek-account@0.4.0-alpha.1` 和本地Platform，检查PKCE/redirect相等、state/URL/会话归属、一次回调、取消/到期/重试。浏览器使用逐版真实安装provider；观测明确选择旧platform包或合并account包，仅在不存在effectiveConfig访问器的旧宿主回退config，旧宿主保持自己的实际SDK链。
 
 十个完整目标要求手动登录和设置：说明优先、失败loopback导航后粘贴确认、弹窗阻止、初始/延迟偏好读取、镜像失败/暂缺、已接纳设置及进行中授权。检查八语实际访问集合、明暗/窄屏、安全概览/弹窗、键盘/焦点、TOTP/备用码复制和退出/撤销后偏好，截图遮蔽秘密。原生语言目录不改；旧locale缓存继续忽略/保留，已发布0.2.0技术拒绝夹具保留历史中文CLI契约。

@@ -25,3 +25,14 @@ test('UI model fixture exposes only a local native patch and fails on unexpected
   ])
     assert(!Object.hasOwn(env, key))
 })
+
+test('local model responder still records each request method and path', async () => {
+  const model = await localModelEndpoint((_request, response) => response.writeHead(204).end())
+  try {
+    const response = await fetch(model.baseURL + '/v1/messages', { method: 'POST', body: '{}' })
+    assert.equal(response.status, 204)
+    assert.deepEqual(model.requests, [{ method: 'POST', path: '/anthropic/v1/messages' }])
+  } finally {
+    await model.close()
+  }
+})
