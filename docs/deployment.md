@@ -2,7 +2,7 @@
 
 [简体中文](deployment.zh-CN.md)
 
-Development and the planned `0.5.2` migration use DSH `0.4.0-alpha.1`. The currently published migration pair is DSH `0.3.0-rc.4` with plugin `0.5.1`. See the [verified release](support-history.md#publication-0.5.1) and rehearse upgrades with an isolated profile. See [README](../README.md#dsh-compatibility) for exact targets and the [support policy](support-policy.md) for maintenance.
+Development and migration use DSH `0.4.0-alpha.1` with the published plugin `0.5.2`. See the [verified release](support-history.md#publication-0.5.2) and rehearse upgrades with an isolated profile. See [README](../README.md#dsh-compatibility) for exact targets and the [support policy](support-policy.md) for maintenance.
 
 Production acceptance is bounded to Linux with `/proc`, Node.js 24 and Playwright Chromium. DSH `0.2.2-rc.2` and `0.2.2-rc.5` require Node `>=24.9.0`; the plugin engine stays `>=24`. The DSH recommendation refers to the exact upstream prerelease. Native IPv4/IPv6 HTTP/HTTPS and the existing Node forwarding topologies are covered by the prescribed local tests. A real non-loopback IPv6 interface, other platforms/browsers, real Nginx/Traefik, official-account authorization and production Relay/OAuth are unverified; local protocol stand-ins do not establish real-service behavior.
 
@@ -12,11 +12,11 @@ Upstream DSH `0.2.2-rc.5` defaults web Search to Automatic. Official DeepSeek an
 
 ## Minimal installation
 
-After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the following commands to install plugin `0.5.1`. For an offline installation, substitute the absolute path to your verified `0.5.1` archive.
+After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the following commands to install plugin `0.5.2`. For an offline installation, substitute the absolute path to your verified `0.5.2` archive.
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.5.1
+dsh plugin --profile web add dsh-auth-remote@0.5.2
 dsh plugin --profile web list
 dsh web --no-open --port 13090
 ```
@@ -30,7 +30,7 @@ dsh plugin --profile web exec dsh-auth-remote init
 
 Open the printed root `http://127.0.0.1:13090/`. Anonymous navigation redirects to sign-in; anonymous business APIs are denied. The bundle suppresses native token URLs and automatic browser opening. Keep development and test homes separate from this account profile.
 
-For the `0.5.2` rehearsal on `0.4.0-alpha.1`, install the verified candidate archive in an isolated DSH_HOME. Run the readiness and initialization commands above with the same DSH_HOME and host.
+For the `0.5.2` rehearsal on `0.4.0-alpha.1`, install the verified release archive in an isolated DSH_HOME. Run the readiness and initialization commands above with the same DSH_HOME and host.
 
 ```sh
 export DSH_HOME="$(mktemp -d)"

@@ -7,16 +7,16 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 ## Requirements
 
 - Linux with `/proc` and Node.js 24. DSH `0.2.2-rc.5` requires Node.js `>=24.9.0`.
-- DSH `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` require Node.js `^24.22.3 || >=26.13.1`. The candidate verification matrix uses `24.22.3`.
+- DSH `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` require Node.js `^24.22.3 || >=26.13.1`. The release verification matrix uses `24.22.3`.
 - A supported DSH release and a `web` profile. One account and its sessions belong to that profile.
 
 ## DSH compatibility
 
 Published `0.5.1` passed complete verification on ten exact DSH versions. The published `0.5.1` migration recommendation is `0.3.0-rc.4`. The `0.5.1`, `0.5.0` and `0.4.1` plugin archives have independent acceptance records; see the [`0.5.1` publication record](docs/support-history.md#publication-0.5.1). Installation compatibility starts at `0.2.1-rc.1`.
 
-The `0.5.2` candidate has twelve complete targets. It adds `0.3.0-rc.5` and the preferred development and planned migration host, upstream prerelease `0.4.0-alpha.1`. The table shows the candidate matrix. Select a public installation from its own publication record.
+Published `0.5.2` passed complete verification on twelve exact hosts. Development and migration use the verified upstream prerelease `0.4.0-alpha.1`. See the [release acceptance record](docs/support-history.md#publication-0.5.2).
 
-| Candidate exact DSH                                                                   | Support tier                                     | Maintenance plan                     |
+| Exact DSH for `0.5.2`                                                                 | Support tier                                     | Maintenance plan                     |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
 | `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`    | Complete verification, password and Token bridge | Retirement announcement pending      |
 | `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1` | Complete verification, Connection provider       | Normal support targets               |
@@ -27,17 +27,17 @@ The installation tier retains technical admission and the required adapters with
 
 ## Install
 
-Use a supported DSH host to install plugin `0.5.1`.
+Install the published plugin `0.5.2` on a supported host. Use DSH `0.4.0-alpha.1` for the recommended pairing.
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.5.1
+dsh plugin --profile web add dsh-auth-remote@0.5.2
 dsh plugin --profile web list
 ```
 
 For the published npm release, use a host listed in its publication record. Published `0.3.6` remains available for its eight declared hosts. For an offline installation, substitute the absolute path to the verified release archive. Published `0.3.5` remains available for its historical ten hosts, including the three retired Alphas. Use the same data directory and profile for installation, initialization, and the running service. These commands use DSH's default `~/.dsh` directory and the `web` profile. First rehearse upgrades in an independent profile, following the [backup and rollback procedure](docs/deployment.md#backup-recovery-and-changes).
 
-To try the local candidate on DSH `0.4.0-alpha.1`, verify the candidate archive against its recorded SHA-256 and install it with the exact DSH binary in a fresh `DSH_HOME`. Keep `DSH_HOME` and the binary consistent for the commands that follow. Build and verify the archive in a separate checkout using the [local procedure](docs/releasing.md#local-candidate-verification).
+To rehearse on DSH `0.4.0-alpha.1`, check the public archive against the SHA-256 in the [release record](docs/support-history.md#publication-0.5.2) and install it in a fresh DSH_HOME. Use the same DSH_HOME and binary for the following commands.
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
@@ -90,11 +90,11 @@ Mutating commands require interactive confirmation. If a submitted command loses
 
 Browser text supports English, Chinese, Japanese, Spanish, French, German, Russian, and Brazilian Portuguese. The embedded page follows DSH's language setting. The standalone login page uses the remembered DSH preference, then the browser language, then English; it has no language selector. CLI output is English.
 
-Among the `0.5.1` verification targets, DSH `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` show the native shield. DSH `0.2.1-rc.5` uses its default icon. The workspace directory chooser opens in the browser for all ten `0.5.1` verification targets.
+Among the `0.5.2` verification targets, DSH `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` show the native shield. DSH `0.2.1-rc.5` uses its default icon. The workspace directory chooser opens in the browser for all twelve `0.5.2` verification targets.
 
 ## Authorize another browser
 
-Published `0.5.1` provides this flow on DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4`. The candidate also covers `0.3.0-rc.5` and `0.4.0-alpha.1`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
+Published `0.5.2` provides this flow on DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
 
 1. To invite a device, A generates a QR code in **Settings → Remote Connection**. Keep one valid QR at a time. Cancel or replace it there. B opens the scanned invitation and enters the workspace directly. The QR expires after two minutes by default. Use a reachable non-loopback entry for QR invitations.
 2. To request access, B chooses **Use a pairing code** in the upper-right corner of the sign-in card. The request starts automatically. A checks the displayed code and request source in **Settings → Remote Connection**, then approves or rejects the individual request. The request expires after five minutes by default. The pairing view supports requesting a fresh code, cancellation and recovery after an uncertain response.

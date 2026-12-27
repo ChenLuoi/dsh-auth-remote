@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-The local candidate’s complete targets are `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`. Development and planned migration use upstream Alpha `0.4.0-alpha.1`. The [published `0.4.1` record](../docs/support-history.md#publication-0.4.1) keeps its own thirteen-host acceptance.
+The complete `0.5.2` targets are `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`. Development and migration use upstream Alpha `0.4.0-alpha.1`. The [published `0.4.1` record](../docs/support-history.md#publication-0.4.1) keeps its own thirteen-host acceptance.
 
 Use Linux with `/proc`, Node.js `24.22.3`, pnpm 12.5.1 and Playwright Chromium:
 

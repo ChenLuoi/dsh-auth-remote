@@ -2,7 +2,7 @@
 
 [简体中文](development.zh-CN.md)
 
-The planned `0.5.2` candidate declares twelve exact hosts and uses upstream Alpha `0.4.0-alpha.1` for development and planned migration. The [`0.5.1` publication record](support-history.md#publication-0.5.1) retains the published ten-host evidence.
+Published `0.5.2` passed complete verification on twelve exact hosts. Development and migration use upstream Alpha `0.4.0-alpha.1`. See the [publication record](support-history.md#publication-0.5.2).
 
 Development and candidate verification use Linux with `/proc`, Node.js `24.22.3`, pnpm `12.5.1` and Playwright Chromium. Default host `0.4.0-alpha.1` requires Node `^24.22.3 || >=26.13.1`. The plugin engine stays `>=24`.
 
