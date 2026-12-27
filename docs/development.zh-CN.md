@@ -2,7 +2,7 @@
 
 [English](development.md)
 
-待发布 `0.5.2` 候选声明十二版精确目标，开发默认和计划迁移使用上游 Alpha `0.4.0-alpha.1`。已发布 `0.5.1` 的十版证据见[发布记录](support-history.zh-CN.md#publication-0.5.1)。
+已发布 `0.5.2` 在十二个精确宿主通过完整验收。开发和迁移使用上游 Alpha `0.4.0-alpha.1`。见[发布记录](support-history.zh-CN.md#publication-0.5.2)。
 
 开发与候选套件使用 Linux（需 `/proc`）、Node.js `24.22.3`、pnpm `12.5.1` 和 Playwright Chromium。默认宿主 `0.4.0-alpha.1` 要求 Node `^24.22.3 || >=26.13.1`，插件引擎维持 `>=24`。
 

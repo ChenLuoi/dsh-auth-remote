@@ -10,7 +10,7 @@
 
 打包前同步维护双语 README、支持规范、[DSH → 插件](support-history.zh-CN.md#by-dsh)和[插件 → DSH](support-history.zh-CN.md#by-plugin)历史及库存。保留历史行和锚点。新版本以发布 manifest 作为声明证据，标签验收和公开分发使用各自归档身份记录。
 
-已发布的 `0.5.1` 归档保持可用。以下本地流程用于准备 `0.5.2` 候选。
+已发布 `0.5.2` 的时间、签发归档及验收证据见[支持历史](support-history.zh-CN.md#publication-0.5.2)。此前发布的 `0.5.1` 归档仍可获取。
 
 ## 准备版本
 
