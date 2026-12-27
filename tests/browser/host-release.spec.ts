@@ -18,7 +18,7 @@ import { AuthService } from '../../src/auth/service.js'
 import { sessionHash } from '../../src/auth/sessions.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 import { AUTH_COOKIE, type MeResponse } from '../../src/shared/auth-contract.js'
-import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
+import { copyDshTargetFixture, packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { nativeHttp } from '../helpers/native-http.js'
 import { clickThroughDshPrompts, launchBrowser, openDshSettings } from '../helpers/runtime.js'
 
@@ -59,8 +59,7 @@ if (previousVersion)
       let server: ReturnType<typeof packedCommand> | undefined
       let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined
       try {
-        const observer = join(f.profile, 'live-config-observer.mjs')
-        await copyFile(new URL('../fixtures/live-config-observer.mjs', import.meta.url), observer)
+        const observer = await copyDshTargetFixture('live-config-observer.mjs', f.profile)
         const patch = join(f.profile, 'cordis.patch.yml')
         await writeFile(
           patch,

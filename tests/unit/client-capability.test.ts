@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { assertRemoteHostCapability, isAdministratorPage } from '../../src/client/adapters/dsh.js'
+import { installDirectoryPicker } from '../../src/client/adapters/directory-picker.js'
 import { installAuthenticatedHostCapability } from '../../src/adapters/dsh/browser-capability.js'
 import {
   ACCOUNT_LOGIN_CAPABILITY,
@@ -166,8 +167,12 @@ test('only the Factory-era owner with a browse backend receives the directory ad
     ['0.2.3-alpha.3', 'browse', 'owner', false],
     ['0.2.3-alpha.4', 'browse', 'owner', true],
     ['0.3.0-rc.4', 'browse', 'owner', true],
+    ['0.3.0-rc.5', 'browse', 'owner', true],
+    ['0.4.0-alpha.1', 'browse', 'owner', true],
     ['0.3.0-rc.4', 'native', 'owner', false],
     ['0.3.0-rc.4', 'browse', 'share-viewer', false],
+    ['0.4.0-alpha.1', 'native', 'owner', false],
+    ['0.4.0-alpha.1', 'browse', 'share-viewer', false],
   ] as const) {
     const ctx = new Context()
     try {
@@ -187,6 +192,59 @@ test('only the Factory-era owner with a browse backend receives the directory ad
     } finally {
       await ctx.fiber.dispose()
     }
+  }
+})
+
+test('workspace flows register once per native slot declaration and recreate after removal', () => {
+  const factory = 'directory.browser'
+  const editor = 'workspace.dialogs.directoryFlow'
+  const existing = [
+    'conversation.hero.workspace.directoryFlow',
+    'sidebar.workspaces.directoryFlow',
+    'workspace.picker.directoryFlow',
+  ]
+  const registrations = new Set<string>()
+  const injections = new Map<string, () => () => void>()
+  const disposeExisting: (() => void)[] = []
+  const slots = {
+    registerFactory: ({ name, scope }: { name: string; scope: string }) => {
+      assert.deepEqual({ name, scope }, { name: factory, scope: 'root' })
+      assert(!registrations.has(name))
+      registrations.add(name)
+    },
+    inject(name: string, register: () => () => void) {
+      assert(!injections.has(name))
+      injections.set(name, register)
+      if (existing.includes(name)) disposeExisting.push(register())
+    },
+    register({ name }: { name: string }) {
+      assert(!registrations.has(name))
+      registrations.add(name)
+      return () => assert(registrations.delete(name))
+    },
+  }
+  const ctx = { get: () => slots } as unknown as Context
+  try {
+    installDirectoryPicker(ctx)
+    Reflect.set(globalThis, DIRECTORY_PICKER_BACKEND, { kind: 'native' })
+    installDirectoryPicker(ctx)
+    assert.equal(injections.size, 0)
+    assert.equal(registrations.size, 0)
+
+    Reflect.set(globalThis, DIRECTORY_PICKER_BACKEND, { kind: 'browse' })
+    installDirectoryPicker(ctx)
+    assert.deepEqual([...injections.keys()], [...existing, editor])
+    assert.deepEqual([...registrations], [factory, ...existing])
+    const declareEditor = injections.get(editor)!
+    for (let reload = 0; reload < 2; reload++) {
+      const remove = declareEditor()
+      assert.deepEqual([...registrations], [factory, ...existing, editor])
+      remove()
+      assert.deepEqual([...registrations], [factory, ...existing])
+    }
+  } finally {
+    for (const dispose of disposeExisting) dispose()
+    Reflect.deleteProperty(globalThis, DIRECTORY_PICKER_BACKEND)
   }
 })
 

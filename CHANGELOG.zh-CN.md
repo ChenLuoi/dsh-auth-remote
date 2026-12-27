@@ -6,6 +6,13 @@
 
 ## 未发布
 
+## 0.5.2 - 2026-12-26
+
+- 修复 DSH `0.4.0-alpha.1` 的原生扫码兑换顺序，在原生处理器之前建立受保护的兑换上下文。
+- 将官方浏览器目录选择器接入 DSH `0.4.0-alpha.1` 的第四个目录选择入口（工作区编辑）。
+- 加入 DSH `0.3.0-rc.5` 和 `0.4.0-alpha.1`，使完整 CLI、Chromium 和 smoke 的精确目标增至十二个。保留九个安装兼容宿主，开发默认与计划迁移宿主采用上游 Alpha。
+- 首次启动 Alpha 前备份完整 DSH 数据。工作区和定时任务存储迁至 v3，会话日志可包含 `environment/change`。回退须恢复旧宿主、插件、配置和对应备份。
+
 ## 0.5.1 - 2026-12-22
 
 - 通过原生 WebServer origin 公布配置的 `publicUrl` origin，使反向代理后的 MCP OAuth 重定向 URI 使用公开 HTTPS 入口。在不绕过 DSH 会话检查的前提下，放行已注册 origin 上 `/mcp/oauth/callback/<64 位小写十六进制>` 且 `Sec-Fetch-Site` 为 `same-site` 或 `cross-site` 的文档导航；其他导航路径保持原有拒绝规则。

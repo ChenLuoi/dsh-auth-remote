@@ -2,11 +2,11 @@
 
 [English](deployment.md)
 
-开发与迁移采用 DSH `0.3.0-rc.4` 和已发布的插件 `0.5.1`。请核对[发布验收记录](support-history.zh-CN.md#publication-0.5.1)，并在升级前用独立 profile 演练。精确目标见 [README](../README.zh-CN.md#dsh-兼容性)，维护政策见[支持规范](support-policy.zh-CN.md)。
+开发和 `0.5.2` 计划迁移优先采用 DSH `0.4.0-alpha.1`。当前已发布的迁移组合为 DSH `0.3.0-rc.4` 与插件 `0.5.1`。请核对[发布验收记录](support-history.zh-CN.md#publication-0.5.1)，并在升级前用独立 profile 演练。精确目标见 [README](../README.zh-CN.md#dsh-兼容性)，维护政策见[支持规范](support-policy.zh-CN.md)。
 
-生产验收边界为带 `/proc` 的 Linux、Node.js 24 和 Playwright Chromium。DSH `0.2.2-rc.2` 与 `0.2.2-rc.5` 均要求 Node `>=24.9.0`；插件引擎仍为 `>=24`。RC 预发布宿主不是上游稳定版。规定的本地测试覆盖原生 IPv4/IPv6 HTTP/HTTPS 与既有 Node 转发拓扑；真实非回环 IPv6 网卡、其他平台/浏览器、真实 Nginx/Traefik、官方账号授权及生产 Relay/OAuth 未验证，本地协议替身不证明真实服务行为。
+生产验收边界为带 `/proc` 的 Linux、Node.js 24 和 Playwright Chromium。DSH `0.2.2-rc.2` 与 `0.2.2-rc.5` 均要求 Node `>=24.9.0`；插件引擎仍为 `>=24`。推荐宿主为精确的上游预发布版本。规定的本地测试覆盖原生 IPv4/IPv6 HTTP/HTTPS 与既有 Node 转发拓扑；真实非回环 IPv6 网卡、其他平台/浏览器、真实 Nginx/Traefik、官方账号授权及生产 Relay/OAuth 未验证，本地协议替身不证明真实服务行为。
 
-演练升级时，使用已校验的归档和所选精确宿主，在独立 profile 操作。DSH `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 要求 `^24.22.3 || >=26.13.1`。发布验证矩阵使用 Node `24.22.3`。见[本地验收步骤](releasing.zh-CN.md#local-candidate-verification)。
+演练升级时，使用已校验的归档和所选精确宿主，在独立 profile 操作。DSH `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 要求 `^24.22.3 || >=26.13.1`。发布验证矩阵使用 Node `24.22.3`。见[本地验收步骤](releasing.zh-CN.md#local-candidate-verification)。
 
 上游 DSH `0.2.2-rc.5` 默认将网页搜索设为「自动选择」。DeepSeek 官方或账号模型路由优先使用 DeepSeek 服务端搜索，其他路由优先使用 DeepSeek Search API。Fetch 默认 `http`（本机直接获取）。若网关代理 Messages 搜索，请将含 API 前缀的地址配置在 `web-search-deepseek.baseURL`。省略该设置时读取 `DEEPSEEK_SEARCH_BASE_URL`。服务会追加 `/messages`。网关的模型端点独立配置。此行为见上游 `dsh-v0.2.2-rc.5` 的精确发布包和搜索迁移指南 `docs/upgrade-guide/v0.2.2-rc.4/web-search-deepseek-model-default/guide.zh.md`。插件验收覆盖设置、持久化和凭据隔离，外部搜索、模型与计费请求为零。
 
@@ -29,6 +29,15 @@ dsh plugin --profile web exec dsh-auth-remote init
 ```
 
 打开打印的 `http://127.0.0.1:13090/` 根地址。匿名导航跳转登录页，匿名业务 API 被拒绝。bundle 关闭原生 token URL 输出和自动打开浏览器；开发、测试 home 与账号 profile 分开。
+
+使用 `0.4.0-alpha.1` 演练 `0.5.2` 时，在独立 DSH_HOME 内安装已校验的候选归档。使用相同的 DSH_HOME 和宿主执行上述 readiness 与初始化命令。
+
+```sh
+export DSH_HOME="$(mktemp -d)"
+dsh --version
+dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.2.tgz
+dsh web --no-open --port 13090
+```
 
 ## 公开入口完整配置
 
@@ -54,7 +63,7 @@ HTTPS 代理入口可把以下条目合并到 `~/.dsh/profiles/web/cordis.patch.
 
 在 profile 和代理中一致地替换公网主机名。示例在外部 TLS 后使用私有 HTTP 监听。`publicUrl` 选择浏览器入口，不会配置代理、证书或监听协议。远程入口依赖本插件保护时，必须在 profile 中独立禁用 `webserver`。Loader 可以跳过不兼容的认证 bundle 并继续组合 profile，此时 bundle 自带的禁用补丁也会消失。保留 profile 级独立条目才能阻止这条路径回退至原生监听。未加载的插件无法自行实施此前置条件。卸载插件并恢复原生启动和登录时，移除独立的 `webserver` 禁用条目，以及可能存在的 `authentication-token` 禁用条目。
 
-在 DSH `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 上，插件通过独立 `authentication-token` 条目停用单独的原生 provider。受保护 profile 允许有效插件会话访问 HTTP 和 WebSocket，并保留本地 Unix socket 管理。原生 Token 链接、原生会话 Cookie 和仅持 Token 的 `/connect` 均被拒绝。十一版精确 Token 例外使用认证桥接。其他通过技术准入的宿主要求可用的 Connection provider。受保护的远程 profile 保持 `webserver` 和 `authentication-token` 各自独立禁用。
+在 DSH `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 上，插件通过独立 `authentication-token` 条目停用单独的原生 provider。受保护 profile 允许有效插件会话访问 HTTP 和 WebSocket，并保留本地 Unix socket 管理。原生 Token 链接、原生会话 Cookie 和仅持 Token 的 `/connect` 均被拒绝。十一版精确 Token 例外使用认证桥接。其他通过技术准入的宿主要求可用的 Connection provider。受保护的远程 profile 保持 `webserver` 和 `authentication-token` 各自独立禁用。
 
 后应用的 DSH patch 条目会整段替换插件 `config`，因此该条目必须保留全部预期认证配置。home 级 patch 若也定义 `auth-remote`，开放入口前用 `dsh --profile web --dump-config` 核对最终组合。
 
@@ -133,28 +142,36 @@ dsh web --no-open --tls-cert ./tls/dsh.crt --tls-key ./tls/dsh.key
 
 标准 `/api` 路由在 `preserveOriginPaths: []` 下即可工作。在较早的桥接宿主上，插件将定稿的原生桥接 authority 登记到 Connection 的 `trustedHosts`，使用实际绑定端口（包含 `--port 0`），读取该列表的下游插件无需额外 trusted-host 参数即可识别桥接地址。显式 CLI trusted hosts 合并去重，不扩大外层公开来源策略。仅在下游需要原始公网 Host 时加入前缀；Origin 仅在请求已有时透传，保留路径预检并登记所选公开 authority。无需单独 Connection 条目。普通路径使用归一化原生 bind authority，经过完整会话认证。撤销、Connection 丢失或存储故障会关闭活跃上传、流和升级连接，撤回业务准入。ready 不表示账号已初始化。
 
-桥接及服务端凭据适用于精确 Token 例外。在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 上，插件使用与插件会话绑定的原生 Connection Peer，并向原生路由传递已验证的公开 Host 和请求提供的 Origin。会话到期会关闭其连接。扫码使用可达的非回环入口，配对可复制普通应用地址。详见[设备授权](../README.zh-CN.md#授权另一台设备)。
+桥接及服务端凭据适用于精确 Token 例外。在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1` 上，插件使用与插件会话绑定的原生 Connection Peer，并向原生路由传递已验证的公开 Host 和请求提供的 Origin。会话到期会关闭其连接。扫码使用可达的非回环入口，配对可复制普通应用地址。详见[设备授权](../README.zh-CN.md#授权另一台设备)。
 
 ## 启动并验证公开入口
 
-1. 核对带 `/proc` 的 Linux、所选精确 DSH 的 Node 要求、目标 profile 和安装包。候选验收使用 Node `24.22.3`，默认 DSH 为 `0.3.0-rc.4`。分别使用测试和开发数据。
+1. 核对带 `/proc` 的 Linux、所选精确 DSH 的 Node 要求、目标 profile 和安装包。候选验收使用 Node `24.22.3`，默认 DSH 为 `0.4.0-alpha.1`。分别使用测试和开发数据。
 2. 合并一个完整 profile 配置，需要代理时建立私有可达上游，参见[代理指南](reverse-proxy.zh-CN.md)。
 3. 启动 DSH。HTTP 上游示例检查 `curl -fsS -H 'Host: dsh.example.com' http://127.0.0.1:13090/auth-remote/ready`，要求预期插件/协议和 `ready: true`。
 4. 核对匿名 HTML 跳转和 API 拒绝，再本地初始化、登录、绑定 TOTP、保存备用码。经所选入口测试官方设置、工作区、预览、上传、SSE/WebSocket 和撤销。
 
 启动打印实际协议、地址、端口及一个不同的公开根地址，相同 URL 去重，不含 token 或登录路径。ready 和匿名拒绝检查通过前保持入口私有；插件、TLS、状态或 Connection 初始化失败时业务须不可用。
 
+### 原生凭据及产品分析
+
+DSH `0.4.0-alpha.1` 启动时要求原生 `credentials` 服务激活。如果 Loader 诊断指出 `credentials` 或 `.credentials.yaml`，先检查 DSH home 的原生文件。插件的 `auth-state.json` 是独立的 profile 状态。停止 DSH，检查权限，恢复匹配的有效 `.credentials.yaml` 并设为 `0600`，重启后核对 ready 和登录。若诊断指向 `auth-state.json`，按下文恢复插件状态。
+
+启动上游 `0.4.0-alpha.1` 前，可在 DSH 服务环境设置 `DSH_TELEMETRY_DISABLED=1` 关闭原生 Web 产品分析及会话反馈遥测。需要保留主动反馈时，设 `DSH_TELEMETRY_MODE=FEEDBACK_ONLY`。设为 `DISABLED` 可关闭两者。此项由 DSH 启动环境控制。说明见上游标签 `dsh-v0.4.0-alpha.1` 的 `packages/client/product-analytics/README.zh.md`。
+
 ## 备份、恢复与变更
 
-升级前记录原精确 DSH 版本、插件归档及摘要、profile 配置和 package/lock 文件。停止旧进程并确认 profile 锁释放，以私有权限备份完整目标 profile、认证状态、DSH 数据和配置，保留原始备份。先将备份复制到独立私有 `DSH_HOME`，演练所选精确宿主与匹配且已验证的插件归档；验证不得复用生产 profile。
+升级前记录原精确 DSH 版本、插件归档及摘要、profile 配置和 package/lock 文件。停止旧进程并确认 profile 锁释放，以私有权限备份完整的 `DSH_HOME`，包括目标 profile、认证状态、DSH 配置、数据库、存储文件和会话日志，并保留原始备份。先将备份复制到独立私有 `DSH_HOME`，演练所选精确宿主与匹配且已验证的插件归档；验证不得复用生产 profile。
 
 演练通过后再修改已停服的生产安装。在 readiness、匿名拒绝、登录与会话撤销检查通过前，保持公开入口私有，并保留独立禁用条目。`0.4.0` 在激活时将 schema v1 迁至 v2，先以私有权限保留 `auth-state.v1.json`。账号、密码哈希、TOTP 密钥与防重放状态、备用码状态及配置均保留。可验证的现有密码会话保留原始到期和安全版本。到期、已撤销或无法验证的会话需重新登录。回退须恢复升级前的完整备份。
 
-本地 DSH `0.3.0-rc.4` 支持候选在首次启动 Web 或离线 CLI 打开状态时，将 v1、v2 直接迁至 v3。迁移持有 profile 锁，并以原始字节保留 `auth-state.v1.json` 或 `auth-state.v2.json`。备份冲突会中止升级。存量会话保留来源和到期时间，在设备管理中保持未登记。启动旧插件前须恢复配套的 DSH、插件、profile 配置和私有数据。 未登记会话持续计入活跃会话，直至到期或撤销。在提供原生 Device Hub 的宿主重新登录可登记当前浏览器。未登记的存量会话可经全局退出清理。按设备退出及二次验证见[管理已登记设备](../README.zh-CN.md#管理已登记设备)。
+插件自 `0.5.1` 使用 v3 状态格式，在首次启动 Web 或离线 CLI 打开状态时，将 v1、v2 直接迁至 v3。迁移持有 profile 锁，并以原始字节保留 `auth-state.v1.json` 或 `auth-state.v2.json`。备份冲突会中止升级。存量会话保留来源和到期时间，在设备管理中保持未登记。启动旧插件前须恢复配套的 DSH、插件、profile 配置和私有数据。 未登记会话持续计入活跃会话，直至到期或撤销。在提供原生 Device Hub 的宿主重新登录可登记当前浏览器。未登记的存量会话可经全局退出清理。按设备退出及二次验证见[管理已登记设备](../README.zh-CN.md#管理已登记设备)。
 
 从 `0.2.1-alpha.3`、`0.2.1-alpha.4` 或 `0.2.1-alpha.5` 迁移前，保留可获取的最后支持插件 `0.3.5` 归档及摘要。`0.3.6` 在原2026-10-28起算/14日/2026-11-11资格窗口后撤回维护；`retiredOn: 2026-11-13` 是准备日期，不是 registry 时间。技术下限仍为 `>=0.2.1-alpha.3`，告警运行不等于旧宿主兼容保证。生产迁移采用上文的已发布组合。用已验证归档和完整备份在独立 profile 演练该发布组合。
 
-回滚时先停止新进程，再恢复匹配的原精确宿主、插件归档、配置及对应完整数据备份。宿主切换测试只证明所覆盖的配置/会话契约，不承诺旧宿主可直接读取任意新生产数据；生产数据回滚必须使用对应备份。
+回退时先停止新进程并确认释放 profile 锁，再一并恢复匹配的原精确 DSH、插件归档、配置和升级前的完整快照。恢复快照也会还原当时的凭据和撤销记录。
+
+在 DSH `0.4.0-alpha.1`，工作区与定时任务的存储升级为 v3。较早 DSH 会拒读已转换的存储和包含 `environment/change` 的会话日志。首次启动 Alpha 前，将 `storages/workspace.json` 和 `storages/schedule.json` 或对应 SQLite 数据库，以及会话日志纳入完整备份。回退须恢复该备份。升级说明见上游标签 `dsh-v0.4.0-alpha.1` 的 `docs/upgrade-guide/v0.4.0-alpha.1/workspace-environment/guide.zh.md` 和 `docs/upgrade-guide/v0.4.0-alpha.1/workspace-identity-by-id/guide.zh.md`。
 
 从早于 `0.3.2` 的插件升级时，须考虑 `0.3.2` 已引入、`0.4.0` 保留的行为：CLI 固定英语，删除脚本中的 `--lang` 参数；JSON 字段不变。独立登录页不提供语言选择器，按 `dsh-auth-remote-lang` 缓存、`navigator.language`、英文选择语言。旧 `dsh-auth-remote.locale` 不读取、不清理、不迁移；进入 DSH 后仅同步原生已接纳的偏好，退出保留。插件八语不会扩充 DSH 的原生语言目录。
 
@@ -166,4 +183,4 @@ dsh web --no-open --tls-cert ./tls/dsh.crt --tls-key ./tls/dsh.key
 
 官方 DeepSeek 账号授权使用 [README 的手动回填弹窗](../README.zh-CN.md#登录-deepseek-官方账号)。浏览器电脑无需监听器或开放回环端口。`/auth-remote/account/*` 保持相同会话/来源门禁，只接纳同源 JSON POST；直接 HTTP 访问原生 `/oauth/callback` 不能完成此手动对接。无需代理例外、扩大路径或放宽跨站规则。
 
-在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`，插件将粘贴的回调交给原生宿主提供者，沿用原生 PKCE 和 state。普通原生回调要求有插件会话。公开 `accountSignIn.open()` 服务在原生权限有效时读取已接纳的 `manualAccountLogin` 偏好。原生登录从上游账号网站返回顶层回环回调时，由原生提供者核对 Host 和 state。
+在 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`，插件将粘贴的回调交给原生宿主提供者，沿用原生 PKCE 和 state。普通原生回调要求有插件会话。公开 `accountSignIn.open()` 服务在原生权限有效时读取已接纳的 `manualAccountLogin` 偏好。原生登录从上游账号网站返回顶层回环回调时，由原生提供者核对 Host 和 state。

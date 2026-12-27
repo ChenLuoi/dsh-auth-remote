@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
-import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { expect } from '@playwright/test'
 import { AuthService } from '../../src/auth/service.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
-import { packedCommand, packedProfile } from '../helpers/packed-runtime.js'
+import { copyDshTargetFixture, packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { launchBrowser } from '../helpers/runtime.js'
 import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 
@@ -18,8 +18,7 @@ test(
     let process: ReturnType<typeof packedCommand> | undefined
     let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined
     try {
-      const fixture = join(f.profile, 'live-config-observer.mjs')
-      await copyFile(new URL('../fixtures/live-config-observer.mjs', import.meta.url), fixture)
+      const fixture = await copyDshTargetFixture('live-config-observer.mjs', f.profile)
       const patchPath = join(f.profile, 'cordis.patch.yml')
       await writeFile(
         patchPath,
@@ -63,6 +62,11 @@ test(
       let origin = await start()
       browser = await launchBrowser()
       const context = await browser.newContext()
+      const checkServiceLifetime = ['0.3.0-rc.5', '0.4.0-alpha.1'].includes(dshVersion)
+      if (checkServiceLifetime)
+        await context.addInitScript({
+          path: new URL('../fixtures/client-service-observer.js', import.meta.url).pathname,
+        })
       await context.addCookies([{ name: AUTH_COOKIE, value: token!, url: origin }])
       const page = await context.newPage()
       await page.goto(origin)
@@ -171,6 +175,54 @@ test(
           wsClosed: false,
         })
       }
+      const serviceFacts = (target: typeof page) =>
+        target.evaluate(() => {
+          const state = (window as any).__authRemoteServices
+          return {
+            starts: state.starts,
+            stops: state.stops,
+            injected: state.plugin?.inject?.includes('remote.settings'),
+            observed: typeof state.withdrawSettings === 'function',
+            available: typeof state.native?.get('remote.settings', false)?.describe === 'function',
+            withdrawalError: state.withdrawalError,
+          }
+        })
+      if (checkServiceLifetime) {
+        await expect
+          .poll(() => serviceFacts(page))
+          .toMatchObject({
+            injected: true,
+            observed: true,
+            available: true,
+          })
+        const initial = await serviceFacts(page)
+        await page.evaluate(() => {
+          const state = (window as any).__authRemoteServices
+          state.previousDescribe = state.plugin.ctx.get('remote.settings').describe
+          // Release the native namespace. UI consumers can still drain their
+          // pending effects until the retiring page is closed.
+          void state.withdrawSettings().catch((error: unknown) => {
+            state.withdrawalError = String(error)
+          })
+        })
+        await expect
+          .poll(() => serviceFacts(page))
+          .toMatchObject({
+            starts: initial.starts,
+            available: false,
+            withdrawalError: undefined,
+          })
+        let requests = 0
+        page.on('request', (request) => {
+          if (new URL(request.url()).pathname === '/api/settings/describe') requests++
+        })
+        const stale = await page.evaluate(
+          async () => (await (window as any).__authRemoteServices.previousDescribe()).ok,
+        )
+        assert.equal(stale, false)
+        assert.equal(requests, 0)
+      }
+
       await page.close()
       await process.stop()
       origin = await start()
@@ -184,6 +236,23 @@ test(
         enabled: false,
       })
       assert.equal((await context.request.get(origin + '/auth-remote/me')).status(), 200)
+      if (checkServiceLifetime) {
+        const restored = await context.newPage()
+        await restored.goto(origin)
+        await expect
+          .poll(() => serviceFacts(restored))
+          .toMatchObject({
+            starts: 1,
+            stops: 0,
+            injected: true,
+            available: true,
+          })
+        const result = await restored.evaluate(async () => {
+          const state = (window as any).__authRemoteServices
+          return (await state.plugin.ctx.get('remote.settings').describe()).ok
+        })
+        assert.equal(result, true)
+      }
     } finally {
       await browser?.close()
       await process?.stop()

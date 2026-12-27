@@ -2,25 +2,25 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import {
-  createServer as createHttpServer,
-  request as httpRequest,
-  type IncomingHttpHeaders,
-} from 'node:http'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { request as httpRequest, type IncomingHttpHeaders } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { chromium, expect } from '@playwright/test'
 import { dshVersion, nativeAuthDisableRows, providerTestVersions } from '../../scripts/runtime.mjs'
+import { copyDshTargetFixture } from '../helpers/packed-runtime.js'
 import { startForwarder, type Forwarder } from '../helpers/proxy.js'
 import {
   archive,
-  completeApiKeyPrompt,
+  clickThroughDshPrompts,
+  completeDshOnboarding,
+  directoryPickerDialog,
   dsh,
   launchBrowser,
   isolatedDshEnv,
+  localModelEndpoint,
   openDshSettings,
   openDshModelAdvanced,
   project,
@@ -150,8 +150,10 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
   let relay: Forwarder | undefined
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
   let proxy: Forwarder | undefined
-  let mock: ReturnType<typeof createHttpServer> | undefined
-  const modelRequests: { method: string; path: string }[] = []
+  let mock: Awaited<ReturnType<typeof localModelEndpoint>> | undefined
+  const modelKinds: string[] = []
+  const prompt = '请回复代理链路聊天成功'
+  const title = '代理回归标题'
   let streamObserved: Promise<void> | undefined
   let releaseStream = () => {}
   try {
@@ -164,37 +166,28 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
       join(fixtureDir, 'package.json'),
       JSON.stringify({ name: 'auth-remote-strict-fixture', version: '0.0.0', type: 'module' }),
     )
-    const fixture = join(fixtureDir, 'index.mjs')
-    await copyFile(new URL('../fixtures/strict-origin-fixture.mjs', import.meta.url), fixture)
-    await writeFile(
-      join(profile, 'cordis.patch.yml'),
-      [
-        '- id: llm-deepseek',
-        '  config:',
-        '    baseURL: http://127.0.0.1:13103/onboarding',
-        ...nativeAuthDisableRows,
-        '- id: auth-remote',
-        '  config:',
-        `    allowedOrigins: [${origin}]`,
-        '    requireTotp: false',
-        '    sessionHours: 168',
-        '    preserveOriginPaths: [/api, /plugins/public]',
-        '- insert:',
-        '    - id: strict-origin-fixture',
-        `      name: ${fixture}`,
-        '      inject: [webServer]',
-        '',
-      ].join('\n'),
-    )
-    await initialize(home)
-    mock = createHttpServer(async (req, res) => {
-      for await (const _chunk of req) {
-        // Consume the complete model request without retaining prompt or credentials.
+    const fixture = await copyDshTargetFixture('strict-origin-fixture.mjs', fixtureDir)
+    mock = await localModelEndpoint(async (req, res) => {
+      const chunks: Buffer[] = []
+      for await (const chunk of req) chunks.push(chunk)
+      let kind = 'unexpected'
+      if (req.method === 'POST' && req.url === '/anthropic/v1/messages') {
+        try {
+          const messages = JSON.stringify(
+            JSON.parse(Buffer.concat(chunks).toString('utf8')).messages,
+          )
+          if (
+            messages?.includes('Generate the session title from this JSON array of human messages:')
+          )
+            kind = 'title'
+          else if (messages?.includes(prompt)) kind = 'chat'
+        } catch {
+          // An unreadable request is unexpected. Never log prompts or credentials.
+        }
       }
-      modelRequests.push({ method: req.method ?? '', path: req.url ?? '' })
-      if (req.method !== 'POST') {
-        res.writeHead(200, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ data: [{ id: 'deepseek-flash', object: 'model' }] }))
+      modelKinds.push(kind)
+      if (kind === 'unexpected') {
+        res.writeHead(400).end()
         return
       }
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
@@ -221,16 +214,17 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
       event('content_block_delta', {
         type: 'content_block_delta',
         index: 0,
-        delta: { type: 'text_delta', text: '代理链路' },
+        delta: { type: 'text_delta', text: kind === 'chat' ? '代理链路' : title },
       })
-      // Keep the first chunk observable until the browser confirms receipt.
-      // A fixed delay can expire before a busy CI browser renders the chunk.
-      await streamObserved
-      event('content_block_delta', {
-        type: 'content_block_delta',
-        index: 0,
-        delta: { type: 'text_delta', text: '聊天成功' },
-      })
+      if (kind === 'chat') {
+        // Keep the first chunk observable until the browser confirms receipt.
+        await streamObserved
+        event('content_block_delta', {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'text_delta', text: '聊天成功' },
+        })
+      }
       event('content_block_stop', { type: 'content_block_stop', index: 0 })
       event('message_delta', {
         type: 'message_delta',
@@ -240,10 +234,27 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
       event('message_stop', { type: 'message_stop' })
       res.end()
     })
-    await new Promise<void>((resolve, reject) => {
-      mock!.once('error', reject)
-      mock!.listen(13103, '127.0.0.1', resolve)
-    })
+    await writeFile(
+      join(profile, 'cordis.patch.yml'),
+      [
+        '- id: llm-deepseek',
+        '  config:',
+        `    baseURL: ${new URL('/onboarding', mock.baseURL)}`,
+        ...nativeAuthDisableRows,
+        '- id: auth-remote',
+        '  config:',
+        `    allowedOrigins: [${origin}]`,
+        '    requireTotp: false',
+        '    sessionHours: 168',
+        '    preserveOriginPaths: [/api, /plugins/public]',
+        '- insert:',
+        '    - id: strict-origin-fixture',
+        `      name: ${fixture}`,
+        '      inject: [webServer]',
+        '',
+      ].join('\n'),
+    )
+    await initialize(home)
     server = spawn(dsh, ['web', '--no-open', '--port', String(dshPort)], {
       cwd: home,
       env: {
@@ -354,6 +365,13 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
       '--host-resolver-rules=MAP auth-remote.test 127.0.0.1',
     ])
     const context = await browser.newContext({ ignoreHTTPSErrors: true, locale: 'zh-CN' })
+    const externalOrigins = new Set<string>()
+    await context.route('**/*', (route) => {
+      const requestedOrigin = new URL(route.request().url()).origin
+      if (requestedOrigin === origin) return route.continue()
+      externalOrigins.add(requestedOrigin)
+      return route.abort()
+    })
     await context.addInitScript(() => {
       try {
         localStorage.setItem('dsh-auth-remote-lang', 'zh')
@@ -375,41 +393,37 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
     await page.getByRole('button', { name: '继续' }).click()
     await page.getByRole('button', { name: '跳过，进入 DSH' }).click()
     await page.waitForSelector('[class*="frame"]')
-    const notice = page.getByRole('dialog', { name: /^(?:内测声明|预览版说明)$/u })
-    await notice.waitFor()
-    await notice.getByRole('button', { name: '继续' }).click()
-    await notice.waitFor({ state: 'hidden' })
-    await completeApiKeyPrompt(page, 5000)
+    await completeDshOnboarding(page)
     await openDshSettings(page)
     const settings = page.getByRole('dialog', { name: '设置' })
-    const modelTab = settings.getByRole('button', { name: '模型', exact: true })
-    try {
-      await modelTab.click({ timeout: 5000 })
-    } catch (error) {
-      if (!(await completeApiKeyPrompt(page))) throw error
-      await modelTab.click()
-    }
+    await clickThroughDshPrompts(
+      page,
+      settings.getByRole('button', { name: '模型', exact: true }),
+      () => openDshSettings(page),
+    )
     await openDshModelAdvanced(settings)
-    await settings.getByLabel('API 地址').fill('http://127.0.0.1:13103/anthropic')
+    await settings.getByLabel('API 地址').fill(mock.baseURL)
     const modelApiKey = settings.getByRole('textbox', { name: 'API 密钥' })
     if (await modelApiKey.count()) await modelApiKey.fill('proxy-test-key')
     const modelMutate = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/api/settings/mutate',
     )
     await settings.getByRole('button', { name: '保存', exact: true }).click()
-    assert.equal((await modelMutate).status(), 200)
+    const savedModel = await modelMutate
+    assert.equal(savedModel.status(), 200)
+    assert.equal((await savedModel.json()).result.ok, true)
     await settings.getByRole('button', { name: '关闭', exact: true }).click()
-    await page.getByRole('button', { name: '选择工作区' }).click()
-    const directory = page.getByRole('dialog', { name: '选择工作区目录' })
+    await clickThroughDshPrompts(page, page.getByRole('button', { name: '选择工作区' }))
+    const directory = directoryPickerDialog(page)
     await directory.getByText('workspace', { exact: true }).click()
     await directory.getByRole('button', { name: '打开' }).click()
     await directory.waitFor({ state: 'hidden' })
     const composer = page.getByRole('textbox', {
       name: '描述你想要构建的内容, / 调用指令, @ 文件或对话',
     })
-    await composer.fill('请回复代理链路聊天成功')
+    await composer.fill(prompt)
     assert.deepEqual(
-      modelRequests,
+      mock.requests,
       [],
       'native onboarding and model settings must not invoke inference',
     )
@@ -420,9 +434,9 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
     await page
       .getByText('代理链路', { exact: true })
       .waitFor({ timeout: 15000 })
-      .catch(async (error) => {
+      .catch(() => {
         throw new Error(
-          `chat did not stream: ${String(error)}; body=${(await page.locator('body').innerText()).slice(-2500)}; mock=${JSON.stringify(modelRequests)}`,
+          `DSH ${dshVersion} chat did not render the first chunk (local calls: ${modelKinds.join(', ')})`,
         )
       })
     releaseStream()
@@ -431,11 +445,13 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
     await completedTurn.waitFor({ timeout: 15000 })
     await page.getByText('代理链路聊天成功', { exact: true }).last().waitFor()
     // The native host also generates the first session title through the same local route.
-    await expect.poll(() => modelRequests.length).toBe(2)
-    assert.deepEqual(modelRequests, [
+    await expect.poll(() => [...modelKinds].sort()).toEqual(['chat', 'title'])
+    await expect(page.getByText(title, { exact: true }).first()).toBeVisible()
+    const expectedModelRequests = [
       { method: 'POST', path: '/anthropic/v1/messages' },
       { method: 'POST', path: '/anthropic/v1/messages' },
-    ])
+    ]
+    assert.deepEqual(mock.requests, expectedModelRequests)
     const uploaded = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/api/session/uploadFileBinary',
     )
@@ -686,10 +702,13 @@ test('Node HTTPS and HTTP forwarding preserve public authority and guarded trans
     assert.equal(bindingLogin.status, 200)
     assert.equal(JSON.parse(bindingLogin.body).kind, 'binding')
     assert.equal(bindingLogin.headers['set-cookie'], undefined)
+    assert.deepEqual(mock.requests, expectedModelRequests)
+    assert.deepEqual([...modelKinds].sort(), ['chat', 'title'])
+    assert.equal(externalOrigins.size, 0, 'proxy browser requested an origin outside the fixture')
   } finally {
     releaseStream()
     await browser?.close()
-    await new Promise<void>((resolve) => mock?.close(() => resolve()) ?? resolve())
+    await mock?.close()
     await proxy?.close()
     await relay?.close()
     if (server && server.exitCode === null && server.signalCode === null) {

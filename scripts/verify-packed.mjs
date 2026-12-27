@@ -6,6 +6,7 @@ import { lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/
 import { basename, dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
+import { dshTestTarget, workspaceDeploymentVersions } from './dsh-test-targets.mjs'
 import {
   archive as consumerArchive,
   assertRuntimeTarget,
@@ -167,9 +168,12 @@ export function requiredBrowserTestNames(version) {
     'installed package and test gate boot full DSH without exposing native credentials',
     'official plugin settings persist through the guarded remote browser',
     'workspace directory opens the native browse surface and creates a session',
-    nativeDelegation
-      ? 'native remote authorization issues sessions through real QR and pairing in separate browsers'
-      : 'legacy remote login keeps password access and hides native device authorization',
+    ...(nativeDelegation
+      ? [
+          'native QR authorization issues a session in a separate browser',
+          'native pairing authorization issues a session in a separate browser',
+        ]
+      : ['legacy remote login keeps password access and hides native device authorization']),
   ]
   if (nativeDelegation)
     names.push(
@@ -178,10 +182,20 @@ export function requiredBrowserTestNames(version) {
       'delegated sessions preserve native HTTPS admission and expire both transports',
       'delegated sessions preserve absolute deadlines across proxy, policy reload and restart',
     )
-  if (version === '0.3.0-rc.4')
+  if (workspaceDeploymentVersions.includes(version))
     names.push(
       'workspace directory stays in the browser on desktop loopback',
       'workspace directory stays in the browser behind a TLS proxy',
+    )
+  if (dshTestTarget(version).directory === 'factory-editor')
+    names.push('native workspace editor preserves multiple folders and owner admission')
+  if (version === '0.4.0-alpha.1')
+    names.push(
+      'liveshare: native viewer uploads files and images through session-scoped relay chunks',
+      'native credentials fail closed and recover after malformed YAML',
+      'native credentials fail closed and recover after unsupported document version',
+      'native credentials fail closed and recover after non-private file permissions',
+      'native credentials fail closed and recover after credential path activation failure',
     )
   if (nativeDelegation)
     names.push('public account sign-in uses the accepted preference and native permission lifetime')

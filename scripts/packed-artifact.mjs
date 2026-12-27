@@ -16,6 +16,11 @@ import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  dshTestAccountPackage,
+  dshTestTarget,
+  expectedRuntimePackages,
+} from './dsh-test-targets.mjs'
+import {
   archive,
   assertRuntimeTarget,
   checkDshVersion,
@@ -160,12 +165,29 @@ export async function recordRuntimeIdentity(runtime, version, context, role = 'p
   const host = createRequire(hostPath)
   const webPath = host.resolve('@deepseek-ai/dsh-web-app/package.json')
   const web = createRequire(webPath)
+  const basePath = host.resolve('@deepseek-ai/dsh-base/package.json')
+  const base = createRequire(basePath)
+  const account = dshTestAccountPackage(version)
+  assert.equal(host('./package.json').dependencies?.['@deepseek-ai/dsh-base'], version)
+  assert.equal(base('./package.json').dependencies?.[account], version)
+  const accountPath = base.resolve(account + '/package.json')
+  assert.equal(
+    web.resolve(account + '/package.json'),
+    accountPath,
+    'Different native account package copies',
+  )
+  const hub = '@deepseek-ai/dsh-device-hub'
+  const { deviceHub } = dshTestTarget(version)
+  assert.equal(web('./package.json').dependencies?.[hub], deviceHub ? version : undefined)
   const cordisPath = web.resolve('@deepseek-ai/cordis/package.json')
   const cordis = createRequire(cordisPath)
   const paths = {
     '@deepseek-ai/dsh': hostPath,
     '@deepseek-ai/dsh-web-app': webPath,
+    '@deepseek-ai/dsh-base': basePath,
     '@deepseek-ai/cordis': cordisPath,
+    [account]: accountPath,
+    ...(deviceHub ? { [hub]: web.resolve(hub + '/package.json') } : {}),
     ...Object.fromEntries(
       [
         '@deepseek-ai/dsh-host-webserver',
@@ -181,6 +203,8 @@ export async function recordRuntimeIdentity(runtime, version, context, role = 'p
     ),
   }
   const packages = {}
+  const expected = expectedRuntimePackages(version)
+  assert.deepEqual(Object.keys(paths).sort(), Object.keys(expected).sort())
   for (const [name, path] of Object.entries(paths)) {
     assert(
       path.startsWith(runtime + '/'),
@@ -189,8 +213,7 @@ export async function recordRuntimeIdentity(runtime, version, context, role = 'p
     const bytes = await readFile(path)
     const manifest = JSON.parse(bytes)
     assert.equal(manifest.name, name)
-    if (name.startsWith('@deepseek-ai/dsh'))
-      assert.equal(manifest.version, version, 'Runtime resolved a different native release')
+    assert.equal(manifest.version, expected[name], `Wrong installed SDK version: ${name}`)
     const entry = await lstat(path)
     assert.equal(entry.nlink, 1, `Runtime package is not a private copy: ${path}`)
     packages[name] = { path, version: manifest.version, sha256: sha256(bytes), nlink: entry.nlink }
@@ -455,26 +478,26 @@ export async function writeAcceptanceIndex(path, digest, reportRoot, output, pla
       assert.equal(receipt.copy, true)
       assert(Number.isInteger(receipt.privateFiles) && receipt.privateFiles > 0)
       assert.match(receipt.lockSha256, /^[a-f0-9]{64}$/u)
-      for (const name of [
-        '@deepseek-ai/dsh',
-        '@deepseek-ai/dsh-web-app',
-        '@deepseek-ai/dsh-host-webserver',
-        '@deepseek-ai/dsh-client-connection',
-        '@deepseek-ai/cordis',
-        '@deepseek-ai/schemastery',
-        '@deepseek-ai/cordis-plugin-loader',
-        '@deepseek-ai/cordis-plugin-include',
-      ]) {
+      const expected = expectedRuntimePackages(receipt.dsh)
+      assert.deepEqual(
+        Object.keys(receipt.packages).sort(),
+        Object.keys(expected).sort(),
+        'Unexpected or missing actual SDK identities',
+      )
+      const manifestPaths = new Set()
+      for (const [name, version] of Object.entries(expected)) {
         const manifest = receipt.packages[name]
-        assert(manifest, `Missing actual SDK identity: ${name}`)
         assert.equal(manifest.path, resolve(manifest.path), `Noncanonical SDK path: ${name}`)
+        assert(!manifestPaths.has(manifest.path), 'Duplicate SDK manifest path')
+        manifestPaths.add(manifest.path)
         assert(
-          manifest.path.startsWith(runtime + '/') && basename(manifest.path) === 'package.json',
+          manifest.path.startsWith(runtime + '/node_modules/') &&
+            manifest.path.endsWith('/' + name + '/package.json'),
           `SDK package resolves outside its isolated runtime: ${name}`,
         )
         assert.match(manifest.sha256, /^[a-f0-9]{64}$/u)
         assert.equal(manifest.nlink, 1)
-        if (name.startsWith('@deepseek-ai/dsh')) assert.equal(manifest.version, receipt.dsh)
+        assert.equal(manifest.version, version, `Wrong SDK version in runtime receipt: ${name}`)
       }
       runtimes.push({
         path: relative(resolve(reportRoot), receiptPath),

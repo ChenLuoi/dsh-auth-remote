@@ -9,9 +9,11 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises'
-import { request as httpRequest } from 'node:http'
+import { IncomingMessage, request as httpRequest } from 'node:http'
+import { Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { Context, symbols } from '@deepseek-ai/cordis'
@@ -60,7 +62,11 @@ function response(port: number, host: string, path: string, headers: Record<stri
   })
 }
 
-async function fixture(input: AuthConfig, startup: WebStartupConfig = { port: 0 }) {
+async function fixture(
+  input: AuthConfig,
+  startup: WebStartupConfig = { port: 0 },
+  registerNativeListeners?: (ctx: Context) => void,
+) {
   const profile = await mkdtemp(join(tmpdir(), 'auth-remote-entry-'))
   const ctx = new Context()
   ctx.provide('profileContext', { dir: profile, name: 'web' } as never)
@@ -78,6 +84,7 @@ async function fixture(input: AuthConfig, startup: WebStartupConfig = { port: 0 
     },
   } as never)
   try {
+    registerNativeListeners?.(ctx)
     await ctx.plugin(AuthRemoteWebServer, input)
     await ctx.fiber.await()
     const server = ctx.webServer as AuthRemoteWebServer
@@ -100,6 +107,73 @@ async function fixture(input: AuthConfig, startup: WebStartupConfig = { port: 0 
     throw error
   }
 }
+
+test('provider guards run before existing HTTP and upgrade listeners after Connection reload', async () => {
+  const path = '/api/precedence'
+  let httpCalls = 0
+  let upgradeCalls = 0
+  const f = await fixture({}, { port: 0 }, (ctx) => {
+    ctx.on('webserver/request', (req, res, next) => {
+      if (req.url !== path) return next()
+      httpCalls++
+      res.writeHead(204).end()
+    })
+    ctx.on('webserver/upgrade', (_req, socket) => {
+      upgradeCalls++
+      socket.end()
+    })
+  })
+  const { server, ctx } = f
+  const host = `127.0.0.1:${server.port}`
+  async function upgrade() {
+    const req = new IncomingMessage(new Socket())
+    req.url = '/ws'
+    req.method = 'GET'
+    req.rawHeaders = ['Host', host, 'Origin', `http://${host}`]
+    const stream = new PassThrough()
+    let data = ''
+    stream.on('data', (chunk: Buffer) => {
+      data += chunk.toString()
+    })
+    await ctx.waterfall(
+      server,
+      'webserver/upgrade',
+      req,
+      stream,
+      Buffer.alloc(0),
+      undefined,
+      async () => {
+        assert.fail('anonymous upgrade entered native dispatch')
+      },
+    )
+    stream.destroy()
+    req.socket.destroy()
+    return data
+  }
+  try {
+    const password = 'provider precedence test password'
+    await server.authentication.initialize('alice', password)
+    const session = await server.authentication.login('alice', password)
+    assert(session.kind === 'session')
+    const cookie = `${AUTH_COOKIE}=${session.token}`
+    assert.equal(await request(server.port, host, path), 401)
+    assert.match(await upgrade(), /^HTTP\/1\.1 401 /u)
+    assert.equal(await request(server.port, host, path, cookie), 204)
+
+    await f.connection.dispose()
+    assert.equal(await request(server.port, host, path, cookie), 503)
+    assert.match(await upgrade(), /^HTTP\/1\.1 503 /u)
+    await ctx.plugin(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
+    await ctx.fiber.await()
+    assert.equal(await request(server.port, host, path), 401)
+    assert.match(await upgrade(), /^HTTP\/1\.1 401 /u)
+    assert.equal(await request(server.port, host, path, cookie), 204)
+    assert.equal(httpCalls, 2)
+    assert.equal(upgradeCalls, 0)
+  } finally {
+    await f.cleanup()
+  }
+})
 
 test('CLI public URL replaces file authority everywhere while retaining authenticated loopback', async () => {
   const f = await fixture(

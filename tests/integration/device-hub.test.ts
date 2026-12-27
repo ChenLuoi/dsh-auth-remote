@@ -48,8 +48,8 @@ async function prepareProfile(profile: string) {
     join(scope, 'dsh-web-app/package.json'),
     JSON.stringify({
       name: '@deepseek-ai/dsh-web-app',
-      version: '0.3.0-rc.4',
-      dependencies: { '@deepseek-ai/dsh-device-hub': '0.3.0-rc.4' },
+      version: '0.4.0-alpha.1',
+      dependencies: { '@deepseek-ai/dsh-device-hub': '0.4.0-alpha.1' },
     }),
   )
   for (const name of ['dsh-device-hub', 'dsh-host-webserver', 'dsh-client-connection']) {

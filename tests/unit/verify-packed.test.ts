@@ -210,7 +210,8 @@ test('verification socket binds from a checkout as long as the default CI path',
   try {
     await mkdir(join(checkout, 'scripts'), { recursive: true })
     await copyFile('package.json', join(checkout, 'package.json'))
-    await copyFile('scripts/runtime.mjs', join(checkout, 'scripts/runtime.mjs'))
+    for (const file of ['runtime.mjs', 'dsh-test-targets.mjs'])
+      await copyFile(join('scripts', file), join(checkout, 'scripts', file))
     const env = { ...process.env }
     delete env.NODE_TEST_CONTEXT
     const result = spawnSync(
@@ -356,7 +357,14 @@ test('complete browser coverage permits only exact zero-registration exceptions 
 test('complete browser coverage rejects missing mandatory cases even when every file has other tests', () => {
   const additional = ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
   const merged = ['0.2.2-rc.2', ...additional]
-  const providerTargets = ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
+  const providerTargets = [
+    '0.3.0-rc.1',
+    '0.3.0-rc.2',
+    '0.3.0-rc.3',
+    '0.3.0-rc.4',
+    '0.3.0-rc.5',
+    '0.4.0-alpha.1',
+  ]
   const transport = ['0.2.2-rc.1', ...merged, ...providerTargets]
   const hostRelease =
     'native host-release prompt survives a real runtime switch and reload rechecks authentication and saved settings'
@@ -370,12 +378,37 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       ),
       provider,
     )
+    for (const title of [
+      'native QR authorization issues a session in a separate browser',
+      'native pairing authorization issues a session in a separate browser',
+    ])
+      assert.equal(names.includes(title), provider, title)
+    for (const title of [
+      'workspace directory stays in the browser on desktop loopback',
+      'workspace directory stays in the browser behind a TLS proxy',
+    ])
+      assert.equal(
+        names.includes(title),
+        ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1'].includes(version),
+        title,
+      )
+    assert.equal(
+      names.includes('native workspace editor preserves multiple folders and owner admission'),
+      version === '0.4.0-alpha.1',
+    )
     assert.equal(
       names.includes(
-        'native remote authorization issues sessions through real QR and pairing in separate browsers',
+        'liveshare: native viewer uploads files and images through session-scoped relay chunks',
       ),
-      provider,
+      version === '0.4.0-alpha.1',
     )
+    for (const title of [
+      'native credentials fail closed and recover after malformed YAML',
+      'native credentials fail closed and recover after unsupported document version',
+      'native credentials fail closed and recover after non-private file permissions',
+      'native credentials fail closed and recover after credential path activation failure',
+    ])
+      assert.equal(names.includes(title), version === '0.4.0-alpha.1', title)
     assert.equal(
       names.includes(
         'legacy remote login keeps password access and hides native device authorization',

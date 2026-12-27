@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { symbols, type Context } from '@deepseek-ai/cordis'
+import { Context, symbols } from '@deepseek-ai/cordis'
 import { RemoteDelegation } from '../../src/adapters/dsh/remote-delegation.js'
 import type { GuardedWebServer } from '../../src/adapters/dsh/webserver.js'
 import { AuthService } from '../../src/auth/service.js'
@@ -129,21 +129,14 @@ for (const [mode, name] of [
         pairing,
       },
     )
-    let exchange: (
-      req: IncomingMessage,
-      res: ServerResponse,
-      next: () => Promise<void>,
-    ) => Promise<void>
     let authorize: (req: IncomingMessage, res: ServerResponse, actor: SessionPeer) => Promise<void>
     const gateway = {
       invoke: async () => native.decidePairing(id, 'allow', native.ctx.invocation.signal),
     }
+    const events = new Context()
     const ctx = {
       get: (key: string) => (key === 'remoteConnection' ? { [symbols.original]: native } : gateway),
-      on: (_event: string, hook: typeof exchange) => {
-        exchange = hook
-        return () => {}
-      },
+      on: events.on.bind(events),
     } as unknown as Context
     const server = {
       register: ({ handler }: { handler: typeof authorize }) => {
@@ -152,8 +145,30 @@ for (const [mode, name] of [
       },
     } as unknown as GuardedWebServer
     const connections = { sessionHashForPeer: () => f.owner } as unknown as AuthConnections
-    const adapter = new RemoteDelegation(ctx, server, f.auth, f.store, connections)
     let origin: string
+    events.on('webserver/request', async (req, res) => {
+      const result = native.pairing.poll(
+        id,
+        'fixture-secret',
+        origin,
+        req.url === '/pairing/cancel',
+        (...args: unknown[]) => {
+          assert.deepEqual(args, asynchronous ? [device] : [])
+          issuerCalls++
+          if (!asynchronous) return issued
+          issuerStarted.resolve()
+          if (mode !== 'cancel') releaseIssuer.resolve()
+          return releaseIssuer.promise.then(() => issued)
+        },
+      )
+      assert.equal(result instanceof Promise, asynchronous)
+      const value = await result
+      res.writeHead(200, value.cookie ? { 'set-cookie': value.cookie } : undefined)
+      res.end(JSON.stringify({ status: value.status }))
+    })
+    const initialAdapter = new RemoteDelegation(ctx, server, f.auth, f.store, connections)
+    initialAdapter.dispose()
+    const adapter = new RemoteDelegation(ctx, server, f.auth, f.store, connections)
     const listener = createServer((req, res) => {
       const handle = async () => {
         const context = evaluateRequestOrigin(createOriginPolicy([origin]), {
@@ -164,25 +179,8 @@ for (const [mode, name] of [
         assert(context?.mayWriteCookie)
         setRequestContext(req, context)
         if (req.url === '/auth-remote/delegation') return authorize(req, res, peer)
-        await exchange(req, res, async () => {
-          const result = native.pairing.poll(
-            id,
-            'fixture-secret',
-            origin,
-            req.url === '/pairing/cancel',
-            (...args: unknown[]) => {
-              assert.deepEqual(args, asynchronous ? [device] : [])
-              issuerCalls++
-              if (!asynchronous) return issued
-              issuerStarted.resolve()
-              if (mode !== 'cancel') releaseIssuer.resolve()
-              return releaseIssuer.promise.then(() => issued)
-            },
-          )
-          assert.equal(result instanceof Promise, asynchronous)
-          const value = await result
-          res.writeHead(200, value.cookie ? { 'set-cookie': value.cookie } : undefined)
-          res.end(JSON.stringify({ status: value.status }))
+        await events.waterfall(server, 'webserver/request', req, res, async () => {
+          assert.fail('native pairing listener did not handle the request')
         })
       }
       void handle().catch((error: unknown) => {
@@ -249,6 +247,7 @@ for (const [mode, name] of [
     } finally {
       releaseIssuer.resolve()
       adapter.dispose()
+      await events.fiber.dispose()
       listener.closeAllConnections()
       await new Promise<void>((resolve) => listener.close(() => resolve()))
       await f.close()

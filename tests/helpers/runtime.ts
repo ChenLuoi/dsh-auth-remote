@@ -1,7 +1,8 @@
 import { chromium, expect, type Locator, type Page } from '@playwright/test'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
+import { createServer, type RequestListener } from 'node:http'
 import { once } from 'node:events'
+import { dshTestTarget } from '../../scripts/dsh-test-targets.mjs'
 import {
   archive,
   dshVersion,
@@ -14,6 +15,12 @@ import {
 
 export { archive, isolatedDshEnv, packageName, project }
 export const dsh = selectedTestDsh()
+
+export function directoryPickerDialog(page: Page) {
+  const name =
+    dshTestTarget(dshVersion).directory === 'factory-editor' ? '选择文件夹' : '选择工作区目录'
+  return page.getByRole('dialog', { name, exact: true })
+}
 
 export function nativeWebLoginUrl(output: string): URL | undefined {
   const url = /(?:^|\n)dsh web: (https?:\/\/[^\s]+)\r?\n/u.exec(output)?.[1]
@@ -37,10 +44,11 @@ export async function openDshModelAdvanced(settings: Locator): Promise<void> {
 process.env.pnpm_config_package_import_method = 'copy'
 
 /** Configure the native route before boot without supplying a model credential. */
-export async function localModelEndpoint() {
+export async function localModelEndpoint(respond?: RequestListener) {
   const requests: { method: string; path: string }[] = []
   const server = createServer((request, response) => {
     requests.push({ method: request.method ?? '', path: request.url ?? '' })
+    if (respond) return respond(request, response)
     response.writeHead(500, { 'content-type': 'application/json' })
     response.end(JSON.stringify({ error: 'UI-only fixture must not invoke a model' }))
   }).listen(0, '127.0.0.1')
@@ -56,7 +64,8 @@ export async function localModelEndpoint() {
       await new Promise<void>((resolve, reject) =>
         server.close((error) => (error ? reject(error) : resolve())),
       )
-      assert.deepEqual(requests, [], 'UI-only native LLM route received unexpected requests')
+      if (!respond)
+        assert.deepEqual(requests, [], 'UI-only native LLM route received unexpected requests')
     },
   }
 }
@@ -100,6 +109,60 @@ export async function waitForAnimations(page: Page): Promise<void> {
   })
 }
 
+const previewNoticeName = /^(?:内测声明|预览版说明|Preview Notice)$/u
+const signInNoticeName = /^(?:开始使用|Get started|登录 DeepSeek 账号|Sign in to DeepSeek)$/u
+
+async function onboardingWrite(
+  page: Page,
+  endpoint: string,
+  action: () => Promise<void>,
+  field?: string,
+) {
+  if (!providerTestVersions.includes(dshVersion)) return action()
+  let status: number | undefined
+  try {
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (response) => {
+          const request = response.request()
+          return (
+            new URL(response.url()).pathname === endpoint &&
+            request.method() === 'POST' &&
+            (field === undefined || request.postData()?.includes(field) === true)
+          )
+        },
+        { timeout: 5000 },
+      ),
+      action(),
+    ])
+    status = response.status()
+    assert.equal(status, 200)
+    assert.equal((await response.json()).result.ok, true)
+  } catch {
+    // Record only fixture state and the fixed endpoint. Request bodies can contain credentials.
+    throw new Error(
+      `DSH ${dshVersion} onboarding write did not settle at ${endpoint} (HTTP=${status ?? 'none'}, preview=${await page.getByRole('dialog', { name: previewNoticeName }).isVisible()}, signIn=${await page.getByRole('dialog', { name: signInNoticeName }).isVisible()})`,
+    )
+  }
+}
+
+async function acknowledgePreview(page: Page, notice: Locator) {
+  await onboardingWrite(
+    page,
+    '/api/settings/mutate',
+    () => notice.getByRole('button', { name: /^(?:继续|Continue)$/u }).click({ timeout: 2000 }),
+    'welcomeNoticeVersion',
+  )
+  await notice.waitFor({ state: 'hidden', timeout: 5000 })
+}
+
+export async function completeDshOnboarding(page: Page) {
+  const notice = page.getByRole('dialog', { name: previewNoticeName })
+  await notice.waitFor()
+  await acknowledgePreview(page, notice)
+  return completeApiKeyPrompt(page, 5000)
+}
+
 export async function completeApiKeyPrompt(page: Page, waitMs = 0): Promise<boolean> {
   const continueButton = page.getByRole('button', { name: '保存并继续' })
   const apiKeyChoice = page
@@ -117,7 +180,7 @@ export async function completeApiKeyPrompt(page: Page, waitMs = 0): Promise<bool
   }
   if (!(await continueButton.isVisible())) return false
   await page.getByRole('textbox', { name: 'API 密钥' }).fill('browser-test-key')
-  await continueButton.click()
+  await onboardingWrite(page, '/api/credentials/set', () => continueButton.click())
   await page.getByText('添加一个 API Key 开始使用').waitFor({ state: 'hidden' })
   return true
 }
@@ -150,27 +213,17 @@ export async function clickThroughDshPrompts(
   target: Locator,
   reopen?: () => Promise<void>,
 ): Promise<void> {
-  const notice = page.getByRole('dialog', { name: /^(?:内测声明|预览版说明|Preview Notice)$/u })
+  const notice = page.getByRole('dialog', { name: previewNoticeName })
   // Onboarding can mount after the frame or briefly reload it after saving.
   // Recheck the known prompts between short clicks instead of spending the
   // entire action timeout blocked behind a late modal.
   for (let attempt = 0; attempt < 6; attempt++) {
     if (await notice.isVisible()) {
-      // Acknowledgement can replace the notice while its write is pending.
-      // Limit each click, then re-evaluate the current modal in this loop.
-      try {
-        await notice.getByRole('button', { name: /^(?:继续|Continue)$/u }).click({ timeout: 2000 })
-        await notice.waitFor({ state: 'hidden', timeout: 5000 })
-      } catch (error) {
-        if (attempt === 5) throw error
-        continue
-      }
+      await acknowledgePreview(page, notice)
       await completeApiKeyPrompt(page, 5000)
     }
     await completeApiKeyPrompt(page)
-    const signIn = page.getByRole('dialog', {
-      name: /^(?:开始使用|Get started|登录 DeepSeek 账号|Sign in to DeepSeek)$/u,
-    })
+    const signIn = page.getByRole('dialog', { name: signInNoticeName })
     if (await signIn.isVisible()) {
       // A native onboarding portal can remain behind an already opened Settings
       // panel. Prefer the actual target when it accepts interaction on top.
@@ -194,11 +247,10 @@ export async function clickThroughDshPrompts(
       if (reopen && !(await target.isVisible())) await reopen()
       await target.click({ timeout: 2000 })
       return
-    } catch (error) {
+    } catch {
       if (attempt === 5)
         throw new Error(
-          `DSH prompt interaction failed: ${(await page.locator('body').innerText()).slice(0, 2000)}`,
-          { cause: error },
+          `DSH ${dshVersion} prompt interaction failed (preview=${await notice.isVisible()}, signIn=${await signIn.isVisible()}, target=${await target.isVisible()})`,
         )
     }
   }
@@ -224,11 +276,10 @@ export async function openDshSettings(page: Page, locale: 'zh' | 'en' = 'zh'): P
       // Confirm the destination, then handle any late native prompt and reopen.
       await dialog.waitFor({ timeout: 2000 })
       return
-    } catch (error) {
+    } catch {
       if (attempt === 5)
         throw new Error(
-          `DSH Settings did not open: ${(await page.locator('body').innerText()).slice(0, 2000)}`,
-          { cause: error },
+          `DSH ${dshVersion} Settings did not open (locale=${locale}, menu=${await accountMenu.isVisible()}, preview=${await page.getByRole('dialog', { name: previewNoticeName }).isVisible()})`,
         )
     }
   }
