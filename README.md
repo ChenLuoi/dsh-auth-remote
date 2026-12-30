@@ -12,7 +12,7 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 
 ## DSH compatibility
 
-Plugin `0.5.3` adds `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` to the complete verification matrix. It targets 14 exact DSH versions for full verification and retains installation compatibility with 12 more. DSH `0.4.0-rc.1` includes the changes in `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, so these three Alpha versions retain their adapters in the installation tier.
+[Published `0.5.3`](docs/support-history.md#publication-0.5.3) adds `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` to the complete verification matrix. It passed complete verification on 14 exact DSH versions and retains installation compatibility with 12 more. DSH `0.4.0-rc.1` includes the changes in `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, so these three Alpha versions retain their adapters in the installation tier.
 
 Published `0.5.1` passed complete verification on ten exact DSH versions. The published `0.5.1` migration recommendation is `0.3.0-rc.4`. The `0.5.1`, `0.5.0` and `0.4.1` plugin archives have independent acceptance records; see the [`0.5.1` publication record](docs/support-history.md#publication-0.5.1). Installation compatibility starts at `0.2.1-rc.1`.
 
@@ -29,7 +29,7 @@ The installation tier retains technical admission and the required adapters with
 
 ## Install
 
-Use the upstream prerelease `0.4.1-alpha.1` for the recommended pairing with plugin `0.5.3`. Check that the release is available before installing from npm.
+Use the upstream prerelease `0.4.1-alpha.1` for the recommended pairing with plugin `0.5.3`.
 
 ```sh
 dsh --version

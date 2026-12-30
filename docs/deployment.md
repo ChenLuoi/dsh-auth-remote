@@ -4,7 +4,7 @@
 
 For plugin `0.5.3`, the recommended host is the upstream prerelease `0.4.1-alpha.1`. See the [support matrix](../README.md#dsh-compatibility) and [support policy](support-policy.md).
 
-For local `0.5.3` rehearsals, install the verified `0.5.3` archive by absolute path on `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. Use a separate DSH home for each run. Keep a private backup of the entire previous home and the matching plugin and DSH archives for rollback.
+To rehearse an upgrade, install the [verified `0.5.3` archive](support-history.md#publication-0.5.3) by absolute path on `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. Use a separate DSH home for each run. Keep a private backup of the entire previous home and the matching plugin and DSH archives for rollback.
 
 Production acceptance is bounded to Linux with `/proc`, Node.js 24 and Playwright Chromium. DSH `0.2.2-rc.2` and `0.2.2-rc.5` require Node `>=24.9.0`; the plugin engine stays `>=24`. The DSH recommendation refers to the exact upstream prerelease. Native IPv4/IPv6 HTTP/HTTPS and the existing Node forwarding topologies are covered by the prescribed local tests. A real non-loopback IPv6 interface, other platforms/browsers, real Nginx/Traefik, official-account authorization and production Relay/OAuth are unverified; local protocol stand-ins do not establish real-service behavior.
 

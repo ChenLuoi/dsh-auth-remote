@@ -4,7 +4,7 @@
 
 插件 `0.5.3` 推荐搭配上游预发布版 `0.4.1-alpha.1`。详见[支持矩阵](../README.zh-CN.md#dsh-兼容性)和[支持规范](support-policy.zh-CN.md)。
 
-本地演练 `0.5.3` 时，在 `0.4.0-rc.1`、`0.4.0-rc.2`、`0.4.1-alpha.1` 上分别使用独立 DSH home，按绝对路径安装已校验的 `0.5.3` 归档。回退时恢复原宿主、插件及配套的完整 home 私有备份。
+演练升级时，在 `0.4.0-rc.1`、`0.4.0-rc.2`、`0.4.1-alpha.1` 上分别使用独立 DSH home，按绝对路径安装[已核验的 `0.5.3` 归档](support-history.zh-CN.md#publication-0.5.3)。回退时恢复原宿主、插件及配套的完整 home 私有备份。
 
 生产验收边界为带 `/proc` 的 Linux、Node.js 24 和 Playwright Chromium。DSH `0.2.2-rc.2` 与 `0.2.2-rc.5` 均要求 Node `>=24.9.0`；插件引擎仍为 `>=24`。推荐宿主为精确的上游预发布版本。规定的本地测试覆盖原生 IPv4/IPv6 HTTP/HTTPS 与既有 Node 转发拓扑；真实非回环 IPv6 网卡、其他平台/浏览器、真实 Nginx/Traefik、官方账号授权及生产 Relay/OAuth 未验证，本地协议替身不证明真实服务行为。
 
