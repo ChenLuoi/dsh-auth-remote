@@ -2,21 +2,23 @@
 
 [简体中文](deployment.zh-CN.md)
 
-Development and migration use DSH `0.4.0-alpha.1` with the published plugin `0.5.2`. See the [verified release](support-history.md#publication-0.5.2) and rehearse upgrades with an isolated profile. See [README](../README.md#dsh-compatibility) for exact targets and the [support policy](support-policy.md) for maintenance.
+For plugin `0.5.3`, the recommended host is the upstream prerelease `0.4.1-alpha.1`. See the [support matrix](../README.md#dsh-compatibility) and [support policy](support-policy.md).
+
+For local `0.5.3` rehearsals, install the verified `0.5.3` archive by absolute path on `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. Use a separate DSH home for each run. Keep a private backup of the entire previous home and the matching plugin and DSH archives for rollback.
 
 Production acceptance is bounded to Linux with `/proc`, Node.js 24 and Playwright Chromium. DSH `0.2.2-rc.2` and `0.2.2-rc.5` require Node `>=24.9.0`; the plugin engine stays `>=24`. The DSH recommendation refers to the exact upstream prerelease. Native IPv4/IPv6 HTTP/HTTPS and the existing Node forwarding topologies are covered by the prescribed local tests. A real non-loopback IPv6 interface, other platforms/browsers, real Nginx/Traefik, official-account authorization and production Relay/OAuth are unverified; local protocol stand-ins do not establish real-service behavior.
 
-For an upgrade rehearsal, use the verified archive and an isolated profile on the selected exact host. DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` require `^24.22.3 || >=26.13.1`. The release verification matrix uses Node `24.22.3`. See the [local verification procedure](releasing.md#local-candidate-verification).
+For an upgrade rehearsal, use the verified archive and an isolated profile on the selected exact host. DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` require `^24.22.3 || >=26.13.1`. The release verification matrix uses Node `24.22.3`. See the [local verification procedure](releasing.md#local-candidate-verification).
 
 Upstream DSH `0.2.2-rc.5` defaults web Search to Automatic. Official DeepSeek and account model routes prefer DeepSeek server-side search. Other routes prefer DeepSeek Search API. Fetch defaults to direct `http`. For gateways serving Messages search, set the URL with the API prefix in `web-search-deepseek.baseURL`. The provider uses `DEEPSEEK_SEARCH_BASE_URL` when the setting is absent. The provider appends `/messages`. Configure the model endpoint independently. The upstream `dsh-v0.2.2-rc.5` migration guide `docs/upgrade-guide/v0.2.2-rc.4/web-search-deepseek-model-default/guide.md` and its exact release package describe these settings. Plugin acceptance exercises the UI, persistence and credentials with zero external search, inference or billing requests.
 
 ## Minimal installation
 
-After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the following commands to install plugin `0.5.2`. For an offline installation, substitute the absolute path to your verified `0.5.2` archive.
+After the independent-profile rehearsal and backup below, use the same intended `web` profile for installation and the running service. Use the following commands to install plugin `0.5.3`. For an offline installation, substitute the absolute path to your verified `0.5.3` archive.
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.5.2
+dsh plugin --profile web add dsh-auth-remote@0.5.3
 dsh plugin --profile web list
 dsh web --no-open --port 13090
 ```
@@ -30,12 +32,12 @@ dsh plugin --profile web exec dsh-auth-remote init
 
 Open the printed root `http://127.0.0.1:13090/`. Anonymous navigation redirects to sign-in; anonymous business APIs are denied. The bundle suppresses native token URLs and automatic browser opening. Keep development and test homes separate from this account profile.
 
-For the `0.5.2` rehearsal on `0.4.0-alpha.1`, install the verified release archive in an isolated DSH_HOME. Run the readiness and initialization commands above with the same DSH_HOME and host.
+For the `0.5.3` rehearsal on `0.4.1-alpha.1`, install the verified release archive in an isolated DSH_HOME. Run the readiness and initialization commands above with the same DSH_HOME and host.
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
 dsh --version
-dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.2.tgz
+dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.3.tgz
 dsh web --no-open --port 13090
 ```
 
@@ -63,7 +65,7 @@ For an HTTPS proxy entry, merge the following rows into `~/.dsh/profiles/web/cor
 
 Replace the public hostname consistently in the profile and proxy. This example keeps a private HTTP listener behind external TLS. `publicUrl` selects the browser entry; it does not configure a proxy, certificate or listener protocol. The independent `webserver` disable in the profile is required when a remote entry relies on this plugin. Loader can skip an incompatible auth bundle and continue composing the profile; the bundle’s own disable then disappears. Keeping the profile-level row prevents native-listener fallback on that path. A plugin that is not loaded cannot enforce this prerequisite itself. When uninstalling the plugin and restoring native startup and login, remove the independent `webserver` disable and the `authentication-token` disable if present.
 
-On DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`, the independent `authentication-token` row disables the separate native provider. The protected profile accepts plugin sessions for HTTP and WebSocket and retains local Unix socket management. Native token links, native session cookies and token-only `/connect` access are denied. The eleven exact Token exceptions use the authenticated bridge. Other technically admitted hosts require a working Connection provider. Keep `webserver` and `authentication-token` independently disabled in a protected remote profile.
+On DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`, the independent `authentication-token` row disables the separate native provider. The protected profile accepts plugin sessions for HTTP and WebSocket and retains local Unix socket management. Native token links, native session cookies and token-only `/connect` access are denied. The eleven exact Token exceptions use the authenticated bridge. Other technically admitted hosts require a working Connection provider. Keep `webserver` and `authentication-token` independently disabled in a protected remote profile.
 
 DSH replaces the entire plugin `config` when a later patch row supplies one. Preserve the full intended authentication configuration in that row. If a home-level patch also defines `auth-remote`, inspect the final composition with `dsh --profile web --dump-config` before opening access.
 
@@ -142,7 +144,7 @@ Plugin cookies follow the validated external origin and are host-only, HttpOnly 
 
 Standard `/api` routes work with `preserveOriginPaths: []`. On the earlier bridge hosts, the plugin declares its finalized native bridge authority in Connection's `trustedHosts`, using the actual bound port (including `--port 0`), so downstream plugins that read this list can recognize the bridge without an extra trusted-host flag. Explicit CLI trusted hosts are merged and deduplicated; they do not expand the outer public-origin policy. Add a prefix only when a downstream route needs the original public Host. The plugin forwards an Origin only when the request supplied one, and preflights and declares the selected public authority for preserved paths. No separate Connection row is needed. Ordinary routes use the normalized native bind authority and require a full session. Revocation, Connection loss or storage failure closes active uploads, streams and upgrades and withdraws business admission. Readiness does not mean the account is initialized.
 
-The bridge and its server-side credentials apply to the exact Token exceptions. On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` the plugin supplies a session-bound native Connection peer and forwards the validated public Host and any supplied Origin to the native route. Session expiry closes that session’s connections. Use the reachable non-loopback entry for QR invitations and copy the ordinary application address for pairing requests. See [device authorization](../README.md#authorize-another-browser).
+The bridge and its server-side credentials apply to the exact Token exceptions. On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` the plugin supplies a session-bound native Connection peer and forwards the validated public Host and any supplied Origin to the native route. Session expiry closes that session’s connections. Use the reachable non-loopback entry for QR invitations and copy the ordinary application address for pairing requests. See [device authorization](../README.md#authorize-another-browser).
 
 ## Start and verify the public entry
 
@@ -183,4 +185,4 @@ To change the external entry, replace the one `publicUrl`, update the proxy and 
 
 Official DeepSeek authorization uses the [README manual callback dialog](../README.md#sign-in-to-an-official-deepseek-account). No callback listener or open loopback port is needed on the browser computer. `/auth-remote/account/*` retains the session/origin gate and same-origin JSON POSTs; direct HTTP access to native `/oauth/callback` cannot complete this handoff. No proxy exception, broader paths or cross-site allowance is required.
 
-On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`, the plugin delivers the pasted callback to the original host provider with its native PKCE and state. The ordinary native callback requires a plugin session. The public `accountSignIn.open()` service follows accepted `manualAccountLogin` while its native permission is active. Native sign-in uses the upstream provider’s Host and state checks on the top-level loopback callback.
+On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`, the plugin delivers the pasted callback to the original host provider with its native PKCE and state. The ordinary native callback requires a plugin session. The public `accountSignIn.open()` service follows accepted `manualAccountLogin` while its native permission is active. Native sign-in uses the upstream provider’s Host and state checks on the top-level loopback callback.

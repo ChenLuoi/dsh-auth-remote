@@ -23,6 +23,7 @@ import { expect, type Browser, type Page } from '@playwright/test'
 import { checkProducerIdentity } from '../../scripts/packed-artifact.mjs'
 import {
   checkDshVersion,
+  upgradeBaselineDsh as baselineDsh,
   isolatedDshEnv,
   packageName,
   project,
@@ -48,12 +49,11 @@ import { nativeCertPath, nativeHttp, nativeKeyPath, nativeRpc } from '../helpers
 import { packedAdmin, packedCommand, packedProfile } from '../helpers/packed-runtime.js'
 import { launchBrowser } from '../helpers/runtime.js'
 
-const publishedVersion = '0.5.1'
-const candidateVersion = '0.5.2'
-const publishedDigest = '9afd4acc50587ac1c121190961a0ef6d4d246d6366b5f5f9eab45e1d8c39ad1e'
-const baselineDsh = '0.3.0-rc.4'
-export const upgradeTargets = [baselineDsh, '0.3.0-rc.5', '0.4.0-alpha.1'] as const
-type Target = (typeof upgradeTargets)[number]
+const publishedVersion = '0.5.2'
+const candidateVersion = '0.5.3'
+const publishedDigest = 'a60021b3c760a008883f0a5085278c0ccfbea468b965791424d1e9873cb8af8d'
+export const upgradeTargets = ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.1-alpha.1'] as const
+type Target = (typeof upgradeTargets)[number] | typeof baselineDsh
 
 export function parseUpgradeOptions(args: string[]) {
   const { values, tokens } = parseArgs({
@@ -647,8 +647,9 @@ async function prepareRuntime(root: string, evidence: string, version: Target): 
   const entry = new URL('../../scripts/runtime.mjs', import.meta.url).href
   const source = `
     const [entry, directory, version] = process.argv.slice(1)
-    const { prepareDshRuntime } = await import(entry)
-    await prepareDshRuntime(directory, 'dsh-auth-remote-upgrade-runtime', version)
+    const { prepareDshRuntime, prepareUpgradeBaseline, upgradeBaselineDsh } = await import(entry)
+    if (version === upgradeBaselineDsh) await prepareUpgradeBaseline(directory)
+    else await prepareDshRuntime(directory, 'dsh-auth-remote-upgrade-runtime', version)
   `
   const log = await open(join(evidence, `runtime-${version}.log`), 'wx', 0o600)
   try {
@@ -720,7 +721,7 @@ async function main() {
       try {
         previous ??= await prepareRuntime(root, evidence, baselineDsh)
         phase = 'target runtime preparation'
-        runtime = version === baselineDsh ? previous : await prepareRuntime(root, evidence, version)
+        runtime = await prepareRuntime(root, evidence, version)
         phase = 'published installation and enrollment'
         const installed = await exerciseUpgrade(
           previous,

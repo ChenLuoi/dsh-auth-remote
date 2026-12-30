@@ -18,6 +18,14 @@ const provider = {
   sdk: { cordis: '4.2.1', schemastery: '3.20.1', loader: '1.2.1', include: '1.2.1' },
 }
 
+const multiFolder = {
+  ...provider,
+  directory: 'factory-editor',
+  credentialRecovery: true,
+  relayUpload: true,
+  sdk: { cordis: '4.3.0', schemastery: '3.21.0', loader: '1.3.0', include: '1.3.0' },
+}
+
 export const dshTestTargets = [
   {
     ...token,
@@ -36,21 +44,29 @@ export const dshTestTargets = [
   { ...provider, version: '0.3.0-rc.3' },
   { ...provider, version: '0.3.0-rc.4' },
   { ...provider, version: '0.3.0-rc.5' },
+  { ...multiFolder, version: '0.4.0-rc.1' },
+  { ...multiFolder, version: '0.4.0-rc.2' },
   {
-    ...provider,
-    version: '0.4.0-alpha.1',
-    directory: 'factory-editor',
+    ...multiFolder,
+    version: '0.4.1-alpha.1',
+    separateNotifications: true,
     sdk: {
-      cordis: '4.2.2-alpha.3',
-      schemastery: '3.20.2-alpha.3',
-      loader: '1.2.2-alpha.3',
-      include: '1.2.2-alpha.3',
+      cordis: '4.3.1-alpha.1',
+      schemastery: '3.21.1-alpha.1',
+      loader: '1.3.1-alpha.1',
+      include: '1.3.1-alpha.1',
     },
   },
 ]
 
-export const defaultDshTestVersion = '0.4.0-alpha.1'
-export const workspaceDeploymentVersions = ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1']
+export const defaultDshTestVersion = '0.4.1-alpha.1'
+export const workspaceDeploymentVersions = [
+  '0.3.0-rc.4',
+  '0.3.0-rc.5',
+  '0.4.0-rc.1',
+  '0.4.0-rc.2',
+  '0.4.1-alpha.1',
+]
 
 export function dshTestTarget(version) {
   const target = dshTestTargets.find((entry) => entry.version === version)
@@ -65,7 +81,7 @@ export function dshTestAccountPackage(version) {
 }
 
 export function expectedRuntimePackages(version) {
-  const { sdk, deviceHub } = dshTestTarget(version)
+  const { sdk, deviceHub, separateNotifications } = dshTestTarget(version)
   return {
     '@deepseek-ai/dsh': version,
     '@deepseek-ai/dsh-web-app': version,
@@ -77,6 +93,9 @@ export function expectedRuntimePackages(version) {
     '@deepseek-ai/cordis-plugin-loader': sdk.loader,
     '@deepseek-ai/cordis-plugin-include': sdk.include,
     [dshTestAccountPackage(version)]: version,
+    ...(separateNotifications
+      ? { '@deepseek-ai/dsh-deepseek-account-notifications': version }
+      : {}),
     ...(deviceHub ? { '@deepseek-ai/dsh-device-hub': version } : {}),
   }
 }

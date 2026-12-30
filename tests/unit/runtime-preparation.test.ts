@@ -21,7 +21,7 @@ import { assertInstalledCandidate } from '../helpers/installed-candidate.mjs'
 import { defaultDshTestVersion, dshTestTarget } from '../../scripts/dsh-test-targets.mjs'
 
 test('exact test targets retain separate account, Connection and workspace contracts', () => {
-  assert.equal(defaultDshTestVersion, '0.4.0-alpha.1')
+  assert.equal(defaultDshTestVersion, '0.4.1-alpha.1')
   assert.equal(defaultDshTestVersion, RECOMMENDED_DSH_RELEASE)
   assert.deepEqual(privateAccountTestVersions, [
     '0.2.2-rc.2',
@@ -35,14 +35,18 @@ test('exact test targets retain separate account, Connection and workspace contr
     '0.3.0-rc.3',
     '0.3.0-rc.4',
     '0.3.0-rc.5',
-    '0.4.0-alpha.1',
+    '0.4.0-rc.1',
+    '0.4.0-rc.2',
+    '0.4.1-alpha.1',
   ])
   assert.equal(previousDshVersion('0.3.0-rc.5'), '0.3.0-rc.4')
-  assert.equal(previousDshVersion('0.4.0-alpha.1'), '0.3.0-rc.5')
+  assert.equal(previousDshVersion('0.4.0-rc.1'), '0.3.0-rc.5')
+  assert.equal(previousDshVersion('0.4.0-rc.2'), '0.4.0-rc.1')
+  assert.equal(previousDshVersion('0.4.1-alpha.1'), '0.4.0-rc.2')
   assert.equal(dshTestTarget('0.2.1-rc.5').liveshare, null)
   assert.equal(dshTestTarget('0.2.2-rc.1').account, 'split')
   assert.equal(dshTestTarget('0.3.0-rc.5').directory, 'factory')
-  assert.equal(dshTestTarget('0.4.0-alpha.1').directory, 'factory-editor')
+  assert.equal(dshTestTarget('0.4.1-alpha.1').directory, 'factory-editor')
   assert.throws(() => dshTestTarget('0.4.0-alpha.2'), /Unknown DSH test target/u)
 })
 

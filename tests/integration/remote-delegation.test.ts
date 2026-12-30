@@ -15,9 +15,32 @@ import { TOTP_PERIOD_MS, totpCode } from '../../src/auth/totp.js'
 import type { AuthConnections, SessionPeer } from '../../src/http/connections.js'
 import { createOriginPolicy, evaluateRequestOrigin } from '../../src/http/origin-policy.js'
 import { setRequestContext } from '../../src/http/request-context.js'
+import { pairingStyleSource } from '../../src/http/routes.js'
 import { AuthStateStore, type CommitStage } from '../../src/storage/store.js'
 
 const password = 'isolated delegation test password'
+
+test('login CSP pins one native pairing stylesheet and grants none to Token hosts', () => {
+  assert.equal(pairingStyleSource(), '')
+  for (const version of [
+    '0.3.0-rc.5',
+    '0.4.0-alpha.1',
+    '0.4.0-alpha.2',
+    '0.4.0-alpha.3',
+    '0.4.0-rc.1',
+    '0.4.0-rc.2',
+  ]) {
+    assert.equal(
+      pairingStyleSource(version),
+      " 'sha256-PrUzr64MYTcghmDC6k0aA63yTxNcq3hn5d+e5yR1PKo='",
+      version,
+    )
+  }
+  assert.equal(
+    pairingStyleSource('0.4.1-alpha.1'),
+    " 'sha256-ZB3I+E8b0ugYfjz+c/Q3xiMW/nV+GLjS4rNyL69L7ik='",
+  )
+})
 
 async function profile(now = 30_000) {
   const dir = await mkdtemp(join(tmpdir(), 'auth-remote-delegation-'))

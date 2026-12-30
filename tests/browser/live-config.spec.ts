@@ -62,7 +62,12 @@ test(
       let origin = await start()
       browser = await launchBrowser()
       const context = await browser.newContext()
-      const checkServiceLifetime = ['0.3.0-rc.5', '0.4.0-alpha.1'].includes(dshVersion)
+      const checkServiceLifetime = [
+        '0.3.0-rc.5',
+        '0.4.0-rc.1',
+        '0.4.0-rc.2',
+        '0.4.1-alpha.1',
+      ].includes(dshVersion)
       if (checkServiceLifetime)
         await context.addInitScript({
           path: new URL('../fixtures/client-service-observer.js', import.meta.url).pathname,

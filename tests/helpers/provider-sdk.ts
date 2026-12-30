@@ -7,9 +7,9 @@ import type { AuthRemoteWebServer } from '../../src/index.js'
 
 export async function mountProviderServices(ctx: Context, server: AuthRemoteWebServer) {
   ctx.provide('webApp', { getAdvertisedUrl: () => server.publicUrl } as never)
-  await ctx.plugin(TypertRegistry)
-  await ctx.plugin(RemoteAccess)
-  await ctx.plugin(Gateway)
-  await ctx.plugin(RemoteConnection, { logoutRealm: 'auth-remote-integration' })
+  await ctx.use(TypertRegistry)
+  await ctx.use(RemoteAccess)
+  await ctx.use(Gateway)
+  await ctx.use(RemoteConnection, { logoutRealm: 'auth-remote-integration' })
   await ctx.fiber.await()
 }

@@ -189,9 +189,12 @@ export function requiredBrowserTestNames(version) {
     )
   if (dshTestTarget(version).directory === 'factory-editor')
     names.push('native workspace editor preserves multiple folders and owner admission')
-  if (version === '0.4.0-alpha.1')
+  if (dshTestTarget(version).relayUpload)
     names.push(
       'liveshare: native viewer uploads files and images through session-scoped relay chunks',
+    )
+  if (dshTestTarget(version).credentialRecovery)
+    names.push(
       'native credentials fail closed and recover after malformed YAML',
       'native credentials fail closed and recover after unsupported document version',
       'native credentials fail closed and recover after non-private file permissions',

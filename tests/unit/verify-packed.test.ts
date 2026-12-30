@@ -357,13 +357,14 @@ test('complete browser coverage permits only exact zero-registration exceptions 
 test('complete browser coverage rejects missing mandatory cases even when every file has other tests', () => {
   const additional = ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
   const merged = ['0.2.2-rc.2', ...additional]
+  const newTargets = ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.1-alpha.1']
   const providerTargets = [
     '0.3.0-rc.1',
     '0.3.0-rc.2',
     '0.3.0-rc.3',
     '0.3.0-rc.4',
     '0.3.0-rc.5',
-    '0.4.0-alpha.1',
+    ...newTargets,
   ]
   const transport = ['0.2.2-rc.1', ...merged, ...providerTargets]
   const hostRelease =
@@ -389,18 +390,18 @@ test('complete browser coverage rejects missing mandatory cases even when every 
     ])
       assert.equal(
         names.includes(title),
-        ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1'].includes(version),
+        ['0.3.0-rc.4', '0.3.0-rc.5', ...newTargets].includes(version),
         title,
       )
     assert.equal(
       names.includes('native workspace editor preserves multiple folders and owner admission'),
-      version === '0.4.0-alpha.1',
+      newTargets.includes(version),
     )
     assert.equal(
       names.includes(
         'liveshare: native viewer uploads files and images through session-scoped relay chunks',
       ),
-      version === '0.4.0-alpha.1',
+      newTargets.includes(version),
     )
     for (const title of [
       'native credentials fail closed and recover after malformed YAML',
@@ -408,7 +409,7 @@ test('complete browser coverage rejects missing mandatory cases even when every 
       'native credentials fail closed and recover after non-private file permissions',
       'native credentials fail closed and recover after credential path activation failure',
     ])
-      assert.equal(names.includes(title), version === '0.4.0-alpha.1', title)
+      assert.equal(names.includes(title), newTargets.includes(version), title)
     assert.equal(
       names.includes(
         'legacy remote login keeps password access and hides native device authorization',

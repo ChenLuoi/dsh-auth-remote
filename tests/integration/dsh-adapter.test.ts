@@ -156,7 +156,7 @@ test('formal entry refuses to bind without a profile storage location', async ()
   const ctx = new Context()
   ctx.provide('webStartup', { host: '127.0.0.1', port: 13093 } as never)
   try {
-    const fiber = ctx.plugin(AuthRemoteWebServer, {
+    const fiber = ctx.use(AuthRemoteWebServer, {
       allowedOrigins: [origin],
     })
     await assert.rejects(fiber.await(), /profileContext is required/u)
@@ -204,7 +204,7 @@ test('native resource reads retain peer, match order, handler shadowing, HEAD an
     }
   }
   try {
-    await ctx.plugin(TestServer, config)
+    await ctx.use(TestServer, config)
     await ctx.fiber.await()
     const server = ctx.webServer
     const peer = { principal: { kind: 'viewer', shareId: 'native-read' } }

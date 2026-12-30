@@ -6,7 +6,7 @@ Thanks for helping improve dsh-auth-remote. Changes to authentication or deploym
 
 ## Prepare a checkout
 
-Use Linux with `/proc`, Node.js 24 (use `24.22.3` for the twelve-host candidate matrix), and pnpm 12.5.1. Install dependencies and the managed browser from the repository root:
+Use Linux with `/proc`, Node.js 24 (use `24.22.3` for the fourteen-host candidate matrix), and pnpm 12.5.1. Install dependencies and the managed browser from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -28,4 +28,4 @@ Create a focused branch from `master`. Include the reason for the change, its us
 
 The `CI Verify` check runs on pull requests and again after a merge to `master`. A maintainer updates the version and dated changelog entry before creating a release tag. The [release guide](docs/releasing.md) describes that process.
 
-Development uses upstream Alpha `0.4.0-alpha.1`. Run `pnpm typecheck:rc5` for the isolated `0.3.0-rc.5` Host and Client SDK check. Ordinary and full each run complete CLI, browser and smoke suites on twelve exact hosts with the same candidate archive. Use a separate checkout for [local candidate verification](docs/releasing.md#local-candidate-verification). The [support history](docs/support-history.md) retains publication and retirement evidence. Each producer has an unpackaged index linking source, archive, actual runtime dependencies and raw reports.
+Development uses upstream Alpha `0.4.1-alpha.1`. Run `pnpm typecheck:rc5` for the isolated `0.3.0-rc.5` Host and Client SDK check. Ordinary and full each run complete CLI, browser and smoke suites on fourteen exact hosts with the same candidate archive. Use a separate checkout for [local candidate verification](docs/releasing.md#local-candidate-verification). The [support history](docs/support-history.md) retains publication and retirement evidence. Each producer has an unpackaged index linking source, archive, actual runtime dependencies and raw reports.

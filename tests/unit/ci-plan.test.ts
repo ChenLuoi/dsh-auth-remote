@@ -78,8 +78,8 @@ test('unknown events, manual and weekly events, incomplete/empty input and renam
 
 test('ordinary matrices retain all CLI targets and complete browser coverage on every target', () => {
   const ordinary = ordinaryVerificationPlan()
-  assert.equal(ordinary.versions.length, 12)
-  assert.equal(ordinary.browser.include.length, 12)
+  assert.equal(ordinary.versions.length, 14)
+  assert.equal(ordinary.browser.include.length, 14)
   validateVerificationPlan(ordinary.kind, ordinary.versions, ordinary.browser)
   assert.deepEqual(
     ordinary.browser.include
@@ -97,7 +97,9 @@ test('ordinary matrices retain all CLI targets and complete browser coverage on 
       '0.3.0-rc.3',
       '0.3.0-rc.4',
       '0.3.0-rc.5',
-      '0.4.0-alpha.1',
+      '0.4.0-rc.1',
+      '0.4.0-rc.2',
+      '0.4.1-alpha.1',
     ],
   )
   const missing = structuredClone(ordinary.browser)

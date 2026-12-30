@@ -10,7 +10,7 @@
 
 ## 准备源码环境
 
-使用带 `/proc` 的 Linux、Node.js 24（十二版候选矩阵使用 `24.22.3`）、pnpm 12.5.1。在仓库根目录安装依赖和测试浏览器：
+使用带 `/proc` 的 Linux、Node.js 24（十四版候选矩阵使用 `24.22.3`）、pnpm 12.5.1。在仓库根目录安装依赖和测试浏览器：
 
 ```sh
 pnpm install --frozen-lockfile
@@ -28,4 +28,4 @@ pnpm check
 
 `CI Verify` 会在 Pull Request 和合入 `master` 后运行。维护者在创建发布标签前更新版本号和带日期的更新日志；具体流程见[发布指南](docs/releasing.zh-CN.md)。
 
-源码使用上游 Alpha `0.4.0-alpha.1` 作为开发默认。运行 `pnpm typecheck:rc5`，使用隔离的 `0.3.0-rc.5` SDK 检查 Host 和 Client。ordinary 与 full 对同一候选归档运行十二版完整 CLI、browser 和 smoke。未提交候选在独立检出执行[本地验收](docs/releasing.zh-CN.md#local-candidate-verification)。历史发布和退役验收见[支持历史](docs/support-history.zh-CN.md)。每个 producer 的包外索引关联源码、归档、运行时依赖和原始报告。
+源码使用上游 Alpha `0.4.1-alpha.1` 作为开发默认。运行 `pnpm typecheck:rc5`，使用隔离的 `0.3.0-rc.5` SDK 检查 Host 和 Client。ordinary 与 full 对同一候选归档运行十四版完整 CLI、browser 和 smoke。未提交候选在独立检出执行[本地验收](docs/releasing.zh-CN.md#local-candidate-verification)。历史发布和退役验收见[支持历史](docs/support-history.zh-CN.md)。每个 producer 的包外索引关联源码、归档、运行时依赖和原始报告。

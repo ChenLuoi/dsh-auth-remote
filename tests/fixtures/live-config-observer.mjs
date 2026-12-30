@@ -21,8 +21,9 @@ export function apply(ctx) {
   if (!entry?.fiber) throw new Error('auth-remote Loader entry is missing')
   const canonicalFiber = () => entry.fiber.ctx.fiber
   const effectiveConfig = (fiber) => {
-    // FiberState is a const enum and has no JavaScript export on either SDK.
-    if (fiber.state !== 2) throw new Error('Observed Loader fiber is not active')
+    // Older Cordis exports FiberState.ACTIVE (2) only as a const enum.
+    if (!(fiber.isReady ?? fiber.state === 2))
+      throw new Error('Observed Loader fiber is not active')
     const config = 'effectiveConfig' in fiber ? fiber.effectiveConfig : fiber.config
     if (typeof config?.manualAccountLogin?.get !== 'function')
       throw new Error('Active Loader volatile manualAccountLogin reference is missing')
@@ -46,7 +47,7 @@ export function apply(ctx) {
         res.end(
           JSON.stringify({
             packages,
-            fiberUid: canonicalFiber().uid,
+            fiberUid: canonicalFiber().id ?? canonicalFiber().uid,
             sameFiber: canonicalFiber() === fiber,
             sameReference: effectiveConfig(canonicalFiber()).manualAccountLogin === reference,
             sameAuthentication: ctx.webServer.authentication === authentication,

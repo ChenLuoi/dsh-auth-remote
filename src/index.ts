@@ -182,7 +182,12 @@ export class AuthRemoteWebServer extends GuardedWebServer {
           () => devices?.admissionSafe() ?? true,
         ),
       )
-      new AuthRoutes(auth, profileName, this.hasConnectionProvider, devices).install(this)
+      new AuthRoutes(
+        auth,
+        profileName,
+        this.hasConnectionProvider ? this.pending.version : undefined,
+        devices,
+      ).install(this)
       accountLogin = new ManualAccountLogin(this.ctx, auth, store, this.pending.version, () =>
         this.pending.manualAccountLogin.get(),
       )

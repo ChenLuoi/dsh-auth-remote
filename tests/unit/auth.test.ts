@@ -422,12 +422,15 @@ test('password reset races cannot resurrect a session, and security changes revo
   const f = await fixture({ requireTotp: false, sessionHours: 1 })
   try {
     await f.auth.initialize(username, password)
-    const pending = f.auth.login(username, password)
-    await f.store.transact((draft) => {
-      draft.account!.securityVersion++
-      draft.sessions = {}
-    })
-    await assert.rejects(pending, /conflict/u)
+    // Login can observe the new security version before the reset transaction settles.
+    await Promise.all([
+      assert.rejects(f.auth.login(username, password), { code: 'conflict' }),
+      f.store.transact((draft) => {
+        draft.account!.securityVersion++
+        draft.sessions = {}
+      }),
+    ])
+    assert.equal(f.auth.status().activeSessions, 0)
     const first = await f.auth.login(username, password)
     const second = await f.auth.login(username, password)
     if (first.kind !== 'session' || second.kind !== 'session') throw new Error('sessions required')

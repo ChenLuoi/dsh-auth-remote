@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
+import { dshTestTarget } from '../../scripts/dsh-test-targets.mjs'
 import { expect } from '@playwright/test'
 import { checkDshVersion, dshVersion, isolatedDshEnv } from '../../scripts/runtime.mjs'
 import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
@@ -115,7 +116,7 @@ for (const fault of ['loader-requirement', 'runtime-admission'] as const)
     }
   })
 
-if (dshVersion === '0.4.0-alpha.1') {
+if (dshTestTarget(dshVersion).credentialRecovery) {
   const validCredentials = 'version: 1\nrefs: {}\n'
   const faults = [
     {

@@ -177,7 +177,12 @@ export async function recordRuntimeIdentity(runtime, version, context, role = 'p
     'Different native account package copies',
   )
   const hub = '@deepseek-ai/dsh-device-hub'
-  const { deviceHub } = dshTestTarget(version)
+  const { deviceHub, separateNotifications } = dshTestTarget(version)
+  const notifications = '@deepseek-ai/dsh-deepseek-account-notifications'
+  assert.equal(
+    web('./package.json').dependencies?.[notifications],
+    separateNotifications ? version : undefined,
+  )
   assert.equal(web('./package.json').dependencies?.[hub], deviceHub ? version : undefined)
   const cordisPath = web.resolve('@deepseek-ai/cordis/package.json')
   const cordis = createRequire(cordisPath)
@@ -187,6 +192,9 @@ export async function recordRuntimeIdentity(runtime, version, context, role = 'p
     '@deepseek-ai/dsh-base': basePath,
     '@deepseek-ai/cordis': cordisPath,
     [account]: accountPath,
+    ...(separateNotifications
+      ? { [notifications]: web.resolve(notifications + '/package.json') }
+      : {}),
     ...(deviceHub ? { [hub]: web.resolve(hub + '/package.json') } : {}),
     ...Object.fromEntries(
       [

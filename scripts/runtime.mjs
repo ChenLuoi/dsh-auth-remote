@@ -138,6 +138,18 @@ export async function prepareDshRuntime(
   const primary =
     process.env.DSH_ACCEPTANCE_PRIMARY_DSH ?? (role === 'previous-host' ? dshVersion : version)
   assertRuntimeTarget(version, role, primary)
+  return installRuntime(directory, name, version, signal, role)
+}
+
+// The last published migration host can leave the complete matrix. It is
+// allowed only as the source of the standalone plugin upgrade exercise.
+export const upgradeBaselineDsh = '0.4.0-alpha.1'
+export function prepareUpgradeBaseline(directory) {
+  assert(!process.env.DSH_ACCEPTANCE_RUNTIME_DIR, 'Upgrade baseline cannot supply a matrix receipt')
+  return installRuntime(directory, 'dsh-auth-remote-upgrade-runtime', upgradeBaselineDsh)
+}
+
+async function installRuntime(directory, name, version, signal, role) {
   await mkdir(directory, { recursive: true })
   const stat = await lstat(directory)
   if (!stat.isDirectory() || stat.isSymbolicLink() || (await realpath(directory)) !== directory) {

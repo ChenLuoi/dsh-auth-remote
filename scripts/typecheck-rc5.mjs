@@ -12,7 +12,11 @@ const release = '0.3.0-rc.5'
 const rootManifest = createRequire(join(project, 'package.json'))
 const { dependencies, devDependencies } = rootManifest('./package.json')
 const { dependencies: pinned } = rootManifest(join(sdk, 'package.json'))
-const sdkNames = Object.keys(devDependencies).filter((name) => name.startsWith('@deepseek-ai/'))
+// Notifications are part of the account package on this SDK.
+const sdkNames = Object.keys(devDependencies).filter(
+  (name) =>
+    name.startsWith('@deepseek-ai/') && name !== '@deepseek-ai/dsh-deepseek-account-notifications',
+)
 assert.deepEqual(Object.keys(pinned).sort(), sdkNames.sort())
 
 const sdkPackages = {}

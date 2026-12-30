@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFileSync } from 'node:fs'
+import semver from 'semver'
 import type { GuardedWebServer } from '../adapters/dsh/webserver.js'
 import type { AuthDeviceHub } from '../adapters/dsh/device-hub.js'
 import { PasswordValidationError } from '../auth/password.js'
@@ -236,12 +237,22 @@ export function sendHttpError(req: IncomingMessage, res: ServerResponse, error: 
     })
 }
 
+// DSH-PAIRING-001. The native element embeds a literal stylesheet. The radius
+// fallback changed in 0.4.1-alpha.1. Authorize only the expected bytes, never
+// arbitrary styles supplied by a profile or an incoming request.
+export function pairingStyleSource(providerVersion?: string): string {
+  if (!providerVersion) return ''
+  return semver.gte(providerVersion, '0.4.1-alpha.1')
+    ? " 'sha256-ZB3I+E8b0ugYfjz+c/Q3xiMW/nV+GLjS4rNyL69L7ik='"
+    : " 'sha256-PrUzr64MYTcghmDC6k0aA63yTxNcq3hn5d+e5yR1PKo='"
+}
+
 /** Explicit path/method registry; no prefix grants anonymous access. */
 export class AuthRoutes {
   constructor(
     private readonly auth: AuthService,
     private readonly profileName: string,
-    private readonly nativePairing = false,
+    private readonly providerVersion?: string,
     private readonly devices?: AuthDeviceHub,
   ) {}
 
@@ -289,18 +300,16 @@ export class AuthRoutes {
         case `GET ${AUTH_BASE}/login`: {
           // The native pairing script uses the document base and mounts an
           // exact, hash-pinned stylesheet in the custom element.
-          const pairingStyle = this.nativePairing
-            ? " 'sha256-PrUzr64MYTcghmDC6k0aA63yTxNcq3hn5d+e5yR1PKo='"
-            : ''
-          const base = this.nativePairing ? '<base href="/">' : ''
-          const pairingScript = this.nativePairing
+          const pairingStyle = pairingStyleSource(this.providerVersion)
+          const base = this.providerVersion ? '<base href="/">' : ''
+          const pairingScript = this.providerVersion
             ? '<script defer src="/pairing/client.js"></script>'
             : ''
-          const pairingMarker = this.nativePairing ? ' data-native-pairing="true"' : ''
+          const pairingMarker = this.providerVersion ? ' data-native-pairing="true"' : ''
           res.writeHead(200, {
             'cache-control': 'no-store',
             'content-type': 'text/html; charset=utf-8',
-            'content-security-policy': `default-src 'none'; script-src 'self'; style-src 'self'${pairingStyle}; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri '${this.nativePairing ? 'self' : 'none'}'; frame-ancestors 'none'`,
+            'content-security-policy': `default-src 'none'; script-src 'self'; style-src 'self'${pairingStyle}; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri '${this.providerVersion ? 'self' : 'none'}'; frame-ancestors 'none'`,
             'x-content-type-options': 'nosniff',
             'referrer-policy': 'no-referrer',
           })
