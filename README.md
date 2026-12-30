@@ -12,39 +12,39 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 
 ## DSH compatibility
 
-Local candidate `0.5.3` targets `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` for complete verification. Development defaults to the upstream prerelease `0.4.1-alpha.1`. The RC includes the changes in `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, which move to installation compatibility with their adapters retained. The candidate has 14 complete targets and 12 installation-compatible hosts. The published `0.5.2` recommendations below remain in effect until release.
+Plugin `0.5.3` adds `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` to the complete verification matrix. It targets 14 exact DSH versions for full verification and retains installation compatibility with 12 more. DSH `0.4.0-rc.1` includes the changes in `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, so these three Alpha versions retain their adapters in the installation tier.
 
 Published `0.5.1` passed complete verification on ten exact DSH versions. The published `0.5.1` migration recommendation is `0.3.0-rc.4`. The `0.5.1`, `0.5.0` and `0.4.1` plugin archives have independent acceptance records; see the [`0.5.1` publication record](docs/support-history.md#publication-0.5.1). Installation compatibility starts at `0.2.1-rc.1`.
 
 Published `0.5.2` passed complete verification on twelve exact hosts. Migration with that archive uses the verified upstream prerelease `0.4.0-alpha.1`. See the [release acceptance record](docs/support-history.md#publication-0.5.2).
 
-| Exact DSH for `0.5.2`                                                                 | Support tier                                     | Maintenance plan                     |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
-| `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`    | Complete verification, password and Token bridge | Retirement announcement pending      |
-| `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1` | Complete verification, Connection provider       | Normal support targets               |
-| `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`               | Installation compatibility, Token bridge         | Retirement announcement pending      |
-| `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`                    | Installation compatibility, Connection provider  | Installation compatibility continues |
+| Exact DSH for `0.5.3`                                                                                                 | Support tier                                     | Maintenance plan                     |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
+| `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`                                    | Complete verification, password and Token bridge | Retirement announcement pending      |
+| `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`     | Complete verification, Connection provider       | Normal support targets               |
+| `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`                                               | Installation compatibility, Token bridge         | Retirement announcement pending      |
+| `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3` | Installation compatibility, Connection provider  | Installation compatibility continues |
 
 The installation tier retains technical admission and the required adapters with zero per-version verification. Technical admission requires `>=0.2.1-alpha.3`, including prereleases, and checks native package identity and APIs. The planned 14-calendar-day retirement window begins on formal announcement. See the [support policy](docs/support-policy.md) and [bidirectional history](docs/support-history.md) for earlier retirements and the upstream startup exception on `0.2.3-alpha.1`.
 
 ## Install
 
-Install the published plugin `0.5.2` on a supported host. Use DSH `0.4.0-alpha.1` for the recommended pairing.
+Use the upstream prerelease `0.4.1-alpha.1` for the recommended pairing with plugin `0.5.3`. Check that the release is available before installing from npm.
 
 ```sh
 dsh --version
-dsh plugin --profile web add dsh-auth-remote@0.5.2
+dsh plugin --profile web add dsh-auth-remote@0.5.3
 dsh plugin --profile web list
 ```
 
 For the published npm release, use a host listed in its publication record. Published `0.3.6` remains available for its eight declared hosts. For an offline installation, substitute the absolute path to the verified release archive. Published `0.3.5` remains available for its historical ten hosts, including the three retired Alphas. Use the same data directory and profile for installation, initialization, and the running service. These commands use DSH's default `~/.dsh` directory and the `web` profile. First rehearse upgrades in an independent profile, following the [backup and rollback procedure](docs/deployment.md#backup-recovery-and-changes).
 
-To rehearse on DSH `0.4.0-alpha.1`, check the public archive against the SHA-256 in the [release record](docs/support-history.md#publication-0.5.2) and install it in a fresh DSH_HOME. Use the same DSH_HOME and binary for the following commands.
+To rehearse on DSH `0.4.1-alpha.1`, verify the `0.5.3` archive against its matching `SHA256SUMS`, then install it in a fresh `DSH_HOME`. Use the same home and DSH binary for the following commands.
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
 /path/to/exact/dsh --version
-/path/to/exact/dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.2.tgz
+/path/to/exact/dsh plugin --profile web add /absolute/path/to/dsh-auth-remote-0.5.3.tgz
 ```
 
 ## Initialize the account
@@ -92,11 +92,11 @@ Mutating commands require interactive confirmation. If a submitted command loses
 
 Browser text supports English, Chinese, Japanese, Spanish, French, German, Russian, and Brazilian Portuguese. The embedded page follows DSH's language setting. The standalone login page uses the remembered DSH preference, then the browser language, then English; it has no language selector. CLI output is English.
 
-Among the `0.5.2` verification targets, DSH `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` show the native shield. DSH `0.2.1-rc.5` uses its default icon. The workspace directory chooser opens in the browser for all twelve `0.5.2` verification targets.
+Among the `0.5.3` verification targets, DSH `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` show the native shield. DSH `0.2.1-rc.5` uses its default icon. The workspace directory chooser opens in the browser for all fourteen `0.5.3` verification targets.
 
 ## Authorize another browser
 
-Published `0.5.2` provides this flow on DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
+Plugin `0.5.3` provides this flow on DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. The password-signed-in owner (A) can copy the ordinary application address in **Settings → Remote Connection**. This page reuses the native Remote Connection panel and adds a session duration and any required second-factor check when issuing device access. The protected profile rejects native startup tokens, native session cookies and token-only `/connect` access.
 
 1. To invite a device, A generates a QR code in **Settings → Remote Connection**. Keep one valid QR at a time. Cancel or replace it there. B opens the scanned invitation and enters the workspace directly. The QR expires after two minutes by default. Use a reachable non-loopback entry for QR invitations.
 2. To request access, B chooses **Use a pairing code** in the upper-right corner of the sign-in card. The request starts automatically. A checks the displayed code and request source in **Settings → Remote Connection**, then approves or rejects the individual request. The request expires after five minutes by default. The pairing view supports requesting a fresh code, cancellation and recovery after an uncertain response.
@@ -112,7 +112,7 @@ When plugin `0.5.1` first opens a v1 or v2 profile, it keeps a private copy of t
 
 ## Sign in to an official DeepSeek account
 
-The adapter preserves the native account entry and notification children on `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4` and `0.2.2-rc.5`. On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`, manual sign-in delivers the callback to the native provider using its original PKCE and state. Native notifications stay under the host's public registration. Tests exercise authorization and notifications with local stand-ins. Cross-product notification localization remains outside their coverage.
+The adapter preserves the native account entry and notification children on `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4` and `0.2.2-rc.5`. On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`, manual sign-in delivers the callback to the native provider using its original PKCE and state. Native notifications stay under the host's public registration. Tests exercise authorization and notifications with local stand-ins. Cross-product notification localization remains outside their coverage.
 
 Remote DeepSeek account sign-in is enabled by default (`manualAccountLogin: true`):
 
@@ -126,7 +126,7 @@ Before authorization, **Use API key** opens DSH's native credential editor; the 
 
 The switch in **Settings → Security & sign-in → Sign-in preferences** controls new manual authorizations and persists in the profile. Turning it off restores native sign-in entries while preserving active attempts and existing official-account credentials. Native sign-in still requires a callback route reachable by your browser.
 
-On DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`, the native `accountSignIn.open()` entry follows the same saved preference while the caller has `account/watch` permission.
+On DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`, the native `accountSignIn.open()` entry follows the same saved preference while the caller has `account/watch` permission.
 
 ## Put a proxy in front
 

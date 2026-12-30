@@ -10,7 +10,7 @@ Current maintenance dates and commitments are in the [support policy](support-po
 
 ## Local candidate and published scope
 
-Plugin `0.5.3` is an unpublished candidate. Development and default verification use the upstream prerelease `0.4.1-alpha.1`. The published migration recommendation remains plugin `0.5.2` with DSH `0.4.0-alpha.1`.
+Plugin `0.5.3` targets the upstream prerelease `0.4.1-alpha.1` for development, default verification and migration. The [support history](support-history.md#by-plugin) distinguishes release declarations from verified distribution.
 
 - The fourteen complete targets are `0.2.1-rc.5`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. Only these enter `dsh.compatibility.dshReleases`. Acceptance requires 42 CLI, browser and smoke results from one archive.
 - Installation compatibility covers `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.3`, `0.2.3-alpha.2`, `0.2.3-alpha.3`, `0.2.3-alpha.4`, `0.3.0-alpha.1`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`. The candidate runs no per-version suites on this tier. The independent upgrade exercise uses the published combination as its source. Keep v3 state, existing configuration and all eleven Token exceptions. No retirement window starts.

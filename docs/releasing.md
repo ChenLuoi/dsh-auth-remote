@@ -67,7 +67,7 @@ digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```
 
-The index checks complete coverage, source/producer/archive, actual CLI/lock/per-host SDK, account and bundled Hub chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. Both candidate plans require exactly 42 coverage keys. Published npm `0.4.0` retains 42 and 37 keys respectively.
+The index checks complete coverage, source/producer/archive, actual CLI/lock/per-host SDK, account and bundled Hub chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. Both candidate plans require exactly 42 coverage keys. Published npm `0.4.0` retains 36 and 37 keys respectively.
 
 Do not build or pack inside the consumer loop. An archive content change requires a new candidate and full verification. JSON reports record the hash, exact release, suite scope, commands and actual test counts. See the [fixed-archive guide](development.md#consume-a-fixed-archive).
 

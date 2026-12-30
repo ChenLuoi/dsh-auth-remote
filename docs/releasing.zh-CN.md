@@ -67,7 +67,7 @@ digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```
 
-索引核验完整矩阵、源码/producer/归档、实际CLI/lock/按宿主核对的 SDK、账号及随附 Hub 包链、全树copy、必需smoke/前版/两个账号私有runtime和所有原始报告/日志摘要。缺失、错摘要、混producer、partial或未知报告均拒绝并写failed状态。每个本地/PR/master/tag producer分别生成索引，旧producer成功不认证新producer。 候选 ordinary 与 full 各要求 42 个完整覆盖键。已发布 npm `0.4.0` 分别保留 42 和 37 个键。
+索引核验完整矩阵、源码/producer/归档、实际CLI/lock/按宿主核对的 SDK、账号及随附 Hub 包链、全树copy、必需smoke/前版/两个账号私有runtime和所有原始报告/日志摘要。缺失、错摘要、混producer、partial或未知报告均拒绝并写failed状态。每个本地/PR/master/tag producer分别生成索引，旧producer成功不认证新producer。 候选 ordinary 与 full 各要求 42 个完整覆盖键。已发布 npm `0.4.0` 分别保留 36 和 37 个键。
 
 消费循环中不得构建或打包。归档内容变化须产生新候选并重新全量验证。JSON 报告记录摘要、精确版本、suite 范围、命令和真实用例数，见[固定归档指南](development.zh-CN.md#消费固定归档)。
 
