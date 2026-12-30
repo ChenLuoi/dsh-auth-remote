@@ -288,8 +288,8 @@ for (const plan of ['ordinary', 'full'])
       originals.set(f.producerPath, await readFile(f.producerPath))
       const index = await run()
       assert.equal(index.status, 'passed')
-      assert.equal(index.coverage.length, 36)
-      assert.equal(index.reports.length, 12)
+      assert.equal(index.coverage.length, 42)
+      assert.equal(index.reports.length, 14)
       const cli = spawnSync(
         process.execPath,
         ['scripts/packed-artifact.mjs', 'index', f.archive, f.digest, f.reports, f.output],
@@ -335,20 +335,24 @@ for (const plan of ['ordinary', 'full'])
             receipt.packages['@deepseek-ai/dsh-device-hub'] = receipt.packages['@deepseek-ai/dsh']
           }),
         async () =>
-          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+          changeRuntime('primary', '0.4.1-alpha.1', (receipt) => {
+            delete receipt.packages['@deepseek-ai/dsh-deepseek-account-notifications']
+          }),
+        async () =>
+          changeRuntime('primary', '0.4.1-alpha.1', (receipt) => {
             delete receipt.packages['@deepseek-ai/dsh-device-hub']
           }),
         async () =>
-          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+          changeRuntime('primary', '0.4.1-alpha.1', (receipt) => {
             receipt.packages['@deepseek-ai/dsh-deepseek-account'].path =
               receipt.packages['@deepseek-ai/dsh-base'].path
           }),
         async () =>
-          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+          changeRuntime('primary', '0.4.1-alpha.1', (receipt) => {
             receipt.packages['@deepseek-ai/cordis'].version = '4.2.1'
           }),
         async () =>
-          changeRuntime('primary', '0.4.0-alpha.1', (receipt) => {
+          changeRuntime('primary', '0.4.1-alpha.1', (receipt) => {
             receipt.packages['@deepseek-ai/dsh-device-hub'].sha256 = 'invalid'
           }),
         async () =>

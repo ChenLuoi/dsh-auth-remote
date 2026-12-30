@@ -32,14 +32,27 @@ test('declared WebServers and SDK peer boundaries match ordinary SemVer', () => 
         '0.3.0-alpha.1',
         '0.3.0-rc.4',
         '0.4.0-alpha.1',
+        '0.4.0-alpha.2',
+        '0.4.0-alpha.3',
+        '0.4.0-rc.1',
+        '0.4.0-rc.2',
+        '0.4.1-alpha.1',
         '0.4.0-beta.1',
         '1.0.0',
       ],
-      ['0.2.3-alpha.1', '0.4.0-alpha.0', '0.4.1-alpha.1'],
+      ['0.2.3-alpha.1', '0.4.0-alpha.0', '0.4.1-alpha.0', '0.4.2-alpha.1'],
     ],
     [
       'cordis',
-      ['4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-beta.1', '4.2.2-alpha.3', '4.2.2-beta.1', '4.9.0'],
+      [
+        '4.2.0-alpha.1',
+        '4.2.0-alpha.2',
+        '4.2.0-beta.1',
+        '4.2.2-alpha.3',
+        '4.2.2-beta.1',
+        '4.3.1-alpha.1',
+        '4.9.0',
+      ],
       ['4.2.2-alpha.2', '4.3.0-alpha.1', '5.0.0'],
     ],
     [
@@ -50,6 +63,7 @@ test('declared WebServers and SDK peer boundaries match ordinary SemVer', () => 
         '3.20.0-beta.1',
         '3.20.2-alpha.3',
         '3.20.2-beta.1',
+        '3.21.1-alpha.1',
         '3.21.0',
       ],
       ['3.20.2-alpha.2', '3.21.0-alpha.1', '4.0.0'],
@@ -212,7 +226,9 @@ test('full, installation-compatible and unknown hosts have independent commitmen
     '0.3.0-rc.3',
     '0.3.0-rc.4',
     '0.3.0-rc.5',
-    '0.4.0-alpha.1',
+    '0.4.0-rc.1',
+    '0.4.0-rc.2',
+    '0.4.1-alpha.1',
   ]) {
     const status = classifyDshSupport(version, declared)
     assert.equal(status.state, 'supported')
@@ -230,9 +246,16 @@ test('full, installation-compatible and unknown hosts have independent commitmen
     '0.2.3-alpha.3',
     '0.2.3-alpha.4',
     '0.3.0-alpha.1',
+    '0.4.0-alpha.1',
+    '0.4.0-alpha.2',
+    '0.4.0-alpha.3',
   ])
   for (const version of INSTALL_COMPATIBLE_DSH_RELEASES) {
     assert.equal(declared.has(version), false)
+    assert(
+      satisfies(version, manifest.peerDependencies['@deepseek-ai/dsh-host-webserver']),
+      version,
+    )
     const status = classifyDshSupport(version, declared)
     assert.equal(status.state, 'install-compatible')
     assert.match(
@@ -271,7 +294,7 @@ test('the announcement starts the Shanghai window and never automatically retire
       const status = classifyDshSupport(version!, declared, undefined, plan)
       assert.equal(status.state, expected)
       const warning = dshSupportWarning(status)!
-      for (const fact of ['2026-12-19', '2027-01-02', 'Asia/Shanghai', '0.4.0-alpha.1'])
+      for (const fact of ['2026-12-19', '2027-01-02', 'Asia/Shanghai', '0.4.1-alpha.1'])
         assert(warning.includes(fact), fact)
     }
     assert.equal(classifyDshSupport('0.3.0-rc.4', declared, undefined, plan).state, 'supported')
@@ -297,7 +320,7 @@ test('only the eleven exact Token hosts select the legacy bridge', () => {
     '0.2.1-rc.6',
     '0.2.2-alpha.4',
     '0.2.3-alpha.1',
-    '0.4.0-alpha.2',
+    '0.4.1-alpha.2',
     '1.0.0',
   ]) {
     assert.equal(connectionProtocol(version), 'provider', version)
@@ -314,6 +337,11 @@ test('only the eleven exact Token hosts select the legacy bridge', () => {
     '0.3.0-rc.4',
     '0.3.0-rc.5',
     '0.4.0-alpha.1',
+    '0.4.0-alpha.2',
+    '0.4.0-alpha.3',
+    '0.4.0-rc.1',
+    '0.4.0-rc.2',
+    '0.4.1-alpha.1',
   ])
     assert.equal(connectionProtocol(version), 'provider', version)
   for (const version of [undefined, '', 'invalid', '0.2.1-alpha.2'])

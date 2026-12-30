@@ -10,6 +10,7 @@ import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import DeepSeekAccount from '@deepseek-ai/dsh-deepseek-account'
+import DeepSeekAccountNotifications from '@deepseek-ai/dsh-deepseek-account-notifications'
 import Authorization from '@deepseek-ai/dsh-authorization'
 import { Config } from '../../src/config.js'
 import { AuthRemoteWebServer } from '../../src/index.js'
@@ -21,8 +22,12 @@ import { AUTH_COOKIE } from '../../src/shared/auth-contract.js'
 import { AuthStateStore } from '../../src/storage/store.js'
 
 const require = createRequire(import.meta.url)
-const accountVersion = '0.4.0-alpha.1'
+const accountVersion = '0.4.1-alpha.1'
 assert.equal(require('@deepseek-ai/dsh-deepseek-account/package.json').version, accountVersion)
+assert.equal(
+  require('@deepseek-ai/dsh-deepseek-account-notifications/package.json').version,
+  accountVersion,
+)
 const origin = 'https://manual.example'
 
 test('exact Token SDK retains temporary callback route failure coverage', async (context) => {
@@ -60,21 +65,22 @@ async function fixture() {
     },
   } as never)
   try {
-    const authFiber = await ctx.plugin(AuthRemoteWebServer, {
+    const authFiber = await ctx.use(AuthRemoteWebServer, {
       publicUrl: origin,
       requireTotp: false,
     })
     const config = authFiber.ctx.fiber.effectiveConfig as ReturnType<typeof Config>
     const server = ctx.webServer as AuthRemoteWebServer
-    await ctx.plugin(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
+    await ctx.use(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
     await mountProviderServices(ctx, server)
-    await ctx.plugin(Authorization)
-    const accountFiber = await ctx.plugin(DeepSeekAccount, {
+    await ctx.use(Authorization)
+    const accountFiber = await ctx.use(DeepSeekAccount, {
       platformOrigin: platform.origin,
       harnessOrigin: platform.origin,
       inferenceOrigin: platform.origin,
       allowLoopbackHttp: true,
     })
+    await ctx.use(DeepSeekAccountNotifications)
     await ctx.fiber.await()
     await server.authentication.initialize('alice', 'manual account test password')
     const login = await server.authentication.login('alice', 'manual account test password')
@@ -161,7 +167,7 @@ async function fixture() {
   }
 }
 
-test('manual callback completes the actual 0.4.0-alpha.1 provider with the original PKCE and redirect URI', async () => {
+test('manual callback completes the actual 0.4.1-alpha.1 provider with the original PKCE and redirect URI', async () => {
   const f = await fixture()
   try {
     assert.equal((await f.call('/auth-remote/account/state', undefined, '')).status, 401)
@@ -184,7 +190,7 @@ test('manual callback completes the actual 0.4.0-alpha.1 provider with the origi
     assert.equal(JSON.stringify(submitted.body).includes('dsh_mock_manual_account'), false)
     assert.equal(f.platform.exchanges.length, 1)
     assert.equal(f.platform.requests.includes('/dsh/authorized'), false)
-    const provider = f.ctx.get('deepseekAccount') as DeepSeekAccount
+    const provider = f.ctx.deepseekAccountNotifications
     const client = { version: accountVersion, locale: 'en', timezoneOffsetSeconds: 0 }
     const notifications = await provider.getNotifications(client)
     assert.ok(notifications)
@@ -443,7 +449,7 @@ test('account provider replacement withdraws its pending callback and permits a 
         .error,
       'account_unavailable',
     )
-    await f.ctx.plugin(DeepSeekAccount, {
+    await f.ctx.use(DeepSeekAccount, {
       platformOrigin: f.platform.origin,
       harnessOrigin: f.platform.origin,
       inferenceOrigin: f.platform.origin,

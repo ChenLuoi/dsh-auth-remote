@@ -7,14 +7,16 @@ Single-user remote sign-in for DeepSeek Harness (DSH), with password, TOTP, one-
 ## Requirements
 
 - Linux with `/proc` and Node.js 24. DSH `0.2.2-rc.5` requires Node.js `>=24.9.0`.
-- DSH `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` require Node.js `^24.22.3 || >=26.13.1`. The release verification matrix uses `24.22.3`.
+- DSH `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` require Node.js `^24.22.3 || >=26.13.1`. The release verification matrix uses `24.22.3`.
 - A supported DSH release and a `web` profile. One account and its sessions belong to that profile.
 
 ## DSH compatibility
 
+Local candidate `0.5.3` targets `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` for complete verification. Development defaults to the upstream prerelease `0.4.1-alpha.1`. The RC includes the changes in `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, which move to installation compatibility with their adapters retained. The candidate has 14 complete targets and 12 installation-compatible hosts. The published `0.5.2` recommendations below remain in effect until release.
+
 Published `0.5.1` passed complete verification on ten exact DSH versions. The published `0.5.1` migration recommendation is `0.3.0-rc.4`. The `0.5.1`, `0.5.0` and `0.4.1` plugin archives have independent acceptance records; see the [`0.5.1` publication record](docs/support-history.md#publication-0.5.1). Installation compatibility starts at `0.2.1-rc.1`.
 
-Published `0.5.2` passed complete verification on twelve exact hosts. Development and migration use the verified upstream prerelease `0.4.0-alpha.1`. See the [release acceptance record](docs/support-history.md#publication-0.5.2).
+Published `0.5.2` passed complete verification on twelve exact hosts. Migration with that archive uses the verified upstream prerelease `0.4.0-alpha.1`. See the [release acceptance record](docs/support-history.md#publication-0.5.2).
 
 | Exact DSH for `0.5.2`                                                                 | Support tier                                     | Maintenance plan                     |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |

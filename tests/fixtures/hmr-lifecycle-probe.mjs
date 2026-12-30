@@ -56,7 +56,7 @@ export function apply(ctx) {
                 kind: entry.kind,
                 listening: entry.server.listening,
                 healthy: entry.storage.healthy(),
-                fiberUid: entry.fiber.uid,
+                fiberUid: entry.fiber.isDisposed ? null : (entry.fiber.id ?? entry.fiber.uid),
                 closed: entry.closed,
                 nonce: entry.nonce,
               })),

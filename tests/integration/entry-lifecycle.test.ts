@@ -85,10 +85,10 @@ async function fixture(
   } as never)
   try {
     registerNativeListeners?.(ctx)
-    await ctx.plugin(AuthRemoteWebServer, input)
+    await ctx.use(AuthRemoteWebServer, input)
     await ctx.fiber.await()
     const server = ctx.webServer as AuthRemoteWebServer
-    const connection = await ctx.plugin(Connection, {
+    const connection = await ctx.use(Connection, {
       trustedHosts: [...server.connectionTrustedHosts],
     })
     await mountProviderServices(ctx, server)
@@ -163,7 +163,7 @@ test('provider guards run before existing HTTP and upgrade listeners after Conne
     await f.connection.dispose()
     assert.equal(await request(server.port, host, path, cookie), 503)
     assert.match(await upgrade(), /^HTTP\/1\.1 503 /u)
-    await ctx.plugin(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
+    await ctx.use(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
     await ctx.fiber.await()
     assert.equal(await request(server.port, host, path), 401)
     assert.match(await upgrade(), /^HTTP\/1\.1 401 /u)
@@ -207,7 +207,7 @@ test('CLI public URL replaces file authority everywhere while retaining authenti
     await f.connection.dispose()
     assert.equal(await request(f.server.port, 'final.example:8080'), 503)
     assert.equal(await request(f.server.port, 'final.example:8080', path, cookie), 503)
-    await f.ctx.plugin(Connection, { trustedHosts: ['final.example:8080'] })
+    await f.ctx.use(Connection, { trustedHosts: ['final.example:8080'] })
     await f.ctx.fiber.await()
     assert.equal(await request(f.server.port, 'final.example:8080'), 200)
     assert.equal(await request(f.server.port, 'final.example:8080', path, cookie), 204)
@@ -399,7 +399,7 @@ async function syntheticHost(
     )
     return {
       ctx,
-      start: () => ctx.plugin(Entry, { publicUrl: 'https://future.example' }),
+      start: () => ctx.use(Entry, { publicUrl: 'https://future.example' }),
       async close() {
         await ctx.fiber.dispose()
         await rm(dir, { recursive: true, force: true })
@@ -661,7 +661,7 @@ for (const invalidPort of [undefined, 0])
       }
     }
     try {
-      const fiber = ctx.plugin(InvalidNativePort, {})
+      const fiber = ctx.use(InvalidNativePort, {})
       await assert.rejects(fiber.await(), /listener|port|publicUrl/u)
       await assert.rejects(request(port, `127.0.0.1:${port}`))
       await assert.rejects(access(join(profile, 'auth-remote', 'admin.sock')))

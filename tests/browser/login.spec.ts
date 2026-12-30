@@ -286,7 +286,13 @@ test('anonymous sign-in exposes the native PWA manifest and icons without busine
     })
     const response = await f.page.goto(`${f.origin}/`)
     assert.equal(new URL(f.page.url()).pathname, '/auth-remote/login')
-    assert.match(response!.headers()['content-security-policy']!, /manifest-src 'self'/u)
+    const csp = response!.headers()['content-security-policy']!
+    assert.match(csp, /manifest-src 'self'/u)
+    const styles = csp.split('; ').filter((directive) => directive.startsWith('style-src '))
+    assert.equal(styles.length, 1)
+    if (providerTestVersions.includes(dshVersion))
+      assert.match(styles[0]!, /^style-src 'self' 'sha256-[A-Za-z0-9+/]{43}='$/u)
+    else assert.equal(styles[0], "style-src 'self'")
     assert.equal(
       await f.page.locator('link[rel="manifest"]').getAttribute('href'),
       '/manifest.webmanifest',

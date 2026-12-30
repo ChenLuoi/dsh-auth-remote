@@ -109,7 +109,7 @@ test('LiveShare public hook belongs to its fiber and is installed only once afte
   const ctx = new Context()
   const plugin = { name: 'origin-lifecycle-probe', apply: installLiveShareOrigin }
   try {
-    let fiber = ctx.plugin(plugin)
+    let fiber = ctx.use(plugin)
     await fiber.await()
     for (let generation = 0; generation < 2; generation++) {
       const req = request('/api/liveshare.ownerLoginStart')
@@ -138,7 +138,7 @@ test('LiveShare public hook belongs to its fiber and is installed only once afte
       )
       req.destroy()
       detached.destroy()
-      fiber = ctx.plugin(plugin)
+      fiber = ctx.use(plugin)
       await fiber.await()
     }
   } finally {

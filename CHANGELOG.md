@@ -6,6 +6,12 @@ This file records user-visible changes to the released package. Version numbers 
 
 ## Unreleased
 
+## 0.5.3 - 2026-12-30
+
+- Add `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` to the complete DSH verification matrix. Keep `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3` installation-compatible after checking upstream RC coverage.
+- Restore native pairing styles on DSH `0.4.1-alpha.1` by pinning its new stylesheet digest. Earlier provider hosts retain the previous digest.
+- Support the prerelease WebServer, Cordis and Schemastery peers for `0.4.1-alpha.1`. Verify the separate notification service alongside manual account sign-in, device revocation and live configuration. The plugin retains its v3 authentication state.
+
 ## 0.5.2 - 2026-12-26
 
 - Restore native QR redemption on DSH `0.4.0-alpha.1` by establishing the protected exchange context before the native handler.

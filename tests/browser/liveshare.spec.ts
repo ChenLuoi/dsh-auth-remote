@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { appendFile, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { dshTestTarget } from '../../scripts/dsh-test-targets.mjs'
 import { expect } from '@playwright/test'
 import { dshVersion, providerTestVersions } from '../../scripts/runtime.mjs'
 import { localLiveShareRelay } from '../helpers/liveshare-relay.js'
@@ -169,7 +170,7 @@ if (
     },
   )
 
-if (dshVersion === '0.4.0-alpha.1')
+if (dshTestTarget(dshVersion).relayUpload)
   test(
     'liveshare: native viewer uploads files and images through session-scoped relay chunks',
     { timeout: 90000 },

@@ -4,6 +4,7 @@ import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { testedDshVersions, upgradeBaselineDsh } from '../../scripts/runtime.mjs'
 import { sha256 } from '../../scripts/verify-packed.mjs'
 import {
   assertUpgradeProfile,
@@ -13,8 +14,11 @@ import {
   verifyUpgradeArchive,
 } from '../upgrade/plugin-upgrade.js'
 
-test('migration always starts at the released RC and takes exactly three target paths', () => {
-  assert.deepEqual(upgradeTargets, ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1'])
+test('migration always starts at the published Alpha and takes exactly three target paths', () => {
+  assert.equal(upgradeBaselineDsh, '0.4.0-alpha.1')
+  assert(!testedDshVersions.includes(upgradeBaselineDsh))
+  assert(upgradeTargets.every((version) => testedDshVersions.includes(version)))
+  assert.deepEqual(upgradeTargets, ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.1-alpha.1'])
   const digest = 'a'.repeat(64)
   const args = ['--from-archive', 'old.tgz', '--archive', 'new.tgz', '--sha256', digest]
   assert.deepEqual(parseUpgradeOptions(args), {
@@ -46,7 +50,7 @@ test('upgrade inputs use the exact published identity and the candidate name, di
     await mkdir(packageRoot)
     const manifest = {
       name: 'dsh-auth-remote',
-      version: '0.5.2',
+      version: '0.5.3',
       dsh: {
         compatibility: {
           dshReleases: Object.fromEntries(upgradeTargets.map((target) => [target, 'compatible'])),
@@ -60,7 +64,7 @@ test('upgrade inputs use the exact published identity and the candidate name, di
       return result.stdout
     }
     const correct = await pack(manifest)
-    const name = 'dsh-auth-remote-0.5.2.tgz'
+    const name = 'dsh-auth-remote-0.5.3.tgz'
     assert(verifyUpgradeArchive(correct, name, sha256(correct), 'candidate').has('package.json'))
     assert.throws(
       () => verifyUpgradeArchive(correct, name, 'a'.repeat(64), 'candidate'),
@@ -76,7 +80,7 @@ test('upgrade inputs use the exact published identity and the candidate name, di
     )
     assert.throws(
       () =>
-        verifyUpgradeArchive(correct, 'dsh-auth-remote-0.5.1.tgz', sha256(correct), 'published'),
+        verifyUpgradeArchive(correct, 'dsh-auth-remote-0.5.2.tgz', sha256(correct), 'published'),
       /published archive digest differs/u,
     )
     const wrongName = await pack({ ...manifest, name: 'other' })
@@ -84,18 +88,18 @@ test('upgrade inputs use the exact published identity and the candidate name, di
       () => verifyUpgradeArchive(wrongName, name, sha256(wrongName), 'candidate'),
       /package name/u,
     )
-    const wrongVersion = await pack({ ...manifest, version: '0.5.1' })
+    const wrongVersion = await pack({ ...manifest, version: '0.5.2' })
     assert.throws(
       () => verifyUpgradeArchive(wrongVersion, name, sha256(wrongVersion), 'candidate'),
       /version/u,
     )
     const incomplete = await pack({
       ...manifest,
-      dsh: { compatibility: { dshReleases: { '0.3.0-rc.4': 'compatible' } } },
+      dsh: { compatibility: { dshReleases: { '0.4.0-rc.1': 'compatible' } } },
     })
     assert.throws(
       () => verifyUpgradeArchive(incomplete, name, sha256(incomplete), 'candidate'),
-      /does not declare 0\.3\.0-rc\.5/u,
+      /does not declare 0\.4\.0-rc\.2/u,
     )
   } finally {
     await rm(directory, { recursive: true, force: true })
@@ -134,6 +138,7 @@ test('partial upgrade reports fail and expose only the explicit release evidence
     lockSha256: 'c'.repeat(64),
     device: secret,
   }))
+  const from = { ...runtimes[0]!, version: '0.4.0-alpha.1' as const }
   const paths = runtimes.map(
     (to) =>
       ({
@@ -141,17 +146,17 @@ test('partial upgrade reports fail and expose only the explicit release evidence
         durationMs: 12,
         phase: 'candidate password, replay protection and backup codes',
         outcome: 'passed',
-        installed: { fromVersion: '0.5.1', toVersion: '0.5.2' },
+        installed: { fromVersion: '0.5.2', toVersion: '0.5.3' },
         cookie: secret,
         path: `/private/${secret}`,
         backupCodes: [secret],
       }) as const,
   )
-  const partial = upgradeReport(digest, producer, runtimes[0]!, paths.slice(0, 1))
+  const partial = upgradeReport(digest, producer, from, paths.slice(0, 1))
   assert.equal(partial.status, 'failed')
   const bootstrapFailure = upgradeReport(digest, producer, undefined, [
     {
-      to: { version: '0.3.0-rc.4' },
+      to: { version: '0.4.0-rc.1' },
       durationMs: 1,
       outcome: 'failed',
       phase: 'published runtime preparation',
@@ -161,12 +166,12 @@ test('partial upgrade reports fail and expose only the explicit release evidence
   assert.equal(bootstrapFailure.from.runtimeLockSha256, null)
   assert.equal(bootstrapFailure.paths[0]?.runtimeLockSha256, null)
   assert.equal(bootstrapFailure.paths[0]?.phase, 'published runtime preparation')
-  assert.throws(() => upgradeReport(digest, producer, runtimes[0]!, paths.slice(1)))
+  assert.throws(() => upgradeReport(digest, producer, from, paths.slice(1)))
   assert.equal(
-    upgradeReport(digest, producer, runtimes[0]!, [{ ...paths[0]!, outcome: 'failed' }]).status,
+    upgradeReport(digest, producer, from, [{ ...paths[0]!, outcome: 'failed' }]).status,
     'failed',
   )
-  const report = upgradeReport(digest, producer, runtimes[0]!, paths)
+  const report = upgradeReport(digest, producer, from, paths)
   assert.equal(report.status, 'passed')
   assert.deepEqual(
     report.paths.map(({ toDsh }) => toDsh),

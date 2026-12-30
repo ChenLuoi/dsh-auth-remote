@@ -48,8 +48,8 @@ async function prepareProfile(profile: string) {
     join(scope, 'dsh-web-app/package.json'),
     JSON.stringify({
       name: '@deepseek-ai/dsh-web-app',
-      version: '0.4.0-alpha.1',
-      dependencies: { '@deepseek-ai/dsh-device-hub': '0.4.0-alpha.1' },
+      version: '0.4.1-alpha.1',
+      dependencies: { '@deepseek-ai/dsh-device-hub': '0.4.1-alpha.1' },
     }),
   )
   for (const name of ['dsh-device-hub', 'dsh-host-webserver', 'dsh-client-connection']) {
@@ -58,7 +58,7 @@ async function prepareProfile(profile: string) {
 }
 
 async function mountHub(ctx: Context) {
-  const fiber = ctx.plugin(DeviceHub, { browserProfileRecognition: false })
+  const fiber = ctx.use(DeviceHub, { browserProfileRecognition: false })
   await fiber.await()
   await ctx.fiber.await()
   const hub = ctx.deviceHub
@@ -86,7 +86,7 @@ async function start(profile: string, tls = false) {
     },
   } as never)
   try {
-    await ctx.plugin(AuthRemoteWebServer, {
+    await ctx.use(AuthRemoteWebServer, {
       requireTotp: false,
       publicUrl,
       preserveOriginPaths: ['/api'],
@@ -94,7 +94,7 @@ async function start(profile: string, tls = false) {
     })
     await ctx.fiber.await()
     const server = ctx.webServer as AuthRemoteWebServer
-    await ctx.plugin(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
+    await ctx.use(Connection, { trustedHosts: [...server.connectionTrustedHosts] })
     await mountProviderServices(ctx, server)
     const origin = `${server.protocol}//127.0.0.1:${server.port}`
     const cookie = (token: string) => `dsh_auth_remote=${token}`
@@ -333,7 +333,7 @@ test(
       await host.close()
       host = await start(profile)
       const restarted = host
-      const cold = restarted.ctx.plugin(DeviceHub, { browserProfileRecognition: false })
+      const cold = restarted.ctx.use(DeviceHub, { browserProfileRecognition: false })
       await cold.await()
       await restarted.ctx.fiber.await()
       const contents = await restarted.list(owner)

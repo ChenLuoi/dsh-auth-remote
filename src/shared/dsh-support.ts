@@ -42,7 +42,7 @@ export type DshSupport =
   | { state: 'retired'; version: string; record: RetiredDshRecord }
 
 export const LEGACY_DSH_RELEASES: readonly LegacyDshRecord[] = []
-export const RECOMMENDED_DSH_RELEASE = '0.4.0-alpha.1'
+export const RECOMMENDED_DSH_RELEASE = '0.4.1-alpha.1'
 export const INSTALL_COMPATIBLE_DSH_RELEASES = [
   '0.2.1-rc.1',
   '0.2.1-rc.2',
@@ -53,6 +53,9 @@ export const INSTALL_COMPATIBLE_DSH_RELEASES = [
   '0.2.3-alpha.3',
   '0.2.3-alpha.4',
   '0.3.0-alpha.1',
+  '0.4.0-alpha.1',
+  '0.4.0-alpha.2',
+  '0.4.0-alpha.3',
 ] as const
 const installCompatible: ReadonlySet<string> = new Set(INSTALL_COMPATIBLE_DSH_RELEASES)
 export const DSH_RETIREMENT_PLAN: DshRetirementPlan = {

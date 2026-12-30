@@ -24,7 +24,7 @@ pnpm exec playwright install chromium
 pnpm check:static
 pnpm test:unit
 pnpm exec tsx --test tests/integration/*.test.ts
-node scripts/check-release.mjs --tag v0.5.2
+node scripts/check-release.mjs --tag v0.5.3
 node scripts/pack.mjs
 node scripts/packed-artifact.mjs record
 archive="$(node --input-type=module -e 'import { archive } from "./scripts/runtime.mjs"; process.stdout.write(archive)')"
@@ -33,7 +33,7 @@ node scripts/packed-artifact.mjs check "$archive" "$digest"
 node scripts/packed-artifact.mjs producer-check "$archive" "$digest"
 ```
 
-Use Node.js `24.22.3` for the candidate verification matrix. The plugin engine remains `>=24`. DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1` require Node `^24.22.3 || >=26.13.1`. The direct integration command reuses the static build; `pack.mjs` creates the archive once, then `packed-artifact.mjs record` writes its checksum, unique producer/source identity and exact full matrices. Consume that frozen archive serially across all declared targets:
+Use Node.js `24.22.3` for the candidate verification matrix. The plugin engine remains `>=24`. DSH `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` require Node `^24.22.3 || >=26.13.1`. The direct integration command reuses the static build; `pack.mjs` creates the archive once, then `packed-artifact.mjs record` writes its checksum, unique producer/source identity and exact full matrices. Consume that frozen archive serially across all declared targets:
 
 ```sh
 node --input-type=module - <<'JS'
@@ -57,7 +57,7 @@ await checkProducerIdentity(archive, digest)
 JS
 ```
 
-Historical independent retirement acceptance remains with the original release evidence. Both current plans consume twelve complete targets.
+Historical independent retirement acceptance remains with the original release evidence. Both current plans consume fourteen complete targets.
 
 Keep each printed raw report JSON, adjacent `-evidence.json`, `-runtimes/` directory and sidecar-listed raw logs (smoke has three actual suffixes). Copy only this producer’s files, retaining basenames, into a new ignored `.cache/acceptance-local` directory; do not mix historical/partial/other-producer files. After all consumption, run:
 
@@ -67,11 +67,11 @@ digest="$(cut -d ' ' -f 1 artifacts/SHA256SUMS)"
 DSH_VERIFY_PLAN=full node scripts/packed-artifact.mjs index "$archive" "$digest" .cache/acceptance-local artifacts/acceptance-index.json
 ```
 
-The index checks complete coverage, source/producer/archive, actual CLI/lock/per-host SDK, account and bundled Hub chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. Both candidate plans require exactly 36 coverage keys. Published npm `0.4.0` retains 36 and 37 keys respectively.
+The index checks complete coverage, source/producer/archive, actual CLI/lock/per-host SDK, account and bundled Hub chains, complete-tree copies, required smoke/previous-host/two private-account runtimes and all raw report/log hashes. Missing/mismatched/mixed/partial/unknown reports fail and write failed status. Each local/PR/master/tag producer needs its own index; old success cannot certify a new producer. Both candidate plans require exactly 42 coverage keys. Published npm `0.4.0` retains 42 and 37 keys respectively.
 
 Do not build or pack inside the consumer loop. An archive content change requires a new candidate and full verification. JSON reports record the hash, exact release, suite scope, commands and actual test counts. See the [fixed-archive guide](development.md#consume-a-fixed-archive).
 
-The workflow runs tag → package → verify-packed.yml → publish. The consumer checks one producer archive and requires successful validate, cli-smoke and browser jobs for all 36 coverage keys. Reports and indexes remain outside npm.
+The workflow runs tag → package → verify-packed.yml → publish. The consumer checks one producer archive and requires successful validate, cli-smoke and browser jobs for all 42 coverage keys. Reports and indexes remain outside npm.
 
 `publish` downloads the same artifact and checks it against the producer's expected digest again. It never builds or packs. Existing npm-version byte comparison, trusted publishing and GitHub Release retry behavior remain in place. The workflow publishes the verified tgz with `npm publish ./artifacts/dsh-auth-remote-X.Y.Z.tgz --access public`; no local npm publication is needed.
 
@@ -103,7 +103,7 @@ The GitHub Release includes the `.tgz` and `SHA256SUMS`. Download them into the 
 
 For an uncommitted local candidate, also freeze source identity: HEAD, status, complete binary diff, nonignored new-file digests, a path/type/mode/SHA-256 manifest of tracked and new source/tests/scripts/configuration/docs/locks, and the original index baseline. Exclude task, runtime data, reports and generated output. Compare source manifest, index and tgz digest before and after consumption. Any source, test, script, lock or packaged-document edit requires core checks, a new freeze and all declared CLI/browser/smoke targets again; HEAD alone and old-archive success are insufficient.
 
-After publication, compare the npm tgz and integrity and the GitHub tgz and SHA256SUMS to the tag producer. Use the public `0.5.2` archive in a fresh profile on `0.2.2-rc.5`, `0.3.0-rc.5` and `0.4.0-alpha.1` to check readiness, anonymous refusal and online CLI status. Check that the published `0.5.1` and `0.3.6` archives remain available and record the actual publication times. A same-version retry requires identical bytes.
+After publication, compare the npm tgz and integrity and the GitHub tgz and SHA256SUMS to the tag producer. Use the public `0.5.3` archive in a fresh profile on `0.2.2-rc.5`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` to check readiness, anonymous refusal and online CLI status. Check that the published `0.5.2` and `0.3.6` archives remain available and record the actual publication times. A same-version retry requires identical bytes.
 
 <a id="local-candidate-verification"></a>
 
@@ -111,9 +111,9 @@ After publication, compare the npm tgz and integrity and the GitHub tgz and SHA2
 
 Produce and consume the candidate in a separate checkout with a short path. Give the checkout its own `artifacts/` and follow the source freeze requirements above. Use Linux, Node `24.22.3`, pnpm `12.5.1` and Playwright Chromium.
 
-Use the production commands above in this checkout. After recording the archive, run `check` and `producer-check`. Consume the twelve exact hosts serially and use `DSH_VERIFY_PLAN=full` to index that producer’s raw reports and confirm 36 unique keys. Repeat `producer-check` and keep the path, digest, index and raw evidence outside the npm archive.
+Use the production commands above in this checkout. After recording the archive, run `check` and `producer-check`. Consume the fourteen exact hosts serially and use `DSH_VERIFY_PLAN=full` to index that producer’s raw reports and confirm 42 unique keys. Repeat `producer-check` and keep the path, digest, index and raw evidence outside the npm archive.
 
-The three independent plugin upgrade paths start with the verified official `0.5.1` archive on DSH `0.3.0-rc.4` and target `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`. Set `OLD_ARCHIVE` to the absolute path of that official archive and keep the frozen archive variables.
+The three upgrade paths start with the verified `0.5.2` archive on DSH `0.4.0-alpha.1` and target `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. The previous host is used only to create the source profile. It is outside the candidate verification matrix. Set `OLD_ARCHIVE` to the absolute path of the official archive and retain the frozen candidate variables.
 
 ```sh
 pnpm exec tsx tests/upgrade/plugin-upgrade.ts --from-archive "$OLD_ARCHIVE" --archive "$archive" --sha256 "$digest"
