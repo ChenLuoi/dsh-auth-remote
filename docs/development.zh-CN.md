@@ -2,7 +2,7 @@
 
 [English](development.md)
 
-候选 `0.5.3` 的开发与默认验证使用上游预发布 `0.4.1-alpha.1`。上一版的已验收矩阵见 [`0.5.2` 发布记录](support-history.zh-CN.md#publication-0.5.2)。
+`0.5.3` 的开发与默认验证使用上游预发布 `0.4.1-alpha.1`。已验收矩阵与归档见[发布记录](support-history.zh-CN.md#publication-0.5.3)。
 
 开发与候选套件使用 Linux（需 `/proc`）、Node.js `24.22.3`、pnpm `12.5.1` 和 Playwright Chromium。默认宿主 `0.4.1-alpha.1` 要求 Node `^24.22.3 || >=26.13.1`，插件引擎维持 `>=24`。
 

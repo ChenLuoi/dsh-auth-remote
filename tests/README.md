@@ -43,11 +43,11 @@ The three-namespace switch form runs on `0.2.1-rc.5` and `0.2.2-rc.1`. Independe
 
 On `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`, complete browser verification covers native viewer/index/carrier, assets, fallback ETags, and HTTPS/proxy mux expiry and revocation. Native Gateway and ws own transport. These exact versions use the shield lifecycle checks in Settings. `0.2.1-rc.5` uses the host default icon. Viewer clients remain free of administrator effects.
 
-The candidate uses `remote-delegation.spec.ts` for login paths on complete targets. The original prototype evidence belongs to the published release records.
+`0.5.3` uses `remote-delegation.spec.ts` for login paths on complete targets. The original prototype evidence belongs to the published release records.
 
 On `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`, `account-login.spec.ts` checks native public launcher permissions, saved preference, HMR, local PKCE and manual callback, and native notification display and dismissal. Native QR and pairing, Hub registration, targeted sign-out and session revocation are exercised by `remote-delegation.spec.ts` with the installed candidate.
 
-QR and pairing each register a separate TAP case on the eight candidate provider hosts. The cases initialize separate profiles and browsers. Packed verification rejects an omitted case.
+QR and pairing each register a separate TAP case on the eight fully verified provider hosts. The cases initialize separate profiles and browsers. Packed verification rejects an omitted case.
 
 `rc-navigation.spec.ts` checks the native directory picker over remote Web, desktop loopback and a TLS proxy on `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. It also checks registration after remote HMR. The editor case on `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` verifies multi-folder persistence, the new Session's main folder and workspace permissions.
 
@@ -55,7 +55,7 @@ LiveShare is optional and disabled by default. The local business-Origin fixture
 
 The upload case on `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1` sends files and images through the installed viewer carrier and native owner gateway to an isolated profile over a loopback Relay substitute. It checks ordered offsets, completion, session scope, cancellation, revocation and the owner-only raw endpoint. Production Relay, OAuth and viewer model traffic are outside the test scope.
 
-Ordinary and full each require fourteen complete CLI, browser and smoke targets for 42 keys. Installation-tier and historically retired hosts receive zero candidate per-version runs.
+Ordinary and full each require fourteen complete CLI, browser and smoke targets for 42 keys. Installation-tier and historically retired hosts receive zero per-version runs.
 
 The three upgrade paths start with the verified `0.5.2` archive on DSH `0.4.0-alpha.1` and target `0.4.0-rc.1`, `0.4.0-rc.2`, `0.4.1-alpha.1`. The previous host is used only to create the source profile. It is outside the candidate verification matrix. Run `tests/upgrade/plugin-upgrade.ts` with `--from-archive`, `--archive` and `--sha256`. Read its report under `.cache/plugin-upgrade/`.
 

@@ -8,7 +8,7 @@ Published `0.3.6` declares eight exact targets, adds recommended RC prerelease `
 
 Before changing version support for a release, review the [legacy compatibility inventory](legacy-compatibility.md). Check peers, compatibility declarations, runtime admission, test targets, CI and guides together. Remove runtime adaptations whose applicable versions no longer intersect support in that same change, while keeping shared security checks. Old plugin configuration has independent retirement conditions; update both inventory languages and both matrix views with complete version numbers before packing.
 
-The [support history](support-history.md#publication-0.5.2) records the publication times, archive and acceptance for `0.5.2`. The published `0.5.1` archive remains available.
+The support history records publication times, archive digests and acceptance for [`0.5.3`](support-history.md#publication-0.5.3) and [`0.5.2`](support-history.md#publication-0.5.2). The published `0.5.1` archive remains available.
 
 Before packing, update README, the support policy, the [DSH → plugin](support-history.md#by-dsh) and [plugin → DSH](support-history.md#by-plugin) history, and inventory in both languages. Keep historical rows and anchors. A new release manifest supplies declaration evidence. Record tag acceptance and public distribution against their own archive identity.
 

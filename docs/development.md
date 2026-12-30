@@ -2,7 +2,7 @@
 
 [简体中文](development.zh-CN.md)
 
-Development and default tests use upstream Alpha `0.4.1-alpha.1` for candidate `0.5.3`. See the [published `0.5.2` record](support-history.md#publication-0.5.2) for the previous verified matrix.
+Development and default tests use upstream Alpha `0.4.1-alpha.1` for `0.5.3`. See the [release record](support-history.md#publication-0.5.3) for the verified matrix and archive.
 
 Development and candidate verification use Linux with `/proc`, Node.js `24.22.3`, pnpm `12.5.1` and Playwright Chromium. Default host `0.4.1-alpha.1` requires Node `^24.22.3 || >=26.13.1`. The plugin engine stays `>=24`.
 

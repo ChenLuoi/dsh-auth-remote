@@ -515,6 +515,9 @@ if (
           ] as const)
             assert.equal((await rpc(method, args, omit)).status, 401, method)
         }
+        // Keep the browser's origin and cookies without the app redirecting on logout.
+        const ready = await page.goto(origin + '/auth-remote/ready')
+        assert.equal(ready?.status(), 200)
         await denied(true)
         const logout = await page.evaluate(
           async () => (await fetch('/auth-remote/logout', { method: 'POST' })).status,
